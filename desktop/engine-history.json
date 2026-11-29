@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 376,
-  "version": "1.0.21",
+  "number": 387,
+  "version": "1.0.32",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -24,24 +24,112 @@
     "373": "1.0.18",
     "374": "1.0.19",
     "375": "1.0.20",
-    "376": "1.0.21"
+    "376": "1.0.21",
+    "377": "1.0.22",
+    "378": "1.0.23",
+    "379": "1.0.24",
+    "380": "1.0.25",
+    "381": "1.0.26",
+    "382": "1.0.27",
+    "383": "1.0.28",
+    "384": "1.0.29",
+    "385": "1.0.30",
+    "386": "1.0.31",
+    "387": "1.0.32"
   },
-  "revision": "174aa2bb768464cfd40d6151f90910b23ffe52c1",
+  "revision": "c69a1f104697715089fc8fc6324a55d58a677b3e",
   "upstream": "e8ac733c49412cea6f4d704993507e9600fba0b4",
   "entries": [
     {
+      "number": 387,
+      "version": "1.0.32",
+      "revision": "c69a1f104697715089fc8fc6324a55d58a677b3e",
+      "date": "2026-11-29T11:07:54+08:00",
+      "title": "tools/tbdr: export budgets without a generated shader map"
+    },
+    {
+      "number": 386,
+      "version": "1.0.31",
+      "revision": "a102cf9a71b5c461dfd99628d946e504503e1dba",
+      "date": "2026-11-29T11:07:54+08:00",
+      "title": "nvn/texture: track backed sparse mips and reuse uploads"
+    },
+    {
+      "number": 385,
+      "version": "1.0.30",
+      "revision": "4ed8ca88d1139ce463a54d0e461ff2e65fc70581",
+      "date": "2026-11-29T11:07:54+08:00",
+      "title": "gfx/gl: synchronize ordinary write buffer maps with pending draws"
+    },
+    {
+      "number": 384,
+      "version": "1.0.29",
+      "revision": "8f43827d7bdba53adf1b3866f1f4d158fbdf7c11",
+      "date": "2026-11-29T11:07:28+08:00",
+      "title": "gfx/nvn: track dirty writes on cached sparse texture IDs"
+    },
+    {
+      "number": 383,
+      "version": "1.0.28",
+      "revision": "044996e8ee8ade6c9861e88b2c6856c03fedb81f",
+      "date": "2026-11-29T11:07:28+08:00",
+      "title": "gfx/nvn: skip empty direct draws and zero-byte buffer copies before pool lookup (PR #3407)"
+    },
+    {
+      "number": 382,
+      "version": "1.0.27",
+      "revision": "edb33c872e65c7d69dbc69f85854be02400fb4bb",
+      "date": "2026-11-29T11:07:28+08:00",
+      "title": "host/fs: normalize overlay directory suffix once"
+    },
+    {
+      "number": 381,
+      "version": "1.0.26",
+      "revision": "4bba0de24ab4e5d8cfd0007bbb468b589b8e5c5f",
+      "date": "2026-11-29T11:07:28+08:00",
+      "title": "nvn: validate a sync when installing a new queue fence"
+    },
+    {
+      "number": 380,
+      "version": "1.0.25",
+      "revision": "4688f7ab6dd27641a926b201081f7da48306e85f",
+      "date": "2026-11-29T11:07:28+08:00",
+      "title": "host/ngc: report a valid offline content version"
+    },
+    {
+      "number": 379,
+      "version": "1.0.24",
+      "revision": "400e01dc6e89bdfdbb86b0075d3dce0c3b558fb5",
+      "date": "2026-11-29T11:07:28+08:00",
+      "title": "host/input: read hidpad_full buttons in controller prompt"
+    },
+    {
+      "number": 378,
+      "version": "1.0.23",
+      "revision": "f0efe7288e6bd281463c39c8df0c62ebeb1c032d",
+      "date": "2026-11-29T11:07:27+08:00",
+      "title": "nvn/profiling: distinguish the geometry setup phase"
+    },
+    {
+      "number": 377,
+      "version": "1.0.22",
+      "revision": "50bf7e84c60e375e7cc84ad187cb787bed0c7c72",
+      "date": "2026-11-29T11:07:27+08:00",
+      "title": "gfx/nvn: round present viewport size before centring (PR #2295)"
+    },
+    {
       "number": 376,
       "version": "1.0.21",
-      "revision": "174aa2bb768464cfd40d6151f90910b23ffe52c1",
-      "date": "2026-11-27T16:22:35+08:00",
-      "title": "Release Easy 1.38.0: integrate upstream seedds/nxnative through e8ac733c4"
+      "revision": "d4fba858e52b4101f910ea5521b1d09c6b1c1474",
+      "date": "2026-11-29T10:50:47+08:00",
+      "title": "games: sync 48 new game profiles from upstream seedds/nxnative (1.38.1 groundwork)"
     },
     {
       "number": 375,
       "version": "1.0.20",
-      "revision": "89dd8851cc4f16908793d207510b5cf982e844e3",
-      "date": "2026-11-27T15:25:53+08:00",
-      "title": "Merge upstream seedds/nxnative through e8ac733c4"
+      "revision": "c59577edd10e1fb8cb5ebb18d56ae610da2848e4",
+      "date": "2026-11-28T16:45:37+08:00",
+      "title": "Release Easy 1.38.0 (snapshot commit)"
     },
     {
       "number": 374,
@@ -119,83 +207,6 @@
       "revision": "5d09c8feaf8582c97cce862166878b48344a67d2",
       "date": "2026-11-09T01:49:20-06:00",
       "title": "Guard archive test resources and isolate disk-reserve fixtures"
-    },
-    {
-      "number": 363,
-      "version": "1.0.8",
-      "revision": "1aceba444558019bef1f6f15465b7647d110d147",
-      "date": "2026-11-09T01:35:48-06:00",
-      "title": "Keep Mac-only Bluetooth links out of iOS and preserve save capabilities"
-    },
-    {
-      "number": 362,
-      "version": "1.0.7",
-      "revision": "b18d42cca6a674d10c77c4ff3e085500ecc6180e",
-      "date": "2026-11-09T01:28:50-06:00",
-      "title": "Merge commit '7ffa63cca09f718d6c9deb830656291b608e4ddb' into HEAD"
-    },
-    {
-      "number": 361,
-      "version": "1.0.6",
-      "revision": "676246c8e62f82111ba795882af085b5818c81ed",
-      "date": "2026-11-07T02:30:45-06:00",
-      "title": "Reconcile shader cache fixtures and nullable GPU test resources"
-    },
-    {
-      "number": 360,
-      "version": "1.0.5",
-      "revision": "7b521eafad44d712060b08a7b061c3a4e4f4524c",
-      "date": "2026-11-07T02:17:24-06:00",
-      "title": "Merge original main through d777f0a3 preserving Easy workflows"
-    },
-    {
-      "number": 359,
-      "version": "1.0.4",
-      "revision": "556d9f1b1e280a7aeb759d0c56180b0b630c537b",
-      "date": "2026-11-06T15:49:58-06:00",
-      "title": "Validate compact shader builds and harden renderer and test lifetimes"
-    },
-    {
-      "number": 358,
-      "version": "1.0.3",
-      "revision": "cb411ee8b8e919268dd59af8356fceb852ab78aa",
-      "date": "2026-11-06T15:24:56-06:00",
-      "title": "Merge original main through b2d46b86 with five new game profiles"
-    },
-    {
-      "number": 357,
-      "version": "1.0.2",
-      "revision": "91dc6595748dba1eadc1f488dad2888fa27f9db3",
-      "date": "2026-11-05T15:45:38-06:00",
-      "title": "Merge original main through 865cc35 while preserving Easy integrations"
-    },
-    {
-      "number": 356,
-      "version": "1.0.1",
-      "revision": "0031fe49bb31b706fc2f23f8d4950922506a637c",
-      "date": "2026-11-04T01:31:26-06:00",
-      "title": "Fix the production iOS audio framework dependency and expose linker diagnostics"
-    },
-    {
-      "number": 355,
-      "version": "1.0.0",
-      "revision": "d9dc1087fb85422c787ae6e3cb72a9c4c1a2b42c",
-      "date": "2026-11-03T19:09:26-06:00",
-      "title": "Rebuild Easy as a game launcher with managed iCloud saves and original 3D art"
-    },
-    {
-      "number": 354,
-      "version": null,
-      "revision": "9933f3e7bc34487eff412c0ba91c3f2564f9e6bd",
-      "date": "2026-11-03T14:01:59-06:00",
-      "title": "Build one game library around cloud saves and device presence"
-    },
-    {
-      "number": 353,
-      "version": null,
-      "revision": "7b4867b574a494b43eca1ebbcdd9d9bb7290b2df",
-      "date": "2026-11-03T10:58:17-06:00",
-      "title": "Resume automatic checking when a late save begins downloading"
     }
   ],
   "sources": {
@@ -817,8 +828,26 @@
     "21bc52d50f6da293ebd441cb010e2c71e5366d9a": 374,
     "d1a8d4f7844d851433330a3545b22977d18c296a": 374,
     "efe98a1489216145e2ec3617f081602093ee3e28": 374,
-    "fa22589c0338aff3715fa34ead14100b0f721099": 374,
-    "89dd8851cc4f16908793d207510b5cf982e844e3": 375,
-    "174aa2bb768464cfd40d6151f90910b23ffe52c1": 376
+    "c59577edd10e1fb8cb5ebb18d56ae610da2848e4": 375,
+    "1047d9dd734c1e45c75e6a527c52e7d4787a7444": 375,
+    "d4fba858e52b4101f910ea5521b1d09c6b1c1474": 376,
+    "554e06c232a5c9e9c5e6306915630f3e9225c6a5": 376,
+    "50bf7e84c60e375e7cc84ad187cb787bed0c7c72": 377,
+    "f0efe7288e6bd281463c39c8df0c62ebeb1c032d": 378,
+    "400e01dc6e89bdfdbb86b0075d3dce0c3b558fb5": 379,
+    "4688f7ab6dd27641a926b201081f7da48306e85f": 380,
+    "4bba0de24ab4e5d8cfd0007bbb468b589b8e5c5f": 381,
+    "edb33c872e65c7d69dbc69f85854be02400fb4bb": 382,
+    "044996e8ee8ade6c9861e88b2c6856c03fedb81f": 383,
+    "8f43827d7bdba53adf1b3866f1f4d158fbdf7c11": 384,
+    "4ed8ca88d1139ce463a54d0e461ff2e65fc70581": 385,
+    "a102cf9a71b5c461dfd99628d946e504503e1dba": 386,
+    "16f952e4ff213df92b335e398a5b8c79b6feb15b": 386,
+    "c69a1f104697715089fc8fc6324a55d58a677b3e": 387,
+    "f26ef95c863f0ab5e3d34382fcf7071625d409af": 387,
+    "44482c420ae39694799907bb5fb52a69edcec5e7": 387,
+    "22671d7f97a329aaba5e0eca7a828e908376b72c": 387,
+    "12eb0cda839b11449f7ab4bf644b487c57033b09": 387,
+    "07cb2b021c1628cecea54b4c18f768fdd873f6e9": 387
   }
 }
