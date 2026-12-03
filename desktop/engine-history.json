@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 387,
-  "version": "1.0.32",
+  "number": 389,
+  "version": "1.0.34",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -35,11 +35,27 @@
     "384": "1.0.29",
     "385": "1.0.30",
     "386": "1.0.31",
-    "387": "1.0.32"
+    "387": "1.0.32",
+    "388": "1.0.33",
+    "389": "1.0.34"
   },
-  "revision": "c69a1f104697715089fc8fc6324a55d58a677b3e",
-  "upstream": "e8ac733c49412cea6f4d704993507e9600fba0b4",
+  "revision": "3932cb9065d48f43427c8d9e0fe93c2dbcacf6b9",
+  "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 389,
+      "version": "1.0.34",
+      "revision": "3932cb9065d48f43427c8d9e0fe93c2dbcacf6b9",
+      "date": "2026-12-04T01:51:02+08:00",
+      "title": "release: 1.38.2 (build 69) \u2014 integrate upstream/main 8b185af3"
+    },
+    {
+      "number": 388,
+      "version": "1.0.33",
+      "revision": "917af142d2e1aaeacc51e71c056aee5430d50e92",
+      "date": "2026-12-03T09:40:24+08:00",
+      "title": "lint: drop the duplicate typing.Any import and record the current findings"
+    },
     {
       "number": 387,
       "version": "1.0.32",
@@ -193,20 +209,6 @@
       "revision": "b8b04fcd5393171bb48e97866226eaa18170c2f9",
       "date": "2026-11-10T10:20:56-06:00",
       "title": "Merge engine 2f131edc1b45 preserving Easy metadata, saves and native tools"
-    },
-    {
-      "number": 365,
-      "version": "1.0.10",
-      "revision": "d3f5b1f3666700b40c18476e1b1fc67434cfaeea",
-      "date": "2026-11-09T02:28:58-06:00",
-      "title": "Merge original engine through cfbdd93ca5ca"
-    },
-    {
-      "number": 364,
-      "version": "1.0.9",
-      "revision": "5d09c8feaf8582c97cce862166878b48344a67d2",
-      "date": "2026-11-09T01:49:20-06:00",
-      "title": "Guard archive test resources and isolate disk-reserve fixtures"
     }
   ],
   "sources": {
@@ -848,6 +850,13 @@
     "44482c420ae39694799907bb5fb52a69edcec5e7": 387,
     "22671d7f97a329aaba5e0eca7a828e908376b72c": 387,
     "12eb0cda839b11449f7ab4bf644b487c57033b09": 387,
-    "07cb2b021c1628cecea54b4c18f768fdd873f6e9": 387
+    "07cb2b021c1628cecea54b4c18f768fdd873f6e9": 387,
+    "06d7d9425873083c2fd17fc19122386c6faf9558": 387,
+    "457aa566d4320004d3abddb118a0dd1ca4d08295": 387,
+    "36a0d4a7e3668b4494b319934ea2aeccdb419bbc": 387,
+    "917af142d2e1aaeacc51e71c056aee5430d50e92": 388,
+    "f1ee7d353736a614cef208feaa8cce712f33f0ed": 388,
+    "3932cb9065d48f43427c8d9e0fe93c2dbcacf6b9": 389,
+    "613b6f85010f1ee584268290fe2888e824a6ec70": 389
   }
 }
