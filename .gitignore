@@ -47,3 +47,5 @@ nxnative-mac.json
 .coverage
 .coverage.*
 /coverage.json
+# Switch keys: never commit
+*.keys

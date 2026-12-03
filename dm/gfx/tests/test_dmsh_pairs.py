@@ -133,6 +133,22 @@ class Pairing(unittest.TestCase):
         self.assertNotEqual(recorded, before)
         manifest.write_text('G\t1111111111111111\t2222222222222222\nS\tv_b\t0\nR\t00ff\n')   # order and other rows do not count
         self.assertEqual(dmsh_chain.inputs(self.g), recorded)
+        import gzip
+        gz = self.g.table('pso_manifest.tsv.gz')
+        gz.write_bytes(gzip.compress(manifest.read_bytes(), compresslevel=6, mtime=0))
+        manifest.unlink()
+        self.assertEqual(dmsh_chain.mesh_pairs(self.g), {('1111111111111111', '2222222222222222'), ('3333333333333333', '2222222222222222')})
+        self.assertEqual(dmsh_chain.inputs(self.g), recorded)   # compressed manifest produces identical profile input digest
+
+    def test_mesh_pairs_from_the_split_geometry_pairs(self):   # every vertex / geometry pair of a variation (geo_pairs.tsv): the profile's, else the split's copy beside the package
+        split_copy = self.package.parent / 'geo_pairs.tsv'
+        split_copy.write_text('# kind: evidence  split\n4444444444444444\t2222222222222222\n')
+        self.assertEqual(dmsh_chain.mesh_pairs(self.g), set())   # no package named: the profile only
+        self.assertEqual(dmsh_chain.mesh_pairs(self.g, str(self.package)), {('4444444444444444', '2222222222222222')})
+        before = dmsh_chain.inputs(self.g)
+        self.g.table('geo_pairs.tsv').write_text('5555555555555555\t2222222222222222\n')
+        self.assertEqual(dmsh_chain.mesh_pairs(self.g, str(self.package)), {('5555555555555555', '2222222222222222')})   # the profile's table wins
+        self.assertNotEqual(dmsh_chain.inputs(self.g), before)
 
     def test_mesh_pairs_from_the_split_geometry_pairs(self):   # every vertex / geometry pair of a variation (geo_pairs.tsv): the profile's, else the split's copy beside the package
         split_copy = self.package.parent / 'geo_pairs.tsv'

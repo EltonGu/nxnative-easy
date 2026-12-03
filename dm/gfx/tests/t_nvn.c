@@ -4,6 +4,9 @@
 #include "../tex/nvn_deswizzle.h"
 #include <time.h>
 void *front_metal_layer(void) { return NULL; }   // no window in unit tests: present only counts
+static int g_test_screen_hz, g_test_screen_vrr;
+int front_screen_max_fps(void) { return g_test_screen_hz; }
+int front_screen_variable_refresh(void) { return g_test_screen_vrr; }
 module_t *module_of(const void *p) { (void)p; return NULL; }   // no guest modules in unit tests
 module_t *g_mod; int g_nmod;                            // host symbols that crash.c depends on
 void svc_thread_dump(void) {}
@@ -392,6 +395,73 @@ int main(void) {
       EXPECT("ticks 30: graphics layer's target",30,mtl_fps_target());
       dm_fps_state=NULL;unsetenv("DM_FPS_TARGET");g_present_cap=-1;nvn_present_config(0,0);
     }
+    // Host VRR (DM_VRR=0/off, 1/auto, force): off by default; 1/auto requires a true >= 120 Hz variable-refresh screen and no DM_PRESENT_LINK pinning below 120 Hz.
+    // While active, the vi::SetLayerExtendedSwapInterval rate replaces the present interval the game left set (e.g. interval 2 when stepping up out of 30 fps)
+    // and updates link_target_hz() and pres_expect_ms(); clearing it or losing VRR screen capability restores the interval.
+    { win_t w={.interval=2};nvn_present_config(60,0);dm_fps_state=NULL;setenv("DM_FPS_TARGET","0",1);g_present_cap=-1;
+      unsetenv("DM_VRR");unsetenv("DM_PRESENT_LINK");g_test_screen_hz=120;g_test_screen_vrr=1;
+      EXPECT("VRR default off even on 120 Hz VRR screen",0,nvn_vrr_available());
+      setenv("DM_VRR","0",1);
+      EXPECT("DM_VRR=0: off",0,nvn_vrr_available());
+      setenv("DM_VRR","off",1);
+      EXPECT("DM_VRR=off: off",0,nvn_vrr_available());
+      setenv("DM_VRR","1",1);
+      EXPECT("DM_VRR=1 on 120 Hz VRR screen: available",1,nvn_vrr_available());
+      g_test_screen_vrr=0;
+      EXPECT("DM_VRR=1 on fixed 120 Hz screen: not available",0,nvn_vrr_available());
+      g_test_screen_hz=144;
+      EXPECT("DM_VRR=1 on fixed 144 Hz screen: not available",0,nvn_vrr_available());
+      g_test_screen_vrr=1;g_test_screen_hz=60;
+      EXPECT("DM_VRR=1 on 60 Hz VRR screen: not available",0,nvn_vrr_available());
+      g_test_screen_hz=120;setenv("DM_PRESENT_LINK","1",1);
+      EXPECT("DM_VRR=1 with DM_PRESENT_LINK=1: not available",0,nvn_vrr_available());
+      setenv("DM_PRESENT_LINK","2",1);
+      EXPECT("DM_VRR=1 with DM_PRESENT_LINK=2: available",1,nvn_vrr_available());
+      unsetenv("DM_PRESENT_LINK");setenv("DM_VRR","auto",1);
+      EXPECT("DM_VRR=auto on 120 Hz VRR screen: available",1,nvn_vrr_available());
+      g_test_screen_hz=60;g_test_screen_vrr=0;setenv("DM_VRR","force",1);
+      EXPECT("DM_VRR=force without VRR screen: available",1,nvn_vrr_available());
+      present_period(&w);g_itv2_since=(now_ns()-2000000000ull)|1;
+      EXPECT("interval 2 held a second before VRR: 30 Hz link",30,nvn_game_fps());
+      nvn_vrr_set(45);
+      EXPECT("VRR 45: active rate",45,nvn_vrr_fps());
+      EXPECT("VRR 45: period ns",22222222,present_period(&w));
+      EXPECT("VRR 45: one vsync, interval 2 not held",1,present_itv(&w));
+      EXPECT("VRR 45: no 30 Hz link",60,nvn_game_fps());
+      EXPECT("VRR 45: link target Hz for ready/wait",45,link_target_hz());
+      w.interval=0;
+      EXPECT("VRR 45 with interval 0: still paced",0,present_unpaced(&w));
+      w.interval=2;
+      nvn_vrr_set(40);
+      EXPECT("VRR 40: period ns",25000000,present_period(&w));
+      g_hold_ring[3]=1;g_hold_ring[4]=1;g_vrr_ms_ring[3]=25.0;g_vrr_ms_ring[4]=25.0;
+      EXPECT("VRR 40: pres_expect_ms is 25 ms",25,(int)(pres_expect_ms(4)+0.5));
+      g_vrr_ms_ring[3]=0;g_vrr_ms_ring[4]=0;
+      nvn_vrr_set(60);
+      EXPECT("VRR 60: period ns",16666666,present_period(&w));
+      nvn_vrr_set(500);
+      EXPECT("VRR above 120 clamped to 120",8333333,present_period(&w));
+      setenv("DM_VRR","1",1);g_test_screen_vrr=0;g_test_screen_hz=120;
+      EXPECT("losing VRR screen deactivates active rate",0,nvn_vrr_fps());
+      EXPECT("losing VRR screen restores interval 2",2,present_itv(&w));
+      setenv("DM_VRR","force",1);nvn_vrr_set(0);
+      EXPECT("VRR cleared: interval 2 again",2,present_itv(&w));
+      EXPECT("VRR cleared: interval 2 period",33333333,present_period(&w));
+      EXPECT("VRR cleared: link_target_hz is 0",0,link_target_hz());
+      // Precedence: frame step page, engine present cap, and elapsed-time pacing suppress VRR
+      nvn_vrr_set(45);
+      _Alignas(8) uint8_t state[64]={0};float cap=60;memcpy(state,&cap,4);dm_fps_state=state;
+      EXPECT("frame step page: no VRR",0,nvn_vrr_available());
+      EXPECT("frame step page: own period, not VRR rate",16666666,present_period(&w));
+      dm_fps_state=NULL;setenv("DM_FPS_TARGET","30",1);g_present_cap=-1;
+      EXPECT("engine 30 cap: no VRR",0,nvn_vrr_available());
+      EXPECT("engine 30 cap: 30 fps period, not VRR rate",33333333,present_period(&w));
+      setenv("DM_FPS_TARGET","0",1);g_present_cap=-1;atomic_store(&g_variable_due,1);
+      EXPECT("elapsed-time pacing: no VRR",0,nvn_vrr_available());
+      atomic_store(&g_variable_due,0);nvn_vrr_set(0);
+      unsetenv("DM_VRR");unsetenv("DM_FPS_TARGET");unsetenv("DM_PRESENT_LINK");
+      g_test_screen_hz=0;g_test_screen_vrr=0;g_present_cap=-1;nvn_present_config(0,0);
+    }
     // No frame step page and no engine limiter the host writes (a main the profile's
     // stubs or limiter rows do not know): nothing makes the game follow the cap, so
     // presentation keeps the game's own interval (Tears of the Kingdom 1.4.2 at 2x).
@@ -425,7 +495,7 @@ int main(void) {
     // [prev, st] span actually crosses the pause (paying back 0 vsyncs), and back-to-back window events across Acquire/Present each land on their own frame
     {
       win_t w = {.interval = 1}; _Alignas(8) uint8_t state[64] = {0}; float cap = 60; memcpy(state, &cap, 4);
-      dm_fps_state = state; g_fs = (nvn_fstep){0}; g_fg = (nvn_fgpu){0}; atomic_store(&g_fs_k, 0);
+      dm_fps_state = state; g_fs = (nvn_fstep){0}; g_fg = (nvn_fgpu){0}; g_fscr = (nvn_fstep_screen){0}; atomic_store(&g_fs_k, 0);
       const uint64_t vs = 16666667ull; uint64_t t = 1000000000ull;
       // Startup events before frame 1's acquire are absorbed without triggering a stall
       atomic_store(&g_test_focus_in, t - 5000000ull); dm_fstep_settle();
@@ -454,8 +524,48 @@ int main(void) {
       t += vs; g_fs_start = t; g_fs_focus_at = dm_focus_in_since(); g_fs_settle_at = atomic_load(&g_fs_settle_seq);
       w.presents = 6; fstep_tick(&w, 60);
       EXPECT("fstep settle: event after acquire lands on frame 6", 3, g_fs.stalls);
-      dm_fps_state = NULL; g_fs = (nvn_fstep){0}; g_fg = (nvn_fgpu){0}; atomic_store(&g_fs_k, 0);
+      dm_fps_state = NULL; g_fs = (nvn_fstep){0}; g_fg = (nvn_fgpu){0}; g_fscr = (nvn_fstep_screen){0}; atomic_store(&g_fs_k, 0);
       atomic_store(&g_test_focus_in, 0); g_fs_start = g_fs_wait = 0;
+    }
+    {
+        _Alignas(8) uint8_t state[FSTEP_LATCHED_OFF + sizeof(float)] = {0};
+        win_t w = {.interval = 2};
+        uint64_t start = now_ns();
+        nvn_fstep_target_put(state, 60);
+        dm_fps_state = state; dm_fps_variable = 1;
+        g_fs_start = start;
+        fstep_tick(&w, 60);
+        EXPECT("variable: first ratio is one nominal frame", 500, lroundf(nvn_fstep_target(state + FSTEP_RATIO_OFF) * 1000));
+        unsigned ticks = 0;
+        for (int i = 1; i <= 40; ++i) {
+            g_fs_start = start + i * 18700000ull;
+            fstep_tick(&w, 60);
+            uint64_t pair = __atomic_load_n((uint64_t *)(state + FSTEP_RATIO_OFF), __ATOMIC_ACQUIRE);
+            ticks += (unsigned)(pair >> 32);
+        }
+        EXPECT("variable: packed steps conserve 44.88 vsyncs over 40 frames", 45, ticks);
+        EXPECT("variable: 18.7 ms frames retain their fractional step", 561, lroundf(nvn_fstep_target(state + FSTEP_RATIO_OFF) * 1000));
+        EXPECT("variable: no integer 30 fps hold", 16666666, present_period(&w));
+        uint64_t due = atomic_load(&g_variable_due);
+        EXPECT("variable: deadline uses the frame start", start + 40 * 18700000ull + 16666666ull, due);
+        EXPECT("variable: early acquire poll is not ready", 0, acq_pace_ready(&w, 0));
+        int waited = 0;
+        EXPECT("variable: timeout retains outstanding acquire", 0, acq_pace_do(&w, 0, 0, now_ns(), &waited));
+        EXPECT("variable: polling does not advance the deadline", due, atomic_load(&g_variable_due));
+        g_fs_start = due + 2000000; g_fs_timer_slip = 2000000; fstep_tick(&w, 60);
+        EXPECT("variable: a 2 ms timer overshoot does not shift the following deadline", due + 16666666, atomic_load(&g_variable_due));
+        g_fs_start = due + 36000000; g_fs_timer_slip = 19000000; fstep_tick(&w, 60);
+        EXPECT("variable: missing a period starts a fresh timer", due + 36000000 + 16666666, atomic_load(&g_variable_due));
+        state[0x24] = 2; fstep_tick(&w, 60);
+        EXPECT("variable: game override takes the integer path", 0, atomic_load(&g_variable_due));
+        EXPECT("variable: fixed step clears both published clocks", 0, __atomic_load_n((uint64_t *)(state + FSTEP_RATIO_OFF), __ATOMIC_ACQUIRE));
+        state[0x24] = 0; state[4] = 1; fstep_tick(&w, 60);
+        EXPECT("variable: a 60-picture movie keeps its own clock", 0, atomic_load(&g_variable_due));
+        state[4] = 0; fstep_tick(&w, 60);
+        EXPECT("variable: normal play resumes without catch-up", 500, lroundf(nvn_fstep_target(state + FSTEP_RATIO_OFF) * 1000));
+        fstep_tick(&w, 30);
+        EXPECT("variable: a thermal or movie cap keeps integer pacing", 0, atomic_load(&g_variable_due));
+        dm_fps_state = NULL; dm_fps_variable = 0; atomic_store(&g_fs_k, 0);
     }
     crash_install();   // the same SIGSEGV / SIGBUS handling as production (the page-fault hook is dispatched from within it)
     // 1. Bootstrap address lookup: bootstrap gets GetProcAddress, then uses it to get all the names
@@ -1331,6 +1441,47 @@ int main(void) {
         printf("(compact records: %d cases, %d smaller, %zu bytes saved)\n", cases, smaller, saved);
         EXPECT("compact records expand to the canonical ones, in no more bytes", 0, bad);
         EXPECT("compact records are smaller in most cases", 1, smaller >= 35);
+        // Mixed plain, compact, op >= 64 (OP_DEPTH_BOUNDS), and special (OP_SIGNAL_EVENT) records through nq_flatten match nvn_rec_linear byte for byte,
+        // and NQ_COMMANDS buffer pooling reuses buffers across submissions without retaining > NQ_BPOOL_MAX allocations.
+        {
+            static uint32_t ev_w[16] __attribute__((aligned(4096)));
+            NVNmemoryPoolBuilder eb; NVNmemoryPool ep; P(nvnMemoryPoolBuilderSetDefaults)(&eb); P(nvnMemoryPoolBuilderSetStorage)(&eb, ev_w, sizeof ev_w); P(nvnMemoryPoolInitialize)(&ep, &eb);
+            NVNeventBuilder evb; NVNevent ev; P(nvnEventBuilderSetDefaults)(&evb); P(nvnEventBuilderSetStorage)(&evb, &ep, 0); P(nvnEventInitialize)(&ev, &evb);
+            g_rec_compact = 1;
+            P(nvnCommandBufferAddCommandMemory)(&ce, &mp, 0, sizeof m); P(nvnCommandBufferBeginRecording)(&ce);
+            P(nvnCommandBufferSetScissor)(&ce, 0, 0, 1280, 720);                         // compact
+            P(nvnCommandBufferSetDepthBounds)(&ce, 1, 0.1f, 0.9f);                      // plain op 64 (>= 64)
+            P(nvnCommandBufferSetLineWidth)(&ce, 2.0f);                                 // plain op < 64
+            P(nvnCommandBufferBindUniformBuffer)(&ce, NVN_SHADER_STAGE_FRAGMENT, 2, 0x30000, 0x100); // compact OPC_UBO
+            P(nvnCommandBufferBindColorState)(&ce, &cs);                                // compact OPC_STATE
+            P(nvnCommandBufferSignalEvent)(&ce, &ev, NVN_EVENT_SIGNAL_MODE_WRITE, NVN_EVENT_SIGNAL_LOCATION_BOTTOM, 0, 7); // special
+            P(nvnCommandBufferDrawElementsBaseVertex)(&ce, NVN_DRAW_PRIMITIVE_TRIANGLES, NVN_INDEX_TYPE_UNSIGNED_SHORT, 12, 0x10000, 3); // compact OPC_DRAW_IDX
+            P(nvnCommandBufferSetDepthClamp)(&ce, 1);                                   // plain op < 64
+            NVNcommandHandle hm = P(nvnCommandBufferEndRecording)(&ce);
+            size_t ln = 0; uint8_t *lin = nvn_rec_linear(hm, &ln);
+            nq_job j = {0}; j.objects.klen = 16;
+            nq_flatten(&j, (const uint8_t *)(uintptr_t)hm); nq_end(&j);
+            int flat_ok = j.staged_first && j.staged_first == j.staged_last && j.staged_first->kind == NQ_COMMANDS &&
+                          j.staged_first->length == ln && !memcmp(j.staged_first->bytes, lin, ln) && j.staged_first->signal_count == 1;
+            EXPECT("nq_flatten matches nvn_rec_linear on mixed plain/compact/op64/special records", 1, flat_ok);
+            uint8_t *buf = j.staged_first->bytes; size_t cap = j.staged_first->capacity;
+            pthread_mutex_lock(&nq_mu);
+            nq_buf_give_locked(buf, cap);
+            int pool_has = g_nq_bpool_n > 0 && g_nq_bpool_n <= NQ_BPOOL_N;
+            pthread_mutex_unlock(&nq_mu);
+            nq_node reuse = {0}; nq_buf_take(&reuse);
+            EXPECT("nq_buf_give_locked / nq_buf_take reuses pooled NQ_COMMANDS buffer", 1, pool_has && reuse.bytes != NULL && reuse.capacity >= 4096);
+            pthread_mutex_lock(&nq_mu);
+            nq_buf_give_locked(reuse.bytes, reuse.capacity);
+            int before_big = g_nq_bpool_n;
+            uint8_t *huge = malloc(16);
+            nq_buf_give_locked(huge, NQ_BPOOL_MAX + 4096);   // freed, not pooled
+            int after_big = g_nq_bpool_n;
+            pthread_mutex_unlock(&nq_mu);
+            EXPECT("nq_buf_give_locked does not pool buffers over NQ_BPOOL_MAX", before_big, after_big);
+            free(j.staged_first->signals); free(j.staged_first); free(j.objects.keys); free(j.objects.vals); free(lin);
+            P(nvnEventFinalize)(&ev); P(nvnMemoryPoolFinalize)(&ep);
+        }
         P(nvnCommandBufferFinalize)(&ce); P(nvnMemoryPoolFinalize)(&mp);
     }
     // 5b''. Host segment sizes (hostseg_size), as Super Mario Odyssey grants 512 bytes from an empty pool before recording: such a grant gets a HOSTSEG_SMALL segment; a recording
@@ -2204,6 +2355,21 @@ int main(void) {
         P(nvnWindowAcquireTexture)(&w2, NULL, &ix);
         EXPECT("5th acquire returns texture 1", 1, ix);
         nvn_present_config(0, 0);
+        // A game that changes its interval on alternate frames (Mario Kart World below its 60 fps) does not get a log line for each change: the first 8, then each power of two (1..8, 16..1024 = 15)
+        uint64_t n0 = atomic_load(&g_itv_changes);
+        EXPECT("no present interval changes before this test", 0, n0);
+        fflush(stderr); int keep = dup(2);
+        char tp[1024]; snprintf(tp, sizeof tp, "%s/t_nvn_itv_XXXXXX", getenv("TMPDIR") ? getenv("TMPDIR") : ".");
+        int fd = mkstemp(tp); EXPECT("temp file opened for interval log check", 1, fd >= 0);
+        if (fd >= 0) dup2(fd, 2);
+        for (int k = 0; k < 2000; k++) P(nvnWindowSetPresentInterval)(&w2, 2 - (k & 1));   // 2, 1, 2, 1, ...: every call a change
+        P(nvnWindowSetPresentInterval)(&w2, 1);   // the same value again: no change, no line
+        fflush(stderr); dup2(keep, 2); close(keep);
+        static char lb[65536]; ssize_t nb = fd >= 0 ? pread(fd, lb, sizeof lb - 1, 0) : 0; if (fd >= 0) { close(fd); unlink(tp); } lb[nb > 0 ? nb : 0] = 0;
+        int lines = 0; for (const char *c = lb; (c = strstr(c, "the game sets present interval")); c++) lines++;
+        EXPECT("2,000 interval changes counted", 2000, atomic_load(&g_itv_changes) - n0);
+        EXPECT("... written for the first 8 and each power of two", 15, lines);
+        EXPECT("... which is 20 lines at most", 1, lines <= 20);
     }
 
     // 6f. Present thread: when the drawable stays unavailable for a long time (the present thread stalls 200 ms each time), the present call still returns immediately;

@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -25,7 +26,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.tmp)
         self.sh, self.logs, self.ran = self.tmp / 'shader', self.tmp / 'logs', []
-        self.lib_bytes, self.omit_targets, self.fail_partial = b'lib', set(), False
+        self.lib_bytes, self.omit_targets, self.omit_tables, self.fail_partial = b'lib', set(), set(), False
         self.cas_used = [LIVE]   # the cache entries a full dmsh_build.py run lists as used
         self.logs.mkdir()
         for cm in (mock.patch.object(nsp, 'PROG', mock.Mock()), mock.patch.object(nsp, 'say', lambda m: None), mock.patch.object(nsp, 'run', self.fake_run)):
@@ -41,6 +42,7 @@ class Base(unittest.TestCase):
             for target, o in outs:
                 if target in self.omit_targets: continue
                 (o / api).mkdir(parents=True, exist_ok=True); (o / api / f'{api}_shaders.metallib').write_bytes(self.lib_bytes)
+                if target not in self.omit_tables: (o / api / f'{api}_shaders.tsv').write_text('# table\n')
             log.write_text('macosx: 3 shaders\n' + ('iphoneos: 3 shaders\n' if '--ios' in a else ''))
             if self.fail_partial: raise nsp.BuildError('simulated translator failure after partial write')
         elif tool == 'own_compilers.py':   # a full dmsh_build.py run: the libraries, their stamp, and the profile's tables naming it
@@ -146,6 +148,49 @@ class Layer(Base):
         self.assertTrue((self.sh / 'ios/vk/vk_shaders.metallib').is_file())   # the iPhone library stays, under its own (older) key
         self.assertEqual(nsp.reused(self.sh / 'ios/vk.key', 'K'), '3 shaders for the Mac and iOS')
 
+    def test_missing_table_triggers_rebuild_and_keeps_targets_independent(self):
+        for api, name in self.APIS:
+            with self.subTest(api=api):
+                shutil.rmtree(self.sh, ignore_errors=True)
+                self.run_layer(api, name, False, 'A', b'bytes-A')
+                mac_tsv = self.sh / api / f'{api}_shaders.tsv'
+                ios_tsv = self.sh / f'ios/{api}/{api}_shaders.tsv'
+                self.assertTrue(mac_tsv.is_file() and ios_tsv.is_file())
+                # Deleting Mac's table leaves iOS reusable, while Mac must rebuild and restore the table.
+                mac_tsv.unlink()
+                self.assertEqual(self.run_layer(api, name, False, 'A', b'bytes-A'), self.sh / 'ios')
+                self.assertEqual(self.ran, [])
+                self.assertEqual(self.run_layer(api, name, True, 'A', b'bytes-A'), self.sh)
+                self.assertEqual(len(self.ran), 1)
+                self.assertTrue(mac_tsv.is_file())
+                self.assertEqual(self.run_layer(api, name, True, 'A', b'bytes-A'), self.sh)
+                self.assertEqual(self.ran, [])
+                # Deleting iOS's table leaves Mac reusable, while iOS must rebuild and restore the table.
+                ios_tsv.unlink()
+                self.assertEqual(self.run_layer(api, name, True, 'A', b'bytes-A'), self.sh)
+                self.assertEqual(self.ran, [])
+                self.assertEqual(self.run_layer(api, name, False, 'A', b'bytes-A'), self.sh / 'ios')
+                self.assertEqual(len(self.ran), 1)
+                self.assertTrue(ios_tsv.is_file() and mac_tsv.is_file())
+                self.assertEqual(self.run_layer(api, name, False, 'A', b'bytes-A'), self.sh / 'ios')
+                self.assertEqual(self.ran, [])
+
+    def test_omitted_table_cannot_publish_stamps(self):
+        for api, name in self.APIS:
+            for mac, omit, pattern in ((True, {'mac'}, f'no Mac.*{api}_shaders\\.tsv'),
+                                       (False, {'ios'}, f'no iOS.*{api}_shaders\\.tsv'),
+                                       (False, {'mac'}, f'no Mac.*{api}_shaders\\.tsv')):
+                with self.subTest(api=api, mac=mac, omit=sorted(omit)):
+                    shutil.rmtree(self.sh, ignore_errors=True)
+                    self.omit_tables = set(omit)
+                    try:
+                        with self.assertRaisesRegex(nsp.BuildError, pattern):
+                            self.run_layer(api, name, mac, 'A', b'bytes-A')
+                    finally:
+                        self.omit_tables = set()
+                    self.assertFalse((self.sh / f'{api}.key').exists())
+                    self.assertFalse((self.sh / f'ios/{api}.key').exists())
+
 
 class Nvn(Base):
     def setUp(self):
@@ -200,12 +245,6 @@ class Nvn(Base):
     def left(self):
         return sorted(str(p.relative_to(self.sh)) for p in self.sh.rglob('*') if p.parent.name in ('cache', 'ios', 'shader') and (p.name.startswith(('b-', 'mac-b-'))))
 
-    def test_default_success_keeps_previous_chain_caches(self):
-        self.stale(); before=set(self.left())
-        self.build(False)
-        self.assertTrue(before.issubset(self.left()))
-
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_stale_chains_after_success(self):   # the old chain versions go with their keys, the current one stays, the size is logged once
         self.stale()
         said = []
@@ -222,7 +261,6 @@ class Nvn(Base):
             self.build(False)
         self.assertEqual(self.ran, []); self.assertEqual(len(self.left()), 3)
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_failed_build_keeps_stale_chains(self):   # nothing goes before the new libraries exist
         self.stale(); before = self.left()
         def failing(cmd, log, env=None, cwd=None, on_line=None): raise nsp.BuildError('translator failed')
@@ -231,7 +269,6 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'run', lambda *a, **k: None), self.assertRaises(nsp.BuildError): self.build(False)   # no libraries written
         self.assertEqual(self.left(), before)
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_failed_prune_keeps_the_build(self):   # a folder that cannot be removed is a [RED] line; the others go and the build still returns its libraries
         self.stale()
         real, said = nsp.retire, []
@@ -272,9 +309,9 @@ class Nvn(Base):
 
     def test_the_iphone_image_leaves_out_what_its_app_does_not_read(self):
         real = nsp.shader_lib.pack
-        def with_pulling(lib, say=print, leave_out=False):   # the stand-in build makes no pulling library: one in the folder, as dmsh_build.py's
+        def with_pulling(lib, say=print, leave_out=False, on_progress=None):   # the stand-in build makes no pulling library: one in the folder, as dmsh_build.py's
             if Path(lib).is_dir(): (Path(lib) / 'k_bp.metallib').write_bytes(b'pull')
-            return real(lib, say, leave_out)
+            return real(lib, say, leave_out, on_progress=on_progress)
         ios = self.sh / 'ios' / f'b-{CHAIN}'
         with mock.patch.object(nsp.shader_lib, 'pack', with_pulling):
             self.build_ios(False)
@@ -301,16 +338,30 @@ class Nvn(Base):
         self.assertTrue(want(g(pairs=True), 'g18p', False, {}))   # the archive is made of them
         self.assertTrue(want(g(), 'g18p', False, {}))   # no offline archive: runtime lists can still need pulling entries
         self.assertEqual(nsp.ios_gpus('', g()), 'none'); self.assertEqual(nsp.ios_gpus('', g('on')), 'g18p'); self.assertEqual(nsp.ios_gpus('', g('on', gpu='g18p g17p')), 'g18p,g17p'); self.assertEqual(nsp.ios_gpus('g16p', g()), 'g16p')
+        self.assertEqual(nsp.ios_gpus('', g(), 'g19p'), 'none')
+        self.assertEqual(nsp.ios_gpus('', g('on'), 'g19p'), 'g19p')
+        self.assertEqual(nsp.ios_gpus('', g('on'), 'applegpu_g19p'), 'applegpu_g19p')
+        self.assertEqual(nsp.ios_gpus('', g('on'), 'g18p,g19p'), 'g18p,g19p')
+        self.assertEqual(nsp.ios_gpus('', g('on', gpu='g18p g17p'), 'g19p'), 'g19p')
+        self.assertEqual(nsp.ios_gpus('none', g('on'), 'g19p'), 'none')
+        self.assertEqual(nsp.ios_gpus('g17p', g('on'), 'g19p'), 'g17p')
+        for bad in ('none', 'g19p none', 'g19p;rm', 'g19p,', ',g19p', 'applegpu_none', 'g'):
+            with self.assertRaises(nsp.BuildError, msg=bad):
+                nsp.ios_gpus('', g('on'), bad)
+            with self.assertRaises(nsp.BuildError, msg=bad):
+                nsp.ios_gpus('', g(), bad)
+        self.assertEqual(nsp.parse_args(['--default-gpu', 'g19p']).default_gpu, 'g19p')
+        self.assertIsNone(nsp.parse_args([]).default_gpu)
+        # Early validation in main() rejects invalid --default-gpu / --gpu before scanning or extraction (even on --platform mac-app).
+        dump = self.tmp / 'dump_early_gpu'; (dump / 'exefs').mkdir(parents=True); (dump / 'romfs').mkdir()
+        for argv, msg in (([str(dump), '--platform', 'ios', '--default-gpu', 'none'], '--default-gpu / PSO_DEFAULT_GPU'),
+                          ([str(dump), '--platform', 'mac-app', '--default-gpu', 'bad!'], '--default-gpu / PSO_DEFAULT_GPU'),
+                          ([str(dump), '--platform', 'ios', '--gpu', 'bad!'], '--gpu / PSO_GPUS')):
+            with mock.patch.object(nsp, 'scan_dump', side_effect=AssertionError('went on')), \
+                 mock.patch.object(nsp, 'check_prereqs', side_effect=AssertionError('went on')), \
+                 self.assertRaisesRegex(nsp.BuildError, re.escape(msg)):
+                nsp.main(nsp.parse_args(argv))
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', False)
-    def test_default_keeps_old_libraries_and_compile_entries(self):
-        self.build(False); self.cas(OLD)
-        old=self.sh/'cache/b-157e1b96c8da.img';old.write_bytes(b'previous library')
-        self.build(False)
-        self.assertEqual(old.read_bytes(),b'previous library')
-        self.assertIn(OLD,self.entries())
-
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_old_chain_images_go_too(self):
         self.build(True)
         for n in ('b-157e1b96c8da.img', 'b-a78f966a7b38.img.part'): (self.sh / 'cache' / n).write_bytes(b'x')
@@ -323,7 +374,6 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'shader_keys', lambda g: ['k']):
             self.assertEqual(nsp.stale_shaders(sys.executable, REPO, {}, [self.sh / 'cache'], CHAIN, self.g)[:3], ('chain', 'b-ba9876543210', f'b-{CHAIN}'))
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_cli_tidies_the_work_folder_after_a_build_that_succeeded(self):
         folder = self.sh.parent / 'nsp'; (folder / '0100000000000000-work').mkdir(parents=True); (folder / 'notes-work').mkdir()
         def failed(args): raise nsp.BuildError('stopped')
@@ -359,10 +409,9 @@ class Nvn(Base):
     def cas(self, *names, when=0):   # cache entries with a source and a library, last changed at when
         s = self.store()
         for n in names:
-            s.put(f'shader/{n}/mac/k_b.metal', b'm' * 100 + n.encode()[:0], when); s.put(f'shader/{n}/mac/k_b.metallib', b'l' * 1000, when)
+            s.put(f'shader/{n}/mac/k_b.metal', bytes(range(100)), when); s.put(f'shader/{n}/mac/k_b.metallib', b'l' * 1000, when)
         s.close()
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_shader_cache(self):   # entries the build did not list go once it succeeded; a listed one, one newer than the list and other names stay; only the sources count
         self.cas(LIVE, OLD, 'notadigest')
         said = []
@@ -374,7 +423,6 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'say', said.append): self.build(False)
         self.assertEqual(self.ran, []); self.assertNotIn(OLD, self.entries()); self.assertIn(NEW, self.entries())
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_older_compile_caches_go_with_a_build(self):   # other chains' files and the one file from before generations, once this chain has its own; a failed build keeps them
         old = nsp.shader_cache.Store(self.sh / 'cache/cas.db'); old.put('metallib/ios/i.metallib', b'ios'); old.close()
         other = nsp.shader_cache.Store(self.sh / 'cache/cas-fedcba987654.db'); other.put('metallib/mac/m.metallib', b'mac'); other.close()
@@ -405,7 +453,6 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'BUILD_STARTED', '2026-03-01 000000'), mock.patch.object(nsp, 'say', said.append): nsp.empty_obsolete(self.sh.parent)
         self.assertFalse(ob.exists()); self.assertEqual(said, [])
 
-    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_shader_cache_needs_success_and_the_list(self):   # a failed build, or libraries from before the list, keep every entry
         self.build(False); self.cas(OLD)
         (self.sh / 'ios' / f'b-{CHAIN}.key').unlink()   # not reused: the step runs, and fails
