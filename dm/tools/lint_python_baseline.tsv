@@ -167,6 +167,7 @@ pyright	dm/tools/tests/test_patches.py	reportOptionalMemberAccess	3	"loader" is 
 pyright	dm/tools/tests/test_pso_offline.py	reportArgumentType	1	Argument of type "ModuleSpec | None" cannot be assigned to parameter "spec" of type "ModuleSpec" in function "module_from_spec" Type "ModuleSpec | None" is not assignable to type "ModuleSpec" "None" is not assignable to "ModuleSpec"
 pyright	dm/tools/tests/test_pso_offline.py	reportOptionalMemberAccess	1	"exec_module" is not a known attribute of "None"
 pyright	dm/tools/tests/test_pso_offline.py	reportOptionalMemberAccess	1	"loader" is not a known attribute of "None"
+pyright	dm/tools/tests/test_regress.py	reportArgumentType	1	Argument of type "ModuleSpec | None" cannot be assigned to parameter "spec" of type "ModuleSpec" in function "module_from_spec" Type "ModuleSpec | None" is not assignable to type "ModuleSpec" "None" is not assignable to "ModuleSpec"
 pyright	dm/tools/tests/test_shader_regressions.py	reportArgumentType	2	Argument of type "ModuleSpec | None" cannot be assigned to parameter "spec" of type "ModuleSpec" in function "module_from_spec" Type "ModuleSpec | None" is not assignable to type "ModuleSpec" "None" is not assignable to "ModuleSpec"
 pyright	dm/tools/tests/test_shader_regressions.py	reportOptionalMemberAccess	2	"exec_module" is not a known attribute of "None"
 pyright	dm/tools/tests/test_shader_regressions.py	reportOptionalMemberAccess	2	"loader" is not a known attribute of "None"
@@ -196,9 +197,11 @@ ruff	dm/tools/tests/test_gpuprof.py	F401	1	`sys` imported but unused
 ruff	dm/tools/tests/test_image_atomic_bounds.py	B023	1	Function definition does not bind loop variable `dependencies`
 ruff	dm/tools/tests/test_nsp_incremental.py	B023	1	Function definition does not bind loop variable `build`
 ruff	dm/tools/tests/test_nsp_incremental.py	B023	1	Function definition does not bind loop variable `own`
-ruff	dm/tools/tests/test_nsp_incremental.py	B023	1	Function definition does not bind loop variable `roots`
-ruff	dm/tools/tests/test_nsp_incremental.py	B023	1	Function definition does not bind loop variable `sh`
+ruff	dm/tools/tests/test_nsp_incremental.py	B023	1	Function definition does not bind loop variable `prov`
+ruff	dm/tools/tests/test_nsp_incremental.py	B023	2	Function definition does not bind loop variable `roots`
+ruff	dm/tools/tests/test_nsp_incremental.py	B023	2	Function definition does not bind loop variable `sh`
 ruff	dm/tools/tests/test_nsp_nsz.py	F401	1	`sys` imported but unused
+ruff	dm/tools/tests/test_regress.py	B023	1	Function definition does not bind loop variable `root`
 ruff	dm/tools/tests/test_spin_waits.py	F401	1	`sys` imported but unused
 ruff	scripts/bench.py	B023	1	Function definition does not bind loop variable `ok`
 ruff	scripts/build_ipa_from_nsp.py	B020	1	Loop control variable `note` overrides iterable it iterates
