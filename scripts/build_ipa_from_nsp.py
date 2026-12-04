@@ -80,6 +80,8 @@ MAC_SIGN = ''                            # PLATFORM 'mac-app': the codesign iden
 TEAM_ID = ''                            # optional Apple team ID; empty = DM_TEAM_ID environment, saved Xcode selection, or select in Xcode
 XCODE_WORKSPACE = ''                    # shared .xcworkspace (empty = NxNative.xcworkspace beside the game's NSP folder)
 LANGUAGE = ''                           # game language, a code or a name: 'ja', 'fr', 'de', 'es', 'zh-Hans', 'zh-Hant', 'ko', 'Japanese', ... (empty = English); it must be one the game supports (the console line lists them);
+DEFAULT_LANGUAGE = 'zh-Hans'            # softer default than LANGUAGE: used only when neither --language nor LANGUAGE is set. A game that lacks it falls back to zh-Hant, then to the game's first language (never an error); empty = the old behaviour (English)
+LANGUAGE_FALLBACKS = ('zh-Hant',)       # the same-setting language to try before the game's first one when DEFAULT_LANGUAGE is not offered (Simplified -> Traditional Chinese)
                                         #   DM_LANG=<code> in the app's Documents/env.txt changes it without a rebuild
 KEEP_EXTRACTED = True                   # keep the extracted game files after the IPA is built (saves extraction next time; as big as the game files); False deletes them
 DM_ENV_FILE = ''                        # optional: environment switches for a diagnostic build (one KEY=VALUE per line)
@@ -358,11 +360,13 @@ def language_code(s):
     return {'en': 'en-US', 'english': 'en-US', 'zh-cn': 'zh-Hans', 'zh-tw': 'zh-Hant'}.get(k)   # the settings' older codes for Chinese
 
 
-def game_language(want, asked, have):
-    """The language code to pack: want when the game supports it, else the same language for another region (en-GB for en-US, es for es-419, ...); have: the game's languages (empty: unknown, want as is).
+def game_language(want, asked, have, fallbacks=()):
+    """The language code to pack: want when the game supports it, else the same language for another region (en-GB for en-US, es for es-419, ...), else the first of `fallbacks` the game has (zh-Hant for zh-Hans); have: the game's languages (empty: unknown, want as is).
     A language the game lacks stops the build when it was asked for; English, the default, then falls back to the game's first language"""
     if not have or want in have: return want
     if LANG_NEAR.get(want) in have: return LANG_NEAR[want]
+    for f in fallbacks:
+        if f in have: return f
     if asked: raise BuildError(f'the game has no {want} ({dict(nacp.LANGUAGES)[want]}); its languages: {language_list(have)} (--language / LANGUAGE)')
     return have[0]
 
@@ -4116,8 +4120,10 @@ def _main(args, cleanup):
     global pg; import profile_guess as pg   # dm/games: a provisional profile's keys from the game files and from the heap check
     sys.path.insert(0, str(repo / 'dm/tools')); global nacp; import nacp   # the game name in the NSP's control data
     lang_in = args.language or LANGUAGE   # checked against the game's languages once its control data is extracted
-    want_lang = language_code(lang_in) if lang_in else 'en-US'
-    if not want_lang: raise BuildError(f'unknown game language {lang_in!r}; give one of {language_list([c for c, _ in nacp.LANGUAGES])}, by code or by name')
+    lang_asked = bool(lang_in)             # an explicit choice (--language / LANGUAGE): a language the game lacks stops the build
+    lang_soft = not lang_in and DEFAULT_LANGUAGE   # otherwise the soft default (zh-Hans), which never stops the build: it falls back
+    want_lang = language_code(lang_in or lang_soft) if (lang_in or lang_soft) else 'en-US'
+    if not want_lang: raise BuildError(f'unknown game language {lang_in or lang_soft!r}; give one of {language_list([c for c, _ in nacp.LANGUAGES])}, by code or by name')
     env = tool_env()
     env.setdefault('USER', getpass.getuser())   # xcodegen fails without USER (Couldn't find current username)
     env.setdefault('J', str(os.cpu_count() or 8))   # shader_split.py's and dmsh_build.py's workers (their default is 8)
@@ -4317,7 +4323,7 @@ def _main(args, cleanup):
     # the game language: Horizon gives the game one of the languages its control data lists (the packed version's, which an update may extend), so the one packed must be among them
     control = languages_control(game, base)
     have = nacp.languages(control)
-    lang = game_language(want_lang, bool(lang_in), have)
+    lang = game_language(want_lang, lang_asked, have, LANGUAGE_FALLBACKS if lang_soft and want_lang == language_code(DEFAULT_LANGUAGE) else ())
     say(f'game language: {lang} ({dict(nacp.LANGUAGES)[lang]})' + (f', the game has no {want_lang}' if lang != want_lang else '')
         + (f'; the game\'s languages: {" ".join(have)}' if have else '; the control data lists no languages (not checked)') + (' (DM_LANG=<code> in the run command changes it)' if mac else ' (DM_LANG=<code> in the app\'s Documents/env.txt changes it)'))
 
