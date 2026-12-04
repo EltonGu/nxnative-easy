@@ -674,14 +674,15 @@ def mount_order(path):
     m = re.search(r'(?:_(\d+))?_P\.utoc$', os.path.basename(path), re.IGNORECASE)
     return (1, int(m.group(1) or 0), path) if m else (0, 0, path)
 
-def io_tocs(romfs):
+def io_tocs(romfs, key=None):
     """Every IoStore container under the RomFS, in mount order (mount_order): the base game's, then its patch chunks. A shader library's groups may live in any of them. TOC metadata needs no
-    key; Toc.read refuses encrypted data when a selected library or group would have to be read"""
+    key; Toc.read refuses encrypted data when a selected library or group would have to be read. key: the game's default AES key, for a container whose key GUID is zero (an encrypted one; the
+    same key the pak beside it opens with), so its shader library and group chunks can be read"""
     out = []
     for dp, _, fs in os.walk(romfs):
         for f in fs:
             if not f.endswith('.utoc'): continue
-            try: out.append(Toc(os.path.join(dp, f)))
+            try: out.append(Toc(os.path.join(dp, f), key))
             except (OSError, ValueError, struct.error): pass
     return sorted(out, key=lambda t: mount_order(t.path))
 
@@ -767,7 +768,17 @@ def job(romfs, main_nso, work, decode=None):
     Oodle-compressed, two layers, so they need decode (OodleHost: the game's decoder over a pipe) rather than the job"""
     os.makedirs(os.path.join(work, 'archives'), exist_ok=True)
     keys = Keys([main_nso]); listing, recs = [], []
-    tocs = io_tocs(romfs)
+    # An encrypted IoStore container (key GUID zero) uses the game's default AES key, the one the pak beside it opens with; derive it from main once so its shader library chunks can be read
+    def _default_key():
+        for pak in unreal_paks(romfs, inline=False, mains=[main_nso]):
+            try:
+                k = keys(pak)
+                if k: return k
+            except (OSError, ValueError, struct.error): pass
+        return next(iter(keys.found), None)
+    _tocs0 = io_tocs(romfs)
+    _dk = _default_key() if any(t.encrypted for t in _tocs0) else None
+    tocs = io_tocs(romfs, _dk) if _dk else _tocs0
     libs = [t for t in tocs if t.of_type(IO_SHADER_LIBRARY)]
     if libs and not decode: raise ValueError(f'{libs[0].path}: IoStore shader libraries need the game\'s decoder (decode)')
     names = archive_names(romfs)

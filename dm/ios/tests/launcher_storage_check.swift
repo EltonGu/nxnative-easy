@@ -48,12 +48,12 @@ import Foundation
         // DM_LAUNCHER=0 skips the screen, not the saved choices; DM_SAVED_CHOICES=0 ignores them and leaves them stored
         let fps = file.settings.first { $0.env == "DM_FPS_TARGET" }!
         d.set("30", forKey: "launcher.DM_FPS_TARGET"); unsetenv("DM_FPS_TARGET")
-        LauncherModel(file.settings, defaults: d).applySaved()
+        LauncherModel(file.settings, defaults: d).apply(persist: false)
         expect(String(cString: getenv("DM_FPS_TARGET")) == "30" && d.string(forKey: "launcher.DM_FPS_TARGET") == "30", "without the screen, a saved choice goes into the environment and stays saved")
         setenv("DM_SAVED_CHOICES", "0", 1); unsetenv("DM_FPS_TARGET")
         let plain = LauncherModel(file.settings, defaults: d)
         expect(plain.values["DM_FPS_TARGET"] == fps.def, "DM_SAVED_CHOICES=0 starts from the defaults")
-        plain.applySaved()
+        plain.apply(persist: false)
         expect(getenv("DM_FPS_TARGET") == nil, "DM_SAVED_CHOICES=0: nothing saved goes into the environment")
         plain.apply()
         expect(String(cString: getenv("DM_FPS_TARGET")) == fps.def && d.string(forKey: "launcher.DM_FPS_TARGET") == "30", "DM_SAVED_CHOICES=0: Play uses the screen's values and leaves the saved choices")
