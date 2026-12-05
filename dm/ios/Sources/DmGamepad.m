@@ -741,7 +741,7 @@ static const CGFloat EDIT_FADE_BG = 0.10;           // and its background to thi
     [self reset]; _editing=YES; _controls.hidden=NO; _selected=B_A; _tools.hidden=NO;
     [_editButton setTitle:@"Show / hide tools" forState:UIControlStateNormal]; [self updateEditor];
 }
-- (void)finishEdit { [self reset]; _editing=NO; if (_editWasTap) { _tap=YES; [self applyLayout]; } _tools.hidden=YES; _controls.hidden=_padOff; _editButton.hidden=_padOff; [self editFadeArm]; [_editButton setTitle:@"Edit controls" forState:UIControlStateNormal]; [self setNeedsLayout]; }
+- (void)finishEdit { [self reset]; _editing=NO; if (_editWasTap) { _tap=YES; [self applyLayout]; } _tools.hidden=YES; _controls.hidden=_padOff; _editButton.hidden=_padOff; _menu.hidden=_padOff; [self editFadeArm]; [_editButton setTitle:@"Edit controls" forState:UIControlStateNormal]; [self setNeedsLayout]; }
 - (void)saveEdit { [_profiles save:_custom layout:self.controlsLayout slot:_profiles.selected]; [self finishEdit]; }
 - (void)cancelEdit { [self loadControls]; [self finishEdit]; }
 - (void)resetAllControls { [_custom removeAllObjects]; [self updateEditor]; }
@@ -971,7 +971,7 @@ static void pads_reread(void) {
         if (!usable || g_merge) LOG("controller %s: %s%s", gone ? "disconnected" : "connected", pad_name(c), usable ? "" : " (no supported gamepad profile: not used)");
     }
     BOOL any = g_merge ? pads_merged(gone) : pads_slotted(gone);
-    dispatch_async(dispatch_get_main_queue(), ^{ if (self->_editing) [self cancelEdit]; self->_padOff = any; self->_controls.hidden = any; self->_editButton.hidden = any; [self editFadeArm]; [self reset]; });   // the touch gamepad hides while any controller is in use
+    dispatch_async(dispatch_get_main_queue(), ^{ if (self->_editing) [self cancelEdit]; self->_padOff = any; self->_controls.hidden = any; self->_editButton.hidden = any; self->_menu.hidden = any; [self editFadeArm]; [self reset]; });   // the touch gamepad and its top-centre menu gear hide while any controller is in use
 }
 @end
 
