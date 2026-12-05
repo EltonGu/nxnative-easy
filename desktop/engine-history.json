@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 394,
-  "version": "1.0.39",
+  "number": 396,
+  "version": "1.0.41",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -42,11 +42,27 @@
     "391": "1.0.36",
     "392": "1.0.37",
     "393": "1.0.38",
-    "394": "1.0.39"
+    "394": "1.0.39",
+    "395": "1.0.40",
+    "396": "1.0.41"
   },
-  "revision": "0168b77a9f9a0fe8a5ca296f88562b13290ff456",
+  "revision": "64afae4d771d8fcac4dcff9c851b0f7938a8e050",
   "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 396,
+      "version": "1.0.41",
+      "revision": "64afae4d771d8fcac4dcff9c851b0f7938a8e050",
+      "date": "2026-12-06T07:57:01+08:00",
+      "title": "ios/mac launcher: start save check with the screen, not the lazily built panel"
+    },
+    {
+      "number": 395,
+      "version": "1.0.40",
+      "revision": "e38e1bcf518302fe6de82aa33537955d03357b73",
+      "date": "2026-12-06T00:22:22+08:00",
+      "title": "ios/controls: hide the menu gear too when a controller is connected"
+    },
     {
       "number": 394,
       "version": "1.0.39",
@@ -200,20 +216,6 @@
       "revision": "12f64d267073c19346143a0833d9a1d8988291b0",
       "date": "2026-11-14T19:41:05-06:00",
       "title": "Guard Metal archive and geometry inputs and validate renderer fixtures"
-    },
-    {
-      "number": 372,
-      "version": "1.0.17",
-      "revision": "3cc0425f471edf073d013b01cd30e2989efda708",
-      "date": "2026-11-14T19:24:13-06:00",
-      "title": "Guard Metal archive cleanup against files and symlinks"
-    },
-    {
-      "number": 371,
-      "version": "1.0.16",
-      "revision": "894a9f2d536e90c4beed20b0b47e542952e4d180",
-      "date": "2026-11-14T19:23:56-06:00",
-      "title": "Integrate seedds/nxnative through a31c29f9 and preserve Easy save and build workflows"
     }
   ],
   "sources": {
@@ -869,6 +871,9 @@
     "1f59a763cdc8065fb02480d6413f0aeaf2090f10": 391,
     "14fe222db12ae87619176ae95b48bd31b4a9e2f2": 392,
     "02a2281a1a8389389eca55c4a4c48482796a8725": 393,
-    "0168b77a9f9a0fe8a5ca296f88562b13290ff456": 394
+    "0168b77a9f9a0fe8a5ca296f88562b13290ff456": 394,
+    "4afccb45330c89ecd30bc9ae626ea7f2b9055902": 394,
+    "e38e1bcf518302fe6de82aa33537955d03357b73": 395,
+    "64afae4d771d8fcac4dcff9c851b0f7938a8e050": 396
   }
 }
