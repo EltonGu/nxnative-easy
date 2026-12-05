@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 389,
-  "version": "1.0.34",
+  "number": 394,
+  "version": "1.0.39",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -37,11 +37,51 @@
     "386": "1.0.31",
     "387": "1.0.32",
     "388": "1.0.33",
-    "389": "1.0.34"
+    "389": "1.0.34",
+    "390": "1.0.35",
+    "391": "1.0.36",
+    "392": "1.0.37",
+    "393": "1.0.38",
+    "394": "1.0.39"
   },
-  "revision": "3932cb9065d48f43427c8d9e0fe93c2dbcacf6b9",
+  "revision": "0168b77a9f9a0fe8a5ca296f88562b13290ff456",
   "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 394,
+      "version": "1.0.39",
+      "revision": "0168b77a9f9a0fe8a5ca296f88562b13290ff456",
+      "date": "2026-12-05T13:29:23+08:00",
+      "title": "launcher: \u8bbe\u7f6e\u754c\u9762\u672c\u5730\u5316\u4e3a\u7b80\u4f53\u4e2d\u6587\uff08settings.tsv \u6807\u7b7e/\u8bf4\u660e/\u9009\u9879 + \u754c\u9762\u56fa\u5b9a\u6587\u6848 + \u5206\u533a\u6807\u9898\uff09"
+    },
+    {
+      "number": 393,
+      "version": "1.0.38",
+      "revision": "02a2281a1a8389389eca55c4a4c48482796a8725",
+      "date": "2026-12-05T10:44:17+08:00",
+      "title": "gfx/nvn: dmsh_chain.h to the chain version this tree's tools compute (48a7b8d00ebc)"
+    },
+    {
+      "number": 392,
+      "version": "1.0.37",
+      "revision": "14fe222db12ae87619176ae95b48bd31b4a9e2f2",
+      "date": "2026-12-05T10:07:29+08:00",
+      "title": "gfx/shader_split: pair MVGL _vp/_fp shaders by archive stem"
+    },
+    {
+      "number": 391,
+      "version": "1.0.36",
+      "revision": "1f59a763cdc8065fb02480d6413f0aeaf2090f10",
+      "date": "2026-12-05T10:01:31+08:00",
+      "title": "ios/controls: hide the Edit controls button when a controller is connected, and fade it out when idle"
+    },
+    {
+      "number": 390,
+      "version": "1.0.35",
+      "revision": "0517050daaa6fdfea81144a4a83b3ea3aaaaba3e",
+      "date": "2026-12-04T19:44:38+08:00",
+      "title": "ios/build: fix three 1.38.2 merge gaps found building an UE5 game"
+    },
     {
       "number": 389,
       "version": "1.0.34",
@@ -174,41 +214,6 @@
       "revision": "894a9f2d536e90c4beed20b0b47e542952e4d180",
       "date": "2026-11-14T19:23:56-06:00",
       "title": "Integrate seedds/nxnative through a31c29f9 and preserve Easy save and build workflows"
-    },
-    {
-      "number": 370,
-      "version": "1.0.15",
-      "revision": "f12ef86cc7febde13c8429121e5d4988bd3eba8e",
-      "date": "2026-11-10T13:14:52-06:00",
-      "title": "Seed Mario Kart World pipeline preparation from recorded Mac routes"
-    },
-    {
-      "number": 369,
-      "version": "1.0.14",
-      "revision": "a4aa8959d59197fb9b5ba5f0e792839d31d269f1",
-      "date": "2026-11-10T12:23:40-06:00",
-      "title": "Keep captured pipelines alive until their archive period is serialized"
-    },
-    {
-      "number": 368,
-      "version": "1.0.13",
-      "revision": "ca066dd9819b39c6b5be44b0dccc5f8a21f7f91a",
-      "date": "2026-11-10T11:42:21-06:00",
-      "title": "Integrate GPU timestamp and exact report tracking fixes through 4c574a6f0552"
-    },
-    {
-      "number": 367,
-      "version": "1.0.12",
-      "revision": "272364b75f2e5978533f546d339380154cfec0e9",
-      "date": "2026-11-10T10:51:27-06:00",
-      "title": "Align native regression fixtures and remove unused shader dependency"
-    },
-    {
-      "number": 366,
-      "version": "1.0.11",
-      "revision": "b8b04fcd5393171bb48e97866226eaa18170c2f9",
-      "date": "2026-11-10T10:20:56-06:00",
-      "title": "Merge engine 2f131edc1b45 preserving Easy metadata, saves and native tools"
     }
   ],
   "sources": {
@@ -857,6 +862,13 @@
     "917af142d2e1aaeacc51e71c056aee5430d50e92": 388,
     "f1ee7d353736a614cef208feaa8cce712f33f0ed": 388,
     "3932cb9065d48f43427c8d9e0fe93c2dbcacf6b9": 389,
-    "613b6f85010f1ee584268290fe2888e824a6ec70": 389
+    "613b6f85010f1ee584268290fe2888e824a6ec70": 389,
+    "c7c8dfb550105b8a4e4439e4972e283e4e1c6113": 389,
+    "0517050daaa6fdfea81144a4a83b3ea3aaaaba3e": 390,
+    "1062449252dedc2a7905aff82890e193dc734269": 390,
+    "1f59a763cdc8065fb02480d6413f0aeaf2090f10": 391,
+    "14fe222db12ae87619176ae95b48bd31b4a9e2f2": 392,
+    "02a2281a1a8389389eca55c4a4c48482796a8725": 393,
+    "0168b77a9f9a0fe8a5ca296f88562b13290ff456": 394
   }
 }
