@@ -172,6 +172,8 @@ static void pads_start(void);   // Physical controllers, below
     UITouch *_dragTouch; CGPoint _dragStart, _dragHome;
     CGRect _lastSafe;
     UIButton *_editButton, *_chooseButton, *_profileButton, *_saveAsButton;
+    NSTimer *_editFade;                            // idle timer: fades the Edit controls button out after EDIT_FADE_IDLE s of no touch
+    CGFloat _editAlphaSaved;                       // the button's title alpha, restored when it fades back in
     UIView *_tools;
     UISlider *_sizeSlider, *_alphaSlider;
     UILabel *_editInfo;
@@ -448,6 +450,7 @@ int front_web_touch(void);
     return v == self && front_web_touch() && ![self controlAt:p] ? nil : v;
 }
 - (void)touchesBegan:(NSSet<UITouch *> *)ts withEvent:(UIEvent *)e {
+    [self editFadeTouch];   // a touch anywhere on the view brings the Edit controls button back to full and restarts its idle timer
     if (_editing) { [self editTouches:ts began:YES]; return; }
     BOOL game = NO;
     for (UITouch *t in ts) {
@@ -472,6 +475,7 @@ int front_web_touch(void);
     [self recompute];
 }
 - (void)touchesMoved:(NSSet<UITouch *> *)ts withEvent:(UIEvent *)e {
+    [self editFadeTouch];   // keep the Edit controls button shown while the player is touching
     if (_editing) { [self editTouches:ts began:NO]; return; }
     BOOL game = NO;
     for (UITouch *t in ts) {
@@ -619,8 +623,37 @@ static void placeLabel(CATextLayer *t, CGPoint c, CGFloat fs) {
     [b setTitleColor:UIColor.whiteColor forState:UIControlStateNormal]; b.layer.cornerRadius = 6;
     [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside]; [parent addSubview:b]; return b;
 }
+// The Edit controls button fades itself out after EDIT_FADE_IDLE s without a touch, so it stops covering the
+// picture; while faded it stays in place (touchable) and the next touch on it brings it back and opens the editor.
+// Any touch on the view (a key, the stick, the game) restarts the idle timer, so it only fades when the player is idle.
+static const NSTimeInterval EDIT_FADE_IDLE = 5.0;   // seconds of no touch before the button fades out
+static const CGFloat EDIT_FADE_ALPHA = 0.22;        // the button's title fades to this, so it reads as "there but quiet"
+static const CGFloat EDIT_FADE_BG = 0.10;           // and its background to this
+- (void)editFadeArm {
+    [_editFade invalidate]; _editFade = nil;
+    if (_padOff || _editing) { [self editFadeShow]; return; }   // hidden by a controller, or being used: stay fully shown
+    _editFade = [NSTimer scheduledTimerWithTimeInterval:EDIT_FADE_IDLE target:self selector:@selector(editFadeOut) userInfo:nil repeats:NO];
+}
+- (void)editFadeShow {
+    [_editFade invalidate]; _editFade = nil;
+    _editButton.titleLabel.alpha = 1; _editButton.backgroundColor = [UIColor colorWithWhite:0.12 alpha:0.95];
+}
+- (void)editFadeOut {
+    _editFade = nil;
+    if (_padOff || _editing) return;
+    [UIView animateWithDuration:0.4 animations:^{
+        self->_editButton.titleLabel.alpha = EDIT_FADE_ALPHA;
+        self->_editButton.backgroundColor = [UIColor colorWithWhite:0.12 alpha:EDIT_FADE_BG];
+    }];
+}
+- (void)editFadeTouch {   // any touch on the view restarts the idle timer and brings the button back to full
+    [self editFadeShow];
+    [self editFadeArm];
+}
 - (void)setupEditor {
     _editButton = [self editorButton:@"Edit controls" action:@selector(toggleEditor) frame:CGRectZero parent:self];
+    _editButton.hidden = _padOff;   // a controller connected before this view existed hides it too, with no flash
+    [self editFadeArm];             // start the idle fade countdown
     _tools = [UIView new]; _tools.backgroundColor = [UIColor colorWithWhite:0 alpha:0.9]; _tools.layer.cornerRadius = 10; [self addSubview:_tools]; _tools.hidden = YES;
     _profileButton=[self editorButton:@"Profile" action:NULL frame:CGRectMake(8,8,192,32) parent:_tools];
     _profileButton.titleLabel.adjustsFontSizeToFitWidth=YES;_profileButton.titleLabel.minimumScaleFactor=0.75;
@@ -701,13 +734,14 @@ static void placeLabel(CATextLayer *t, CGPoint c, CGFloat fs) {
     _saveAsButton.menu=[UIMenu menuWithTitle:@"Save a copy to" children:copies];_saveAsButton.showsMenuAsPrimaryAction=YES;
 }
 - (void)toggleEditor {
+    [self editFadeShow]; [_editFade invalidate]; _editFade = nil;   // using the editor: no fade
     if (_editing) { _tools.hidden = !_tools.hidden; return; }
     _editWasTap = _tap;
     if (_tap) { _tap=NO; [self loadControls]; [self applyLayout]; }
     [self reset]; _editing=YES; _controls.hidden=NO; _selected=B_A; _tools.hidden=NO;
     [_editButton setTitle:@"Show / hide tools" forState:UIControlStateNormal]; [self updateEditor];
 }
-- (void)finishEdit { [self reset]; _editing=NO; if (_editWasTap) { _tap=YES; [self applyLayout]; } _tools.hidden=YES; _controls.hidden=_padOff; [_editButton setTitle:@"Edit controls" forState:UIControlStateNormal]; [self setNeedsLayout]; }
+- (void)finishEdit { [self reset]; _editing=NO; if (_editWasTap) { _tap=YES; [self applyLayout]; } _tools.hidden=YES; _controls.hidden=_padOff; _editButton.hidden=_padOff; [self editFadeArm]; [_editButton setTitle:@"Edit controls" forState:UIControlStateNormal]; [self setNeedsLayout]; }
 - (void)saveEdit { [_profiles save:_custom layout:self.controlsLayout slot:_profiles.selected]; [self finishEdit]; }
 - (void)cancelEdit { [self loadControls]; [self finishEdit]; }
 - (void)resetAllControls { [_custom removeAllObjects]; [self updateEditor]; }
@@ -937,7 +971,7 @@ static void pads_reread(void) {
         if (!usable || g_merge) LOG("controller %s: %s%s", gone ? "disconnected" : "connected", pad_name(c), usable ? "" : " (no supported gamepad profile: not used)");
     }
     BOOL any = g_merge ? pads_merged(gone) : pads_slotted(gone);
-    dispatch_async(dispatch_get_main_queue(), ^{ if (self->_editing) [self cancelEdit]; self->_padOff = any; self->_controls.hidden = any; [self reset]; });   // the touch gamepad hides while any controller is in use
+    dispatch_async(dispatch_get_main_queue(), ^{ if (self->_editing) [self cancelEdit]; self->_padOff = any; self->_controls.hidden = any; self->_editButton.hidden = any; [self editFadeArm]; [self reset]; });   // the touch gamepad hides while any controller is in use
 }
 @end
 
