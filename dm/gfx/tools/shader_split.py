@@ -1543,8 +1543,17 @@ def cpk_shaders(path, rel, ents, out, trees):
     return pairs, deferred
 
 MDB1 = b'MDB1'   # job tag: Media.Vision's MVGL archives (mvgl.py)
+def mvgl_stem(name):
+    """Media.Vision MVGL paired shader stem: '<stem>_vp.shad' → (stem, 'vs'), '<stem>_fp.shad' → (stem, 'ps'), else (None, None)."""
+    low = name.lower()
+    if low.endswith(('_vp.shad', '_fp.shad')):
+        stem = name[:-8]
+        if stem and not stem.endswith(('\\', '/')):
+            return stem, 'vs' if low.endswith('_vp.shad') else 'ps'
+    return None, None
+
 def mvgl_jobs(files, parts=64):
-    """The .shad entries of every Media.Vision MVGL archive (MDB1, wide LZ4 or legacy doboz, mvgl.py), in balanced batches. Non-shader entries are skipped so multi-GB geometry/texture archives are not decompressed."""
+    """The .shad entries of every Media.Vision MVGL archive (MDB1, wide LZ4 or legacy doboz, mvgl.py), in balanced batches. Non-shader entries are skipped so multi-GB geometry/texture archives are not decompressed; matched <stem>_vp.shad / <stem>_fp.shad entries stay in the same batch for pairing."""
     import mvgl
     found, consumed, errors = [], set(), []
     for path, rel in files:
@@ -1558,21 +1567,32 @@ def mvgl_jobs(files, parts=64):
         if entries: found.append((path, rel, wide, entries))
     jobs, step = errors, max(sum(e[2] for _, _, _, es in found for e in es) // parts, 1)
     for path, rel, wide, entries in found:
-        batch, size = [], 0
+        groups = collections.defaultdict(list)
         for e in entries:
-            batch.append(e); size += e[2]
+            stem, _ = mvgl_stem(e[0])
+            groups[(stem, 0) if stem is not None else (e[0], 1)].append(e)
+        batch, size = [], 0
+        for _, group_entries in sorted(groups.items()):
+            batch.extend(group_entries); size += sum(e[2] for e in group_entries)
             if size >= step: jobs.append((path, rel, (MDB1, wide, tuple(batch)))); batch, size = [], 0
         if batch: jobs.append((path, rel, (MDB1, wide, tuple(batch))))
     return jobs, consumed
 
 def mvgl_shaders(path, rel, wide, entries, out):
-    """A batch of MVGL .shad entries (mvgl_jobs), each decoded and scanned as a shader container"""
+    """A batch of MVGL .shad entries (mvgl_jobs), each decoded and scanned as a shader container; returns same-archive (<stem>_vp.shad, <stem>_fp.shad) pairs whose decoded stages match."""
     import mvgl
+    stems = collections.defaultdict(lambda: {'vs': set(), 'ps': set()})
     with open(path, 'rb') as f:
         for nm, off, n, cn in entries:
             try: d = mvgl.read_entry(f, off, n, cn, wide)
             except (ValueError, OSError) as e: red(f'/{rel}/{nm}: {e}')
+            before = len(out)
             scan_blob(d, f'/{rel}/{nm}', out)
+            stem, want = mvgl_stem(nm)
+            added = out[before:]
+            if stem is not None and len(added) == 1 and added[0][1] == want and '#NXSH@' in added[0][0]:
+                stems[stem][want].add(skey(added[0][2], added[0][3]))
+    return {(v, p) for stg in stems.values() for v in stg['vs'] for p in stg['ps']}
 
 TTDAT = b'TTDAT'   # job tag: TT Games' indexed .nnx_shaders members (ttdat.py)
 def ttdat_jobs(files, parts=64):
@@ -5306,15 +5326,38 @@ SINGLE_STAGE = ('#GLSLC@', '#VIPER', '#CIVBSF@', '#UE', '#MTSPK@', '#MGFX@', '#N
 # each (Team Sonic Racing: 2,116 vertex and 2,399 pixel programs, sumo_shaders); Blizzard's: Diablo III's SNO assets (d3cpk_shaders) and Diablo II: Resurrected's SHAD containers, a file per stage
 # whose permutations the game binds per draw (shad_shaders); and Scimitar's material templates (forge_shaders v25/v27/v31): Assassin's Creed II binds its vertex and pixel
 # programs apart (BindProgram stage bits) and pairs them at draw time, so without the cover 8 pairs failed to link, the Ubisoft logo movie's among them (a black screen with its sound)
-def separable_pairs(keys):
+def separable_pairs(keys, paired=()):
     """Single-stage programs (13 Sentinels: each GLSLC output becomes a program with one stage, and BindProgram's stage bits combine vertex and pixel programs per draw; Unreal combines its shaders per draw
-    from the pipeline state) have their real pairs only at draw time. vs_pad uses only the union of the locations the paired pixel shaders read, so every single-stage vertex shader is paired with
-    a "cover": the fewest pixel shaders whose read locations together equal those of all pixel shaders (greedy, ties go to the smaller key); padded that way, a vertex shader links with any pixel shader.
-    All pairs would be 376 × 375 rows; the cover needs a few rows × 376. No single-stage vertex shader, no cover"""
-    single = [v for v in keys if keys[v][1] == 'vs' and any(s in keys[v][0] for s in SINGLE_STAGE) and '#var' not in keys[v][0]]   # '#var': a GLSLC output of several stages (glslc_program)
-    if not single: return set(), []
-    cover = pixel_input_cover({k: (v[2], v[3]) for k, v in keys.items() if v[1] == 'ps'})
-    return {(v, p) for v in single for p in cover}, cover
+    from the pipeline state; Bayonetta 2 / Bayonetta / Hades II: single-stage BNSH files) have their real pairs only at draw time. vs_pad uses only the union of the locations the paired pixel shaders read,
+    so every single-stage vertex shader is paired with a "cover": the fewest pixel shaders whose read locations together equal those of all pixel shaders (greedy, ties go to the smaller key); padded that
+    way, a vertex shader links with any pixel shader.
+    All pairs would be 376 × 375 rows; the cover needs a few rows × 376.
+    For BNSH sources, an unpaired pixel shader cannot draw alone on NVN and proves separable BNSH binding, so unpaired BNSH vertex shaders take a cover of the unpaired BNSH pixel shaders; a multi-stage
+    BNSH game has no unpaired BNSH pixel shaders, leaving its depth-only vertex variations untouched. No single-stage vertex shader, no cover"""
+    paired_vs = {v for v, _ in paired}
+    paired_ps = {p for _, p in paired}
+    single = [v for v in keys if keys[v][1] == 'vs' and any(s in keys[v][0] for s in SINGLE_STAGE) and '#var' not in keys[v][0]
+              and not (not keys[v][0].startswith('main') and '#NXSH@' in keys[v][0] and v in paired_vs)]   # '#var': multi-stage GLSLC; MVGL <stem>_vp/_fp pairs carry real pairs while embedded main and unpaired MVGL NXSH shaders stay single-stage
+    sp, cover = set(), []
+    if single:
+        cover = pixel_input_cover({k: (v[2], v[3]) for k, v in keys.items() if v[1] == 'ps'})
+        sp = {(v, p) for v in single for p in cover}
+    by_var = collections.defaultdict(set)
+    for k, v in keys.items():
+        if '#BNSH@' in v[0] and '#var' in v[0]: by_var[v[0]].add((v[1], k))
+    for st_keys in by_var.values():
+        stages = {st for st, _ in st_keys}
+        if 'ps' in stages and ('vs' in stages or 'ms' in stages):
+            paired_vs |= {k for st, k in st_keys if st == 'vs'}
+            paired_ps |= {k for st, k in st_keys if st == 'ps'}
+    single_set = set(single)
+    bnsh_vs = [k for k, v in keys.items() if v[1] == 'vs' and '#BNSH@' in v[0] and k not in paired_vs and k not in single_set]
+    bnsh_ps = {k: (v[2], v[3]) for k, v in keys.items() if v[1] == 'ps' and '#BNSH@' in v[0] and k not in paired_ps}
+    if bnsh_vs and bnsh_ps:
+        bnsh_cover = pixel_input_cover(bnsh_ps)
+        sp |= {(v, p) for v in bnsh_vs for p in bnsh_cover}
+        cover = list(dict.fromkeys([*cover, *bnsh_cover]))
+    return sp, cover
 
 SMASH_ARC = struct.pack('<Q', 0xABCDEF9876543210)   # smash_arc.MAGIC (scan_file reads only the first bytes, without importing the reader)
 BND2 = b'bnd2'
@@ -6012,8 +6055,8 @@ def scan_file_in(args):
         return rel, uniq_keys(found), var_pairs(found) | {(a, b, 'cover') for a, b in pairs}, extra
     if len(args) > 2 and args[2][0] == MDB1:   # .shad entries of a Media.Vision MVGL archive (mvgl_jobs)
         if args[2][1] is None: red(args[2][2])
-        mvgl_shaders(path, rel, args[2][1], args[2][2], found)
-        return rel, uniq_keys(found), var_pairs(found), trees
+        pairs = mvgl_shaders(path, rel, args[2][1], args[2][2], found)
+        return rel, uniq_keys(found), var_pairs(found) | pairs, trees
     if len(args) > 2 and head[:4] == kpka.KPKA:   # entries of an RE Engine PAK (kpka.jobs)
         kpka.read_shaders(path, rel, args[2], found)
         return rel, uniq_keys(found), var_pairs(found), trees
@@ -6513,7 +6556,7 @@ def main():
     pairs = {x for x in pairs if len(x) == 2}
     prog -= pairs
     pso_cover -= pairs | prog
-    sp, cover = separable_pairs(keys)
+    sp, cover = separable_pairs(keys, pairs | prog)
     sp_cover = sp - pairs   # synthetic single-stage covers stay separate from real variation pairs so pso_offline.py and pso_prebuild skip them while dmsh_build.py still pads outputs
     if cover: print(f'single-stage programs: {len({v for v, _ in sp}):,} vertex shaders are paired with a cover of {len(cover)} pixel shader(s) ({" ".join(cover)})')
     rows, facts, stat = write_packages(pkg, keys)
@@ -6529,6 +6572,7 @@ def main():
                                             ('Needle', any('#NEEDLE@' in r[4] for r in rows)),
                                             ('Visual Concepts ZIP shaders', any('#VC@' in r[4] for r in rows)),
                                             ('Unreal Engine shader code archives', any('#UE' in r[4] for r in rows)),
+                                            ('Media.Vision NXSH', any('#NXSH@' in r[4] for r in rows)),
                                             ('Telltale effect packs', any('#TTFX@' in r[4] for r in rows))) if hit)
         f.write(f'# kind: evidence  {NOTE} ({kinds} in RomFS + main) → control section + code area keys (dm/gfx/tools/shader_split.py)\n')
         f.write('# column 5 names the chosen source of each key, a copy in the game before one in an add-on; no PC shader pairing supplied\n')
