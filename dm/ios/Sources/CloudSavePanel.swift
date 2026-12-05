@@ -156,6 +156,13 @@ enum CloudRefreshPolicy {
         busy = false
     }
     func resolve(_ ID: String) async { guard !busy && !started else { return }; busy = true; _ = await invoke("resolve", ID); busy = false }
+    // Refreshes the save state once per appearance: the host launcher creates
+    // .task(id: CloudSaveRefresh.key(model)) at the top of its view tree so a
+    // lazily-built, scrolled-past panel cannot delay the pre-game check.
+    func refresh(sleep: @escaping (UInt64) async throws -> Void = { try await Task.sleep(nanoseconds: $0) }) async {
+        guard !started else { return }
+        if !ready { await load() } else if folder != nil { await check() }
+    }
     // Runs only while the pre-game panel is active. Play always performs one
     // final native check; no periodic work is needed after a healthy result.
     func followCloud(sleep: @escaping (UInt64) async throws -> Void = { try await Task.sleep(nanoseconds: $0) }) async {
@@ -163,7 +170,8 @@ enum CloudRefreshPolicy {
             do { try await sleep(100_000_000) } catch { return }
         }
         guard !Task.isCancelled && !started else { return }
-        if !ready { await load() } else if folder != nil { await check() }
+        await refresh(sleep: sleep)
+        guard !Task.isCancelled else { return }
         while !Task.isCancelled && folder != nil {
             guard let delay = CloudRefreshPolicy.delay(status: status, blocked: blocked, permissionError: permissionError != nil, started: started) else { return }
             do { try await sleep(delay) } catch { return }
@@ -188,27 +196,6 @@ struct CloudSavePanel: View {
     @ObservedObject var model: CloudSaveModel
     @State private var picking = false
     @State private var selected: CloudSaveChoice?
-    // Both launchers embed this view in AppKit/UIKit, without a SwiftUI Scene.
-    // Observe the application lifecycle directly so foreground retries work there.
-    @State private var active = true
-    private var refreshKey: String {
-        let retry = CloudRefreshPolicy.delay(status: model.status, blocked: model.blocked, permissionError: model.permissionError != nil, started: model.started) != nil
-        return "\(active):\(model.folder?.path ?? ""):\(model.started):\(retry)"
-    }
-    private var activeNotification: Notification.Name {
-        #if os(macOS)
-        NSApplication.didBecomeActiveNotification
-        #else
-        UIApplication.didBecomeActiveNotification
-        #endif
-    }
-    private var inactiveNotification: Notification.Name {
-        #if os(macOS)
-        NSApplication.didResignActiveNotification
-        #else
-        UIApplication.willResignActiveNotification
-        #endif
-    }
     private var accent: Color { Color(red: 0.79, green: 0.95, blue: 0.37) }
     private var heading: String {
         switch model.status {
@@ -267,9 +254,8 @@ struct CloudSavePanel: View {
         .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.075)))
         .disabled(model.busy)
-        .task(id: refreshKey) { if active { await model.followCloud() } }
-        .onReceive(NotificationCenter.default.publisher(for: activeNotification)) { _ in active = true }
-        .onReceive(NotificationCenter.default.publisher(for: inactiveNotification)) { _ in active = false }
+        // The save check is driven by the hosting launcher (see CloudSaveRefresh),
+        // not by this view's appearance, so a scrolled-past panel still checks.
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { Task { await model.choose(url) } }
         }
@@ -313,4 +299,43 @@ struct CloudSavePanel: View {
             }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
         }.buttonStyle(.bordered).disabled(!choice.compatible)
     }
+}
+
+// Drives the pre-game save check from the top of a launcher's view tree. The
+// panel itself lives deep inside a lazily built List/Form section on iOS, so its
+// own .task did not fire until the user scrolled it into view (the Play button
+// stayed grey). Both launchers (dm/ios, dm/mac) attach this instead.
+struct CloudSaveRefresh: ViewModifier {
+    @ObservedObject var model: CloudSaveModel
+    @State private var active = true
+    private var activeNotification: Notification.Name {
+        #if os(macOS)
+        NSApplication.didBecomeActiveNotification
+        #else
+        UIApplication.didBecomeActiveNotification
+        #endif
+    }
+    private var inactiveNotification: Notification.Name {
+        #if os(macOS)
+        NSApplication.didResignActiveNotification
+        #else
+        UIApplication.willResignActiveNotification
+        #endif
+    }
+    private var key: String {
+        // Recreated on the first appearance, a pending active flip (foreground
+        // return) and while a waiting/error retry loop is due, exactly as before.
+        let retry = CloudRefreshPolicy.delay(status: model.status, blocked: model.blocked, permissionError: model.permissionError != nil, started: model.started) != nil
+        return "\(active):\(model.folder?.path ?? ""):\(model.started):\(retry)"
+    }
+    func body(content: Content) -> some View {
+        content
+            .task(id: key) { if active { await model.refresh() } }
+            .onReceive(NotificationCenter.default.publisher(for: activeNotification)) { _ in active = true }
+            .onReceive(NotificationCenter.default.publisher(for: inactiveNotification)) { _ in active = false }
+    }
+}
+
+extension View {
+    func cloudSaveRefresh(_ model: CloudSaveModel) -> some View { modifier(CloudSaveRefresh(model: model)) }
 }

@@ -20,7 +20,7 @@ struct LauncherView: View {
     @AppStorage("window.show") private var show = true
     @AppStorage("window.advanced") private var advanced = false
     private var quickPlay: Bool { ProcessInfo.processInfo.environment["NXE_QUICK_PLAY"] == "1" && !NSEvent.modifierFlags.contains(.option) }
-    private func continueAutomatically() { if quickPlay && cloud.canQuickPlay { cloud.start { done(true) } } }
+    private func continueAutomatically() { if quickPlay && cloud.ready && cloud.canQuickPlay { cloud.start { done(true) } } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -74,6 +74,9 @@ struct LauncherView: View {
             .padding(20)
         }
         .frame(minWidth: 520, idealWidth: 560)
+        // The pre-game save check runs from the window root (shared with iOS), so
+        // it does not depend on the CloudSavePanel being laid out in the Form.
+        .cloudSaveRefresh(cloud)
         .onChange(of: cloud.ready) { _, _ in continueAutomatically() }
         .onChange(of: cloud.busy) { _, _ in continueAutomatically() }
     }
