@@ -14,6 +14,15 @@ struct Setting: Decodable, Identifiable {
     let on, off: String?   // toggle: the values the variable takes (1 / 0 when not given)
     var id: String { env }
     var sectionTitle: String { section ?? "Game" }
+    // 设置界面的分区标题（Game/Controls/Performance 是内部逻辑键，显示时映射成中文）
+    static func displaySection(_ key: String) -> String {
+        switch key {
+        case "Game": return "游戏"
+        case "Controls": return "操作"
+        case "Performance": return "性能"
+        default: return key
+        }
+    }
     var basic: Bool { level == "basic" }
     var onValue: String { on ?? "1" }
     var offValue: String { off ?? "0" }

@@ -28,7 +28,7 @@ struct LauncherView: View {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(info("CFBundleName") ?? "Game").font(.title2.weight(.semibold))
-                    Text("Version \(info("CFBundleShortVersionString") ?? "1.0")").foregroundStyle(.secondary)
+                    Text("版本 \(info("CFBundleShortVersionString") ?? "1.0")").foregroundStyle(.secondary)
                 }
                 Spacer()
             }
@@ -41,21 +41,21 @@ struct LauncherView: View {
                     Button { advanced.toggle() } label: {
                         HStack {
                             Image(systemName: "chevron.right").rotationEffect(.degrees(advanced ? 90 : 0)).foregroundStyle(.secondary).accessibilityHidden(true)
-                            Text("Advanced settings")
+                            Text("高级设置")
                             Spacer()
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityValue(advanced ? "Expanded" : "Collapsed")
+                    .accessibilityValue(advanced ? "已展开" : "已折叠")
                 }
                 if advanced {
                     settingSections(basic: false)
                     Section {
-                        Button("Reset to tested defaults") { m.reset() }
+                        Button("恢复测试默认值") { m.reset() }
                             .disabled(!m.changed)
                     } footer: {
-                        Text("Brings back all settings this game was tested with.")
+                        Text("恢复此游戏经测试的全部设置。")
                     }
                 }
             }
@@ -66,10 +66,10 @@ struct LauncherView: View {
                 fit(extraHeight)
             }
             HStack {
-                Toggle("Show this window at launch", isOn: $show).toggleStyle(.checkbox)
+                Toggle("启动时显示此窗口", isOn: $show).toggleStyle(.checkbox)
                 Spacer()
-                Button("Quit") { done(false) }
-                Button(cloud.status == "conflict" || cloud.status == "error" || cloud.status == "waiting" ? "Play local save" : "Play") { cloud.start { done(true) } }.keyboardShortcut(.defaultAction).disabled(!cloud.ready || cloud.busy || cloud.blocked)
+                Button("退出") { done(false) }
+                Button(cloud.status == "conflict" || cloud.status == "error" || cloud.status == "waiting" ? "玩本地存档" : "开始游戏") { cloud.start { done(true) } }.keyboardShortcut(.defaultAction).disabled(!cloud.ready || cloud.busy || cloud.blocked)
             }
             .padding(20)
         }
@@ -82,7 +82,7 @@ struct LauncherView: View {
         ForEach(m.sections(basic: basic), id: \.self) { section in
             let rows = m.rows(in: section, basic: basic)
             if !rows.isEmpty {
-                Section(section) {
+                Section(Setting.displaySection(section)) {
                     ForEach(rows) { SettingRow(s: $0, m: m) }
                 }
             }
@@ -100,8 +100,8 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate 
     func applicationDidFinishLaunching(_ n: Notification) {
         let name = info("CFBundleName") ?? "Game"
         let menu = NSMenu(), item = NSMenuItem(), app = NSMenu()
-        app.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        app.addItem(withTitle: "Quit \(name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(withTitle: "退出 \(name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.submenu = app; menu.addItem(item); NSApp.mainMenu = menu
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 660), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         w.title = name; w.isReleasedWhenClosed = false; w.delegate = self

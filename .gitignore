@@ -49,3 +49,6 @@ nxnative-mac.json
 /coverage.json
 # Switch keys: never commit
 *.keys
+
+# uv run 生成的 lock 文件（仓库非 Python 包，不应入库）
+uv.lock

@@ -12,11 +12,11 @@ enum GameMenuText: Int, CaseIterable {
 
     var english: String {
         switch self {
-        case .moreSettings: return "More settings on the start screen"
-        case .controllerLayout: return "Controller layout"
-        case .tap: return "Tap"
-        case .fixedSetting: return "Set in env.txt"
-        case .screenshot: return "Take Screenshot"
+        case .moreSettings: return "更多设置见启动界面"
+        case .controllerLayout: return "手柄布局"
+        case .tap: return "触控"
+        case .fixedSetting: return "由 env.txt 固定"
+        case .screenshot: return "截图"
         }
     }
 

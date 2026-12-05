@@ -46,7 +46,7 @@ private struct LauncherView: View {
             }
             Text((info("CFBundleDisplayName") as? String) ?? "Game")
                 .font(.title.weight(.bold)).multilineTextAlignment(.center)
-            Text("Version \((info("CFBundleShortVersionString") as? String) ?? "")")
+            Text("版本 \((info("CFBundleShortVersionString") as? String) ?? "")")
                 .font(.callout).foregroundStyle(.secondary)
             playButton
         }
@@ -57,22 +57,22 @@ private struct LauncherView: View {
             ForEach(m.sections, id: \.self) { section in
                 let rows = m.rows(in: section)
                 if !rows.isEmpty {
-                    Section(section) {
+                    Section(Setting.displaySection(section)) {
                         ForEach(rows) { SettingRow(s: $0, m: m) }
                     }
                 }
             }
             Section {
-                Button("Reset to tested defaults") { m.reset() }
+                Button("恢复测试默认值") { m.reset() }
                     .disabled(!m.changed)
             } footer: {
-                Text("Brings back all settings this game was tested with.")
+                Text("恢复此游戏经测试的全部设置。")
             }
 
             Section { CloudSavePanel(model: cloud) }
             Section {
                 HStack {
-                    Text("Memory available")
+                    Text("可用内存")
                     Spacer()
                     Text(ByteCountFormatter.string(fromByteCount: Int64(memory), countStyle: .memory)).monospacedDigit().foregroundStyle(.secondary)
                 }
@@ -83,7 +83,7 @@ private struct LauncherView: View {
     }
 
     @ViewBuilder var playButton: some View {
-        let button = Button { cloud.start(play) } label: { Text(cloud.status == "conflict" || cloud.status == "error" || cloud.status == "waiting" ? "Play local save" : "Play").font(.title3.weight(.semibold)).frame(maxWidth: 220) }.controlSize(.large).disabled(!cloud.ready || cloud.busy || cloud.blocked)
+        let button = Button { cloud.start(play) } label: { Text(cloud.status == "conflict" || cloud.status == "error" || cloud.status == "waiting" ? "玩本地存档" : "开始游戏").font(.title3.weight(.semibold)).frame(maxWidth: 220) }.controlSize(.large).disabled(!cloud.ready || cloud.busy || cloud.blocked)
         if #available(iOS 26.0, *) { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.borderedProminent) }
     }
 

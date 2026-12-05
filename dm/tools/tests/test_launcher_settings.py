@@ -45,7 +45,7 @@ class LauncherSettingsTests(unittest.TestCase):
             with self.subTest(api=api):
                 s = build(gid, api)['DM_PRESENT_UPSCALE']
                 self.assertEqual((s['kind'], s['section'], s['default']), ('choice', 'Game', 'off'))
-                self.assertEqual(s['options'], [['off', 'Standard'], ['metalfx', 'MetalFX']])
+                self.assertEqual(s['options'], [['off', '标准'], ['metalfx', 'MetalFX']])
 
     def test_hdr_is_opt_in_on_both_platforms(self):   # the host reads DM_HDR 1 and 2 (nvn_mtl.m hdr_mode, hle_vi.c); every graphics API presents through the same path
         for platform in ('ios', 'mac'):
@@ -53,12 +53,12 @@ class LauncherSettingsTests(unittest.TestCase):
                 with self.subTest(platform=platform, api=api):
                     s = build(gid, api, platform)['DM_HDR']   # no modules: no HDR query, so no Game's HDR
                     self.assertEqual((s['kind'], s['section'], s['default']), ('choice', 'Game', '0'))
-                    self.assertEqual(s['options'], [['0', 'Off'], ['1', 'BT.2446']])
+                    self.assertEqual(s['options'], [['0', '关闭'], ['1', 'BT.2446']])
 
     def test_games_hdr_is_listed_only_when_main_or_an_nro_imports_the_hdr_query(self):
         """vi-hdr: main or an NRO nro.tsv lists imports nn::vi::QueryDisplayHdrStatus, as the host's dm_game_imports reads them (nvn_mtl.m mtl_hdr_game_native)"""
         schema = json.loads((ROOT / 'docs/launcher.schema.json').read_text(encoding='utf-8'))
-        sdr, hdr = [['0', 'Off'], ['1', 'BT.2446']], [['0', 'Off'], ['1', 'BT.2446'], ['2', "Game's HDR"]]
+        sdr, hdr = [['0', '关闭'], ['1', 'BT.2446']], [['0', '关闭'], ['1', 'BT.2446'], ['2', '游戏自带 HDR']]
         nro_rows = '# name\tsha256\tsize\tnrr\twhere\nrefused\t' + '0' * 64 + '\t0\nloop\t' + '1' * 64 + '\t4096\n'
         for case, files, options in [
                 ('no modules', {}, sdr),
@@ -77,7 +77,7 @@ class LauncherSettingsTests(unittest.TestCase):
                     self.assertEqual(conforms(listed, schema, schema), [])
 
     def test_games_hdr_counts_the_other_programs_modules(self):   # build_ipa.sh and the NSP script's Mac app pass every program's rewritten modules
-        hdr = [['0', 'Off'], ['1', 'BT.2446'], ['2', "Game's HDR"]]
+        hdr = [['0', '关闭'], ['1', 'BT.2446'], ['2', '游戏自带 HDR']]
         for case, other, options in [('its main imports it', 'main.patched.bin', hdr), ('an unlisted module of it imports it', 'subsdk0.patched.bin', hdr[:2])]:
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp, \
                     patch.object(settings.nacp, 'languages', return_value=['en-US']), patch.dict(os.environ, {'GFXAPI': 'nvn'}):
@@ -98,7 +98,7 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_tv_resolution_is_listed_only_when_modules_query_switch2_display_resolution(self):
         """vi-res: main or an NRO imports QueryDisplayBufferMaxResolution, or ListDisplays alongside an Ounce SDK module"""
         schema = json.loads((ROOT / 'docs/launcher.schema.json').read_text(encoding='utf-8'))
-        want_opts = [['auto', 'Automatic'], ['720', '720p'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']]
+        want_opts = [['auto', '自动'], ['720', '720p'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']]
         nro_rows = '# name\tsha256\tsize\tnrr\twhere\nrefused\t' + '0' * 64 + '\t0\nloop\t' + '1' * 64 + '\t4096\n'
         for case, files, expect in [
                 ('no modules', {}, False),
@@ -162,7 +162,7 @@ class LauncherSettingsTests(unittest.TestCase):
                 if api == 'nvn':
                     s = rows['DM_PRESENT_SNAP']
                     self.assertEqual((s['kind'], s['section'], s['default']), ('toggle', 'Performance', '1'))   # Breath of the Wild's profile: present_snap on
-                    self.assertIn('latency', s['note'])
+                    self.assertIn('延迟', s['note'])
 
     def test_sections_keep_the_profile_defaults(self):
         botw, wonder = build(BOTW, 'nvn'), build(WONDER, 'nvn')
@@ -172,7 +172,7 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertEqual((botw['DM_PSO_PREBUILD']['default'], botw['DM_NVN_ENC_THREAD']['default'], botw['DM_METAL_HUD']['default']), ('1', '1', '0'))   # the host's iOS defaults
         self.assertEqual(list(dict.fromkeys(s['section'] for s in botw.values())), ['Game', 'Controls', 'Performance'])
         self.assertNotIn('DM_FPS_HOLD', wonder)   # no frame step, as the Frame rate row
-        self.assertIn('first start', botw['DM_PSO_PREBUILD']['note'])   # it runs once in the prepare step, before the first frame
+        self.assertIn('首次启动', botw['DM_PSO_PREBUILD']['note'])   # it runs once in the prepare step, before the first frame
 
     def test_hold_frames_takes_on_and_off(self):   # the host reads DM_FPS_HOLD as on / off (hle_nvn.c), not 1 / 0
         s = build(BOTW, 'nvn')['DM_FPS_HOLD']
@@ -189,7 +189,7 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertNotIn('DM_NVN_ANISO', build('0100535012974000', 'vulkan', 'mac'))
         self.assertNotIn('DM_NVN_ANISO', build('010014E00DB56000', 'gl', 'mac'))
         s = mac['DM_FULLSCREEN']
-        self.assertEqual((s['kind'], s['default'], s['options'], s['level']), ('choice', '0', [['0', 'Window'], ['1', 'Fullscreen']], 'basic'))
+        self.assertEqual((s['kind'], s['default'], s['options'], s['level']), ('choice', '0', [['0', '窗口'], ['1', '全屏']], 'basic'))
 
     def test_defaults_follow_each_platform_host(self):
         # nvn_mtl.m pso4_on: Mac defaults on, iOS follows the profile. nvn_rec.h rec_on: on by default on both iOS and Mac.
