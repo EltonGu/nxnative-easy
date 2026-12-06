@@ -4471,7 +4471,11 @@ def _main(args, cleanup):
     if not prepare_xcode and free_gb(out_ipa.parent) < 5: raise BuildError(f'less than 5 GB free on the volume of {out_ipa.parent}')
     say('preparing the Xcode project' if prepare_xcode else f'building the IPA → {out_ipa}')
     ipa_work = work / ('ipa-speedfix' if ios_variant else 'ipa')
-    ipa_env = dict(env, GAME=g.id, W=str(ipa_work), PATCHED=str(patched), ROMFS=str(romfs), MSL_IOS=str(ios), GFXAPI=gfx, DM_PYTHON=py, DM_DISPLAY_NAME=app_name, DM_BUNDLE_ID=bundle_id, AOC=str(aoc or ''), DM_XCODE_DERIVED_DATA=str(work / 'xcode-derived-data'), DM_TEAM_ID=team_id, DM_LANG=lang, CONTROL=str(control))
+    romfs_for_ipa = str(romfs)
+    _romfs_dir = work / 'romfs_dir'
+    if _romfs_dir.is_dir():
+        romfs_for_ipa = str(_romfs_dir)
+    ipa_env = dict(env, GAME=g.id, W=str(ipa_work), PATCHED=str(patched), ROMFS=romfs_for_ipa, MSL_IOS=str(ios), GFXAPI=gfx, DM_PYTHON=py, DM_DISPLAY_NAME=app_name, DM_BUNDLE_ID=bundle_id, AOC=str(aoc or ''), DM_XCODE_DERIVED_DATA=str(work / 'xcode-derived-data'), DM_TEAM_ID=team_id, DM_LANG=lang, CONTROL=str(control))
     if ios_variant:
         ipa_env.update(DM_IOS_VARIANT=str(ios_variant), PATCHED=str(ios_variant / 'patched'))
     ipa_env.pop('FONT_PY', None)

@@ -142,6 +142,7 @@ def parser():
     p.add_argument('--app-only', action='store_true', help='rebuild app from existing valid caches, without keys or re-extraction')
     p.add_argument('--full-only', action='store_true', help='keep full IPA without exporting RomFS')
     p.add_argument('--dry-run', action='store_true', help='show configuration without keys, builds or dependency installation')
+    p.add_argument('--move-msl', action='store_true', help='split: also move the app\'s msl/ shader library into Datos (copied into Documents on the device) for a game whose library alone exceeds the non-ZIP64 app-size limit')
     return p
 
 
@@ -214,8 +215,11 @@ def main(argv=None):
             versions=[p for p in work.glob('patched_v*') if p.is_dir() and re.fullmatch(r'patched_v[0-9]+',p.name)]
             package=args.package or ('v'+str(max(int(p.name[9:]) for p in versions)) if versions else None)
             if not package or not re.fullmatch(r'v[0-9]+',package): raise ValueError('No valid cached package found.')
+            cached_extract = next((p for p in (work/'extract').glob('v*') if (p/'RomFS.img').is_file() or (p/'RomFS').is_dir()), work/'extract'/'package')
+            romfs_dir = work/'romfs_dir'
+            cached_romfs = str(romfs_dir) if romfs_dir.is_dir() else str(cached_extract/'RomFS')
             env=dict(os.environ, GAME=title, W=str(work/'ipa'), PATCHED=str(work/('patched_'+package)),
-                     ROMFS=str(work/'extract'/package/'RomFS'), MSL_IOS=str(work/'shader/ios'),
+                     ROMFS=cached_romfs, MSL_IOS=str(work/'shader/ios'),
                      FONT_PY=sys.executable, DM_TEAM_ID='0000000000',DM_PSO_GPUS=settings['gpu'],
                      DM_LANG=settings['language'],DM_SHOW_FPS='1' if settings['show_fps'] else '0',
                      PATH=os.pathsep.join([str(Path(sys.executable).parent),'/opt/homebrew/bin',os.environ.get('PATH','')]))
@@ -250,7 +254,7 @@ def main(argv=None):
         if args.full_only:
             output.rename(stage/ipa_name)
         else:
-            light=split_ipa(output,output_folder=stage/'split',ipa_name=ipa_name,data_folder='Datos/romfs',instructions=False)
+            light=split_ipa(output,output_folder=stage/'split',ipa_name=ipa_name,data_folder='Datos/romfs',instructions=False,move_msl=getattr(args,'move_msl',False))
             (light/ipa_name).rename(stage/ipa_name)
             (light/'Datos').rename(stage/'Datos')
             light.rmdir()
