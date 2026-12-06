@@ -64,6 +64,8 @@ A Mac game quits when the player holds a controller's Home button for 2 seconds 
 
 Settings a player chose in a front end and wants kept, also for a start from Finder or the Dock, go in the app's saved choices ([Saved choices](#saved-choices)), not in its environment.
 
+The Mac game window's own menu bar and its Cheats panel are English literals in `dm/host/front_mac.m`; when the game's language (`DM_LANG`, e.g. `zh-Hans`) is Chinese, `front_mac.m` shows their own labels in Simplified Chinese through `L()` and `zh_menu_strings()` (a key with no entry — a cheat's own name, a section, a note from the player's file — stays as it is). This covers only the host's own words; the game's own text is unaffected, and it is set once before the menus are built, so a relaunch is needed after changing `DM_LANG`. It does not apply on iOS (the iPhone front end has its own gear menu, localized with `DM_GAME_MENU_TEXT`).
+
 
 **An IPA** is installed by the player (sideloading); its own settings screen starts the game. Lines in the app's `Documents/env.txt` win over that screen ([Settings in a file](settings.md#settings-in-a-file)). The save, `log.txt` and album PNGs (`Documents/album/`, overridable with `DM_ALBUM_DIR`) are in the app's Documents folder. In-game screenshots (**Take Screenshot** in the gear menu or a controller's Capture/Share button) save to the Photos library (packed IPAs include `NSPhotoLibraryAddUsageDescription`; custom front ends or container hosts must declare it to save to Photos) and fall back to `DM_ALBUM_DIR` when Photos is denied or unavailable.
 
