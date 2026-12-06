@@ -8,7 +8,7 @@ var gameMenuModel: LauncherModel?   // the settings screen's model (Launcher.swi
 
 // Front ends supply DM_GAME_MENU_TEXT in this order. Keep each position stable for older front ends.
 enum GameMenuText: Int, CaseIterable {
-    case moreSettings, controllerLayout, tap, fixedSetting, screenshot
+    case moreSettings, controllerLayout, tap, fixedSetting, screenshot, cheats, cheatsOn, cheatsReload
 
     var english: String {
         switch self {
@@ -17,6 +17,9 @@ enum GameMenuText: Int, CaseIterable {
         case .tap: return "触控"
         case .fixedSetting: return "由 env.txt 固定"
         case .screenshot: return "截图"
+        case .cheats: return "金手指"
+        case .cheatsOn: return "全部金手指"
+        case .cheatsReload: return "重载"
         }
     }
 
@@ -64,7 +67,45 @@ private func gameMenuItems() -> [UIMenuElement] {
     // First, above the layout and the settings: it is the one mid-game action a player reaches for often
     let shot = UIAction(title: GameMenuText.screenshot.text, image: UIImage(systemName: "camera")) { _ in front_screenshot_take() }
     items.insert(UIMenu(options: .displayInline, children: [shot]), at: 0)
+    if dm_cheats_found() != 0 {
+        items.append(UIMenu(title: GameMenuText.cheats.text, children: cheatRows()))
+    }
     return items
+}
+
+// The 金手指 submenu: one row per cheat, a check (state = .on/.off) the tap toggles. The menu is rebuilt each open, so the
+// state read here is current. A game whose cheats the engine refused (kind 2: an ASM or write-code cheat iOS cannot run)
+// shows disabled with its reason, never tappable; a section/label row (kind 3) is a non-tappable header. The top row is the
+// master switch, then Reload (re-reads the folder so a hand-edited .values or .txt needs no relaunch).
+private func cheatRows() -> [UIMenuElement] {
+    var rows: [UIMenuElement] = []
+    let master = UIAction(title: GameMenuText.cheatsOn.text, state: dm_cheats_master() != 0 ? .on : .off) { _ in
+        dm_cheats_master_set(dm_cheats_master() != 0 ? 0 : 1)
+    }
+    rows.append(UIMenu(options: .displayInline, children: [master]))
+    let n = Int(dm_cheats_ncheats())
+    for i in 0..<n {
+        let kind = Int(dm_cheat_kind_at(Int32(i)))
+        let name = String(cString: dm_cheat_name_at(Int32(i)))
+        if kind == 3 {   // label / section header
+            rows.append(UIAction(title: name, attributes: .disabled) { _ in })
+            continue
+        }
+        if kind == 2 {   // refused by the engine (ASM on iOS): disabled, with its reason
+            let why = String(cString: dm_cheat_why_at(Int32(i)))
+            rows.append(UIAction(title: name + why, attributes: .disabled) { _ in })
+            continue
+        }
+        if kind == 1 {   // master (always on, no toggle)
+            rows.append(UIAction(title: name, attributes: .disabled, state: .on) { _ in })
+            continue
+        }
+        let on = dm_cheat_on_at(Int32(i)) != 0
+        rows.append(UIAction(title: name, state: on ? .on : .off) { _ in dm_cheat_toggle(Int32(i)) })
+    }
+    let reload = UIAction(title: GameMenuText.cheatsReload.text) { _ in dm_cheats_reload() }
+    rows.append(UIMenu(options: .displayInline, children: [reload]))
+    return rows
 }
 
 private func gameMenuRow(_ m: LauncherModel, _ s: Setting) -> UIMenuElement {
