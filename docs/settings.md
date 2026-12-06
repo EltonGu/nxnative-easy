@@ -136,6 +136,10 @@ Shows the frames per second at the top left.
 
 **Microphone (Mac).** Apps that support microphone input have this switch off by default. Turn it on and press Play to grant macOS access. The first enabled launch can ask even if the settings window is hidden. Choose an input device while the switch is on. Microphone gain is under Advanced settings.
 
+### Menu button
+
+iPhone and iPad. Controls the gear that opens the [in-game menu](#in-game-menu). **Dimmed** (default) dims the gear to 25% opacity after three idle seconds; touching the gear restores full opacity, which stays while its menu is open or while you drag it. **Auto-hide** fades the gear completely out after three idle seconds (ideal when playing with a controller): touch the screen anywhere to bring it back without opening the menu, then tap it. **Off** hides the gear completely and gives its touch area back to the game or controls. The setting is only on the start screen so you cannot lock yourself out during play; to change it, fully close the app and use **Menu button** in **Controls** on the start screen. **Reset to tested defaults** also returns a moved gear to the top centre when you tap **Play**. In an `env.txt`: `DM_MENU_BUTTON=dim`, `fade` or `off`.
+
 ### LAN play
 
 **Off by default.** Enable **LAN play** on each device and allow local network access when prompted. Open the game's own LAN menu to create or join a room. Discovery uses Wi-Fi. For Ethernet, enter peer addresses on each device.
@@ -271,6 +275,16 @@ Apple's performance overlay shows frame rate, frame and GPU times, and memory. I
 
 Sets every setting back to the game's tested default; **Play** then forgets your choices, so those defaults apply, and those of later builds too ([Tested defaults](#tested-defaults)). Settings fixed by `Documents/env.txt` stay as the file says.
 
+### Pause when the game window loses focus
+
+On the Mac, this option pauses the game, graphics, and audio while another window has focus or the game is minimized. The game resumes when its window is active again. Off by default. In `env.txt`, set `DM_PAUSE_ON_FOCUS_LOSS=1`. `DM_FOCUS_KEEP=1` (including scripted runs and `DM_PAD_BACKGROUND=1`, unless overridden with `DM_FOCUS_KEEP=0`) takes precedence.
+
+During play, **Window › Pause When Unfocused** toggles this setting for the current session.
+
+### User
+
+On both Mac and iPhone/iPad, **User** picks which local user plays when the game starts (up to 8 users, stored in `<DM_SAVE>.users`). Each user keeps separate account save data (`save/` for User 1, `save_user2/` through `save_user8/` beside it for Users 2–8), separate save backups, and separate cloud sync, while device saves stay console-wide just as on a Switch. **Add User…** registers a new local user with an optional nickname (up to 32 UTF-8 bytes) and **Rename…** updates the active user's nickname (leaving it blank restores `Player` / `Player N`); on the Mac, **Show Save in Finder** opens the active user's save folder. Users added or renamed here are the same Horizon accounts seen by in-game user pickers (`ShowUserSelector` / `ListAllUsers`), so two players can keep separate single-player saves and also join each other in local co-op. Quit the game before switching users. In an `env.txt`: `DM_USER=<1..8>` fixes the preselected user for that launch (and `DM_NICK=<name>` overrides User 1's nickname).
+
 ## The Mac settings window
 
 A Mac app ([A Mac app](development.md#a-mac-app)) shows its settings in a Switch-style window before the game starts, sharing its card layout, controls and defaults with the iPhone and iPad launcher. The main page shows the game's icon tile, name, publisher (from `control.nacp`), version and **Play** (`Return`) over the most used settings (**Frame rate**, **Render scale**, **Console mode**, **Game language**, **Display mode**, **Game rumble**, **LAN play**, **Microphone** when the game uses it), **Cloud saves** and any prewarm controls. **Render scale** shows the picture's size in pixels beside the percentage for the chosen **Console mode**, when the game's profile has it (Breath of the Wild: 1600 × 900 docked, 1280 × 720 handheld at 100 %). Choices of two or three short options sit side by side with a sliding thumb; longer choices use a menu, and a setting's explanation is behind an ⓘ button after its name. Every changed setting highlights its row symbol in the accent colour, and sliders and multi-option menus show a **Reset** link. Infrequent settings, LAN peer addresses, active `env.txt` overrides (with **Show in Finder**) and **Reset to Tested Defaults** live in a secondary **Advanced settings** navigation page (`Esc` or ⌘[ returns to the main page) whose row shows how many advanced settings differ from the tested defaults. **Frame-rate counter**, **Rotation** and **Touch feedback** are only on the iPhone and iPad.
@@ -341,6 +355,8 @@ A line like `DM_PRESENT_SNAP=0` in `Documents/env.txt` (in the Files app, under 
 | Game language | `DM_LANG` | a language code, such as `ja` |
 | Display mode (Mac) | `DM_FULLSCREEN` | `1` fullscreen, `0` a window |
 | Picture | `DM_PICTURE_FIT` | `fit` 16:9 with black bars, `fill` covers the screen (or Mac window), cropped |
+| Pause when the game window loses focus (Mac) | `DM_PAUSE_ON_FOCUS_LOSS` | `1` on, `0` off |
+| Custom viewport (iPhone/iPad) | `DM_VIEWPORT_CUSTOM` | `1` on, sizes/moves the picture via `DM_VIEWPORT_SCALE`, `DM_VIEWPORT_X`, `DM_VIEWPORT_Y` |
 
 | Cloud saves folder (Mac) | `DM_SAVE_SYNC` | a folder; `icloud`: iCloud Drive › nxnative Saves; `0`: off |
 | Start save backups | `DM_SAVE_BACKUPS` | `0`: off (on by default: keeps up to 10 / 256 MB in `<save>-backups/<date> start`) |

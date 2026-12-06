@@ -1,4 +1,4 @@
-// The in-game menu: GameMenu.swift builds it, the gamepad's menu button at the top centre opens it (DmGamepad.m). It holds the controller layout, the launcher
+// The in-game menu: GameMenu.swift builds it, and the gamepad's menu button at the top centre opens it (DmGamepad.m). It holds the controller layout, the launcher
 // settings the running game takes at once (front_ios.m dm_setting_live), and (when the game has cheats) a 金手指 submenu that toggles them via dm.h's
 // dm_cheat* API; the other settings stay on the settings screen before the game starts.
 #pragma once
