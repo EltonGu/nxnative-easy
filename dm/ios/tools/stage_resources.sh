@@ -139,3 +139,11 @@ if [ -n "$DM_RESOURCE_PSO" ]; then
 else
     rm -rf "$APP/pso"
 fi
+# The compiled cheat files a build may ship (<App>/cheats/<buildID>.txt): main.m copies them to Documents/cheats on first
+# start and hands the host DM_CHEATS. Empty DM_RESOURCE_CHEATS ships none, and an old folder is removed.
+DM_RESOURCE_CHEATS=${DM_RESOURCE_CHEATS:-}
+if [ -n "$DM_RESOURCE_CHEATS" ] && [ -d "$DM_RESOURCE_CHEATS" ]; then
+    sync_dir "$DM_RESOURCE_CHEATS" "$APP/cheats"
+else
+    rm -rf "$APP/cheats"
+fi
