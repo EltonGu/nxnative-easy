@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 395,
-  "version": "1.0.40",
+  "number": 396,
+  "version": "1.0.41",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -43,11 +43,19 @@
     "392": "1.0.37",
     "393": "1.0.38",
     "394": "1.0.39",
-    "395": "1.0.40"
+    "395": "1.0.40",
+    "396": "1.0.41"
   },
-  "revision": "e38e1bcf518302fe6de82aa33537955d03357b73",
+  "revision": "b69b4db432c891645f7df50e306c0828f1cc6874",
   "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 396,
+      "version": "1.0.41",
+      "revision": "b69b4db432c891645f7df50e306c0828f1cc6874",
+      "date": "2026-12-06T20:28:56+08:00",
+      "title": "Merge feat/mac-menu-zh: iOS \u91d1\u624b\u6307 submenu (+ Mac menu zh/one-key, iOS shader-library)"
+    },
     {
       "number": 395,
       "version": "1.0.40",
@@ -208,13 +216,6 @@
       "revision": "12f64d267073c19346143a0833d9a1d8988291b0",
       "date": "2026-11-14T19:41:05-06:00",
       "title": "Guard Metal archive and geometry inputs and validate renderer fixtures"
-    },
-    {
-      "number": 372,
-      "version": "1.0.17",
-      "revision": "3cc0425f471edf073d013b01cd30e2989efda708",
-      "date": "2026-11-14T19:24:13-06:00",
-      "title": "Guard Metal archive cleanup against files and symlinks"
     }
   ],
   "sources": {
@@ -872,6 +873,8 @@
     "02a2281a1a8389389eca55c4a4c48482796a8725": 393,
     "0168b77a9f9a0fe8a5ca296f88562b13290ff456": 394,
     "4afccb45330c89ecd30bc9ae626ea7f2b9055902": 394,
-    "e38e1bcf518302fe6de82aa33537955d03357b73": 395
+    "e38e1bcf518302fe6de82aa33537955d03357b73": 395,
+    "1ba660cfca410d37191ad557fa1e6c776585ac13": 395,
+    "b69b4db432c891645f7df50e306c0828f1cc6874": 396
   }
 }

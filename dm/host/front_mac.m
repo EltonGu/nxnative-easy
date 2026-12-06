@@ -4,7 +4,8 @@
 // confirmed with A (home_quit.h); the left mouse button is the touchscreen.
 // Cheats (hle_cheats.c): the Cheats menu's rows toggle, reload (⌘R) and open the cheats folder; its first item "Show Cheats
 // Window" (⌘⇧C, or DM_CHEATS_WINDOW=1 at launch) opens a Cheats panel beside the game: sections, search, the master switch,
-// safe mode, values, details and the import of cheat files (see the code below).
+// safe mode, values, details and the import of cheat files (see the code below). The number row's 0 opens and closes that panel
+// with one key, in a window and in fullscreen.
 // Key map (Nintendo layout): WASD left stick, arrow keys D-pad (with Shift held: the right stick, for the camera), J=A K=B U=X I=Y, Q=L E=R, Z=ZL C=ZR, F=press left stick G=press right stick, Return=+ Tab=−, Space=shake the controller.
 // Controllers: face buttons as on the iPhone, by position (right A, bottom B, top X, left Y) or on a Nintendo pad by its labels (pad_apple.h), shoulders L R, triggers ZL ZR, Menu + Options −, both sticks and their presses.
 // Each controller is a player of its own (local co-op): the first one connected is player 1, together with the keyboard, the next player 2, and so on up to 8 (pad_slots.h);
@@ -1118,6 +1119,92 @@ static NSString *engine_str(const char *s) {
         ?: [[NSString alloc] initWithBytes:s length:n encoding:NSWindowsCP1252StringEncoding] ?: @"";
 }
 
+// ---------- Menu and panel language (this front end's own UI; the game's language stays DM_LANG for the game) ----------
+// The window's menus and the Cheats panel are English literals; when the UI language is Chinese (DM_LANG begins with "zh",
+// e.g. zh-Hans, zh-Hant, zh-TW) their English text is looked up here and shown in Simplified Chinese. A key with no entry
+// (a cheat's own name, a section, a note from the player's file — never translated) falls back to the English string, so
+// nothing can go blank or crash. This layer covers only the host's own words; the game's own text is unaffected.
+static int g_zh_ui;   // 1: show the menu and panel in Simplified Chinese (set once, before the menus are built)
+
+// English → Simplified Chinese for the front end's own menu and panel text. Keys are the exact literals used below.
+static NSDictionary<NSString *, NSString *> *zh_menu_strings(void) {
+    static NSDictionary<NSString *, NSString *> *d;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        d = @{
+            // menu bar titles
+            @"Cheats"                                   : @"金手指",
+            @"Amiibo"                                   : @"Amiibo",
+            @"Window"                                   : @"窗口",
+            @"Controls"                                 : @"控制",
+            @"HDR"                                      : @"HDR",
+            // Window menu
+            @"Enter Full Screen"                        : @"进入全屏",
+            @"Take Screenshot"                          : @"截图",
+            @"Show Screenshots"                         : @"查看截图",
+            @"Next HDR Mode"                            : @"下一个 HDR 模式",
+            // Controls menu
+            @"Right Stick Motion"                       : @"右摇杆体感",
+            // Cheats menu rows
+            @"Show Cheats Window"                       : @"显示金手指窗口",
+            @"Cheats On"                                : @"金手指总开关",
+            @"Restore Saved Cheats (safe mode)"         : @"恢复已保存的金手指（安全模式）",
+            @"Reload cheats"                            : @"重新加载金手指",
+            @"Open cheats folder"                       : @"打开金手指文件夹",
+            // Cheats panel — toolbar and buttons
+            @"Select All"                               : @"全选",
+            @"Deselect All"                             : @"全不选",
+            @"Search"                                   : @"搜索",
+            @"Open Folder"                              : @"打开文件夹",
+            @"Reload"                                   : @"重新加载",
+            @"Find Cheats…"                             : @"查找金手指…",
+            @"Report"                                   : @"报告",
+            @"Apply"                                    : @"应用",
+            @"Restore"                                  : @"恢复",
+            @"Looking…"                                 : @"查找中…",
+            @"Copy Command"                             : @"复制命令",
+            @"Show what it writes now, and its note"    : @"显示它当前会写入什么，以及备注",
+            // Cheats panel — status / notes
+            @"Last run ended unexpectedly with cheats on: all are off." : @"上次运行意外结束且金手指处于开启状态：现已全部关闭。",
+            @"Cheats are off: no cheats folder (DM_CHEATS or DM_ROOT is not set)" : @"金手指已关闭：没有金手指文件夹（未设置 DM_CHEATS 或 DM_ROOT）",
+            @"No cheat files of this game in Ryujinx, the yuzu family or an SD card" : @"在 Ryujinx、yuzu 系列或 SD 卡中没有找到此游戏的金手指文件",
+            // row title / tooltip suffixes
+            @" (nxnative only)"                         : @"（仅 nxnative）",
+            @" — master code (always on)"               : @" — 主代码（始终开启）",
+            @" (apply once)"                            : @"（应用一次）",
+            @"\nRun by nxnative itself: it keeps the highest value seen since it was turned on; other engines see an empty entry." : @"\nnxnative 自身运行：它保留自开启以来见过的最大值；其他引擎看到的是空条目。",
+            @"\nApplied once: it writes one pass, then turns itself off." : @"\n仅应用一次：写入一次后自动关闭。",
+            @"\nSwitching it off puts the game's original code back." : @"\n关闭它会恢复游戏原本的代码。",
+            @"\nResolved weakly for this build: check its effect." : @"\n已就此版本弱解析：请确认其效果。",
+            // Amiibo menu
+            @"Scan Amiibo…"                             : @"扫描 Amiibo…",
+            @"No amiibo on the reader"                  : @"读卡器上没有 Amiibo",
+            @"Choose an amiibo dump (.bin)"             : @"选择一个 amiibo 转储文件（.bin）",
+            @"Amiibo already on the reader"             : @"读卡器上已有 Amiibo",
+            @"Not an amiibo dump"                       : @"不是 amiibo 转储",
+            @"Remove the current amiibo or wait for the game to finish reading it before scanning another." : @"请先移除当前 amiibo，或等游戏读完后再扫描另一个。",
+            @"The file is not a raw amiibo image (a .bin of 520 to 572 bytes)." : @"该文件不是原始 amiibo 映像（应为 520 到 572 字节的 .bin）。",
+            @"OK"                                       : @"确定",
+            @"Cancel"                                   : @"取消",
+            // dialogs raised by Find Cheats… / import
+            @"Use for This Build"                       : @"用于此版本",
+            @"Replace"                                  : @"替换",
+            // Screenshot toasts
+            @"Screenshot saved"                         : @"截图已保存",
+            @"Screenshot not saved"                     : @"截图未保存",
+            @"Saving screenshot…"                       : @"正在保存截图…",
+        };
+    });
+    return d;
+}
+
+// Translate one of the front end's own English strings to the UI language; anything without an entry stays as it is.
+static NSString *L(NSString *en) {
+    if (!g_zh_ui || !en) return en;
+    NSString *zh = zh_menu_strings()[en];
+    return zh ?: en;
+}
+
 // A path quoted for the shell (single quotes; a quote inside becomes '\'')
 static NSString *shell_quote(NSString *p) { return [NSString stringWithFormat:@"'%@'", [p stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"]]; }
 
@@ -1144,9 +1231,9 @@ static NSString *cheat_row_title(int i) {
     const char *why = dm_cheat_why_at(i);
     int kind = dm_cheat_kind_at(i), f = dm_cheat_flags_at(i);
     NSString *n = cheat_display_name(i);
-    if (kind == 1) return [n stringByAppendingString:@" — master code (always on)"];
+    if (kind == 1) return [n stringByAppendingString:L(@" — master code (always on)")];
     if (why && *why) return [n stringByAppendingString:engine_str(why)];
-    if (f & DM_CHEAT_HOST) return [n stringByAppendingString:@" (nxnative only)"];
+    if (f & DM_CHEAT_HOST) return [n stringByAppendingString:L(@" (nxnative only)")];
     return n;
 }
 
@@ -1157,10 +1244,10 @@ static NSString *cheat_row_tip(int i) {
     int f = dm_cheat_flags_at(i);
     const char *note = dm_cheat_note_at(i);
     if (note && *note) [t appendFormat:@"\n%@", engine_str(note)];
-    if (f & DM_CHEAT_HOST) [t appendString:@"\nRun by nxnative itself: it keeps the highest value seen since it was turned on; other engines see an empty entry."];
-    if (f & DM_CHEAT_ONCE) [t appendString:@"\nApplied once: it writes one pass, then turns itself off."];
-    if (f & DM_CHEAT_PAIR_ON) [t appendString:@"\nSwitching it off puts the game's original code back."];
-    if (f & DM_CHEAT_WEAK) [t appendString:@"\nResolved weakly for this build: check its effect."];
+    if (f & DM_CHEAT_HOST) [t appendString:L(@"\nRun by nxnative itself: it keeps the highest value seen since it was turned on; other engines see an empty entry.")];
+    if (f & DM_CHEAT_ONCE) [t appendString:L(@"\nApplied once: it writes one pass, then turns itself off.")];
+    if (f & DM_CHEAT_PAIR_ON) [t appendString:L(@"\nSwitching it off puts the game's original code back.")];
+    if (f & DM_CHEAT_WEAK) [t appendString:L(@"\nResolved weakly for this build: check its effect.")];
     return t;
 }
 
@@ -1173,7 +1260,10 @@ static NSControlStateValue cheat_row_state(int i) {
 
 // A build's name for a player: "1.0.3 (build E1D8B399B787AE41)", or the build ID alone when its version is unknown
 static NSString *build_label(const char *bid, const char *ver) {
-    return ver && *ver ? [NSString stringWithFormat:@"%@ (build %@)", engine_str(ver), engine_str(bid)] : [NSString stringWithFormat:@"build %@", engine_str(bid)];
+    return ver && *ver ? (g_zh_ui ? [NSString stringWithFormat:@"%@（版本 %@）", engine_str(ver), engine_str(bid)]
+                                  : [NSString stringWithFormat:@"%@ (build %@)", engine_str(ver), engine_str(bid)])
+                       : (g_zh_ui ? [NSString stringWithFormat:@"版本 %@", engine_str(bid)]
+                                  : [NSString stringWithFormat:@"build %@", engine_str(bid)]);
 }
 
 // "Open cheats folder": the menu's and the panel's action, one helper — create the folder when missing, then reveal it in Finder
@@ -1202,6 +1292,7 @@ static void cheats_open_folder(void) {
 // while the panel is visible
 @interface DmCheatsPanel : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSSearchFieldDelegate>
 - (void)show;      // create the panel if needed, order it front (not key) and refresh
+- (void)toggle;    // shown → hide (as the close button does), hidden → show; the one-key open (0)
 - (void)refresh;   // the one refresh for every trigger: shown, a click, Reload, a Cheats-menu toggle, the 1 s timer
 - (BOOL)importFiles:(NSArray<NSURL *> *)urls;   // copy dropped / found cheat files into the cheats folder, reload
 @end
@@ -1256,12 +1347,12 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
 // Rebuild the menu's rows from the engine (every open, and once at launch so its key equivalents exist)
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
-    NSMenuItem *sh = [menu addItemWithTitle:@"Show Cheats Window" action:@selector(showPanel:) keyEquivalent:@"c"];
+    NSMenuItem *sh = [menu addItemWithTitle:L(@"Show Cheats Window") action:@selector(showPanel:) keyEquivalent:@"c"];
     sh.target = self;
     sh.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;   // ⌘⇧C (the plain "c" already maps ZR)
-    NSMenuItem *ms = [menu addItemWithTitle:@"Cheats On" action:@selector(toggleMaster:) keyEquivalent:@""];
+    NSMenuItem *ms = [menu addItemWithTitle:L(@"Cheats On") action:@selector(toggleMaster:) keyEquivalent:@""];
     ms.target = self; ms.state = dm_cheats_master() ? NSControlStateValueOn : NSControlStateValueOff;
-    if (dm_cheats_safe()) [menu addItemWithTitle:@"Restore Saved Cheats (safe mode)" action:@selector(restoreSafe:) keyEquivalent:@""].target = self;
+    if (dm_cheats_safe()) [menu addItemWithTitle:L(@"Restore Saved Cheats (safe mode)") action:@selector(restoreSafe:) keyEquivalent:@""].target = self;
     [menu addItem:NSMenuItem.separatorItem];
     const char *sec = "";
     for (int i = 0, n = dm_cheats_ncheats(); i < n; i++) {
@@ -1273,7 +1364,7 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
         }
         int kind = dm_cheat_kind_at(i), f = dm_cheat_flags_at(i);
         NSString *title = cheat_row_title(i);
-        if (f & DM_CHEAT_ONCE) title = [title stringByAppendingString:@" (apply once)"];
+        if (f & DM_CHEAT_ONCE) title = [title stringByAppendingString:L(@" (apply once)")];
         NSMenuItem *it = [menu addItemWithTitle:title action:nil keyEquivalent:@""];
         if (kind == 0) { it.target = self; it.action = @selector(toggleCheat:); it.tag = i; }
         it.enabled = kind == 0;
@@ -1281,14 +1372,16 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
         it.toolTip = cheat_row_tip(i);
     }
     for (int i = 0, n = dm_cheats_nothers(); i < n; i++)   // .txt files of other builds, lightly disabled (the brief's wording)
-        [menu addItemWithTitle:[NSString stringWithFormat:@"Cheats for %@ (another version of the game)", build_label(dm_cheats_other(i), dm_cheats_other_version(i))] action:nil keyEquivalent:@""].enabled = NO;
+        [menu addItemWithTitle:(g_zh_ui ? [NSString stringWithFormat:@"金手指：%@（游戏的另一版本）", build_label(dm_cheats_other(i), dm_cheats_other_version(i))]
+                                        : [NSString stringWithFormat:@"Cheats for %@ (another version of the game)", build_label(dm_cheats_other(i), dm_cheats_other_version(i))]) action:nil keyEquivalent:@""].enabled = NO;
     if (!dm_cheats_found())
-        [menu addItemWithTitle:[NSString stringWithFormat:@"No cheats for %@", build_label(dm_cheats_build(), dm_cheats_version())] action:nil keyEquivalent:@""].enabled = NO;
+        [menu addItemWithTitle:(g_zh_ui ? [NSString stringWithFormat:@"没有 %@ 的金手指", build_label(dm_cheats_build(), dm_cheats_version())]
+                                        : [NSString stringWithFormat:@"No cheats for %@", build_label(dm_cheats_build(), dm_cheats_version())]) action:nil keyEquivalent:@""].enabled = NO;
     [menu addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *re = [menu addItemWithTitle:@"Reload cheats" action:@selector(reloadCheats:) keyEquivalent:@"r"];
+    NSMenuItem *re = [menu addItemWithTitle:L(@"Reload cheats") action:@selector(reloadCheats:) keyEquivalent:@"r"];
     re.target = self;
     const char *dir = dm_cheats_dir_path();
-    NSMenuItem *op = [menu addItemWithTitle:@"Open cheats folder" action:dir && *dir ? @selector(openCheatsFolder:) : nil keyEquivalent:@""];
+    NSMenuItem *op = [menu addItemWithTitle:L(@"Open cheats folder") action:dir && *dir ? @selector(openCheatsFolder:) : nil keyEquivalent:@""];
     op.target = self;
     op.enabled = dir && *dir != 0;
 }
@@ -1320,23 +1413,23 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
 @implementation DmAmiiboMenuDelegate
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
-    NSMenuItem *scan = [menu addItemWithTitle:@"Scan Amiibo…" action:@selector(scanAmiibo:) keyEquivalent:@"a"];
+    NSMenuItem *scan = [menu addItemWithTitle:L(@"Scan Amiibo…") action:@selector(scanAmiibo:) keyEquivalent:@"a"];
     scan.target = self; scan.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
     char name[128]; int have = dm_amiibo_name(name, sizeof name);
-    NSMenuItem *rm = [menu addItemWithTitle:have ? [NSString stringWithFormat:@"Remove %@", @(name)] : @"No amiibo on the reader" action:have ? @selector(removeAmiibo:) : nil keyEquivalent:@""];
+    NSMenuItem *rm = [menu addItemWithTitle:have ? (g_zh_ui ? [NSString stringWithFormat:@"移除 %@", @(name)] : [NSString stringWithFormat:@"Remove %@", @(name)]) : L(@"No amiibo on the reader") action:have ? @selector(removeAmiibo:) : nil keyEquivalent:@""];
     rm.target = self; rm.enabled = have != 0;
 }
 - (void)scanAmiibo:(NSMenuItem *)it {
     (void)it; NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.message = @"Choose an amiibo dump (.bin)"; panel.allowsMultipleSelection = NO; panel.canChooseDirectories = NO;
+    panel.message = L(@"Choose an amiibo dump (.bin)"); panel.allowsMultipleSelection = NO; panel.canChooseDirectories = NO;
     [panel beginWithCompletionHandler:^(NSModalResponse r) {
         if (r != NSModalResponseOK || !panel.URL) return;
         int rc = dm_amiibo_scan(panel.URL.fileSystemRepresentation);
         if (rc <= 0) {
             NSAlert *a = [NSAlert new];
-            a.messageText = rc < 0 ? @"Amiibo already on the reader" : @"Not an amiibo dump";
-            a.informativeText = rc < 0 ? @"Remove the current amiibo or wait for the game to finish reading it before scanning another."
-                                       : @"The file is not a raw amiibo image (a .bin of 520 to 572 bytes).";
+            a.messageText = rc < 0 ? L(@"Amiibo already on the reader") : L(@"Not an amiibo dump");
+            a.informativeText = rc < 0 ? L(@"Remove the current amiibo or wait for the game to finish reading it before scanning another.")
+                                       : L(@"The file is not a raw amiibo image (a .bin of 520 to 572 bytes).");
             [a runModal];
         }
     }];
@@ -1388,7 +1481,7 @@ static void shot_save_image(CGImageRef img) {
     NSFileManager *fm = [NSFileManager new];
     if (!dir.length || ![fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil]) {
         LOG("[RED] front end: screenshot failed: cannot create folder %s", dir.fileSystemRepresentation ?: "(empty)");
-        shot_toast_main(@"Screenshot not saved", 0);
+        shot_toast_main(L(@"Screenshot not saved"), 0);
         return;
     }
     NSString *tmp = [dir stringByAppendingPathComponent:[NSString stringWithFormat:@".dm-shot-%@.tmp.png", NSUUID.UUID.UUIDString]];
@@ -1400,7 +1493,7 @@ static void shot_save_image(CGImageRef img) {
     if (!wrote) {
         unlink(tmp.fileSystemRepresentation);
         LOG("[RED] front end: screenshot PNG encode failed (%zux%zu)", w, h);
-        shot_toast_main(@"Screenshot not saved", 0);
+        shot_toast_main(L(@"Screenshot not saved"), 0);
         return;
     }
     NSDateFormatter *df = [NSDateFormatter new];
@@ -1419,13 +1512,13 @@ static void shot_save_image(CGImageRef img) {
     unlink(src);
     if (saved) LOG("front end: screenshot (%zux%zu) → %s", w, h, saved.fileSystemRepresentation);
     else LOG("[RED] front end: screenshot failed to publish in %s", dir.fileSystemRepresentation);
-    shot_toast_main(saved ? @"Screenshot saved" : @"Screenshot not saved", 0);
+    shot_toast_main(saved ? L(@"Screenshot saved") : L(@"Screenshot not saved"), 0);
 }
 static void shot_capture_cb(void *cgimage, void *ctx) {
     uint64_t seq = (uint64_t)(uintptr_t)ctx;
     if (!cgimage) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (seq == g_shot_seq) shot_toast(@"Screenshot not saved", 0);
+            if (seq == g_shot_seq) shot_toast(L(@"Screenshot not saved"), 0);
         });
         return;
     }
@@ -1439,7 +1532,7 @@ static void shot_take(void) {
     if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ shot_take(); }); return; }
     if (!g_win) return;
     uint64_t seq = ++g_shot_seq;
-    shot_toast(@"Saving screenshot…", 1);
+    shot_toast(L(@"Saving screenshot…"), 1);
     uint64_t cap = dm_gfx_capture_next(shot_capture_cb, (void *)(uintptr_t)seq);
     if (cap) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         dm_gfx_capture_cancel(cap);
@@ -1504,7 +1597,7 @@ static NSTextField *panel_note(NSString *text) {
                                                 styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable
                                                         | NSWindowStyleMaskUtilityWindow
                                                   backing:NSBackingStoreBuffered defer:NO];
-    _panel.title = @"Cheats";
+    _panel.title = L(@"Cheats");
     _panel.releasedWhenClosed = NO;         // the close button only hides (windowShouldClose)
     _panel.floatingPanel = YES;             // above the game window
     _panel.becomesKeyOnlyIfNeeded = YES;    // a checkbox click never takes the key window: the game keeps keyboard and controllers
@@ -1523,14 +1616,14 @@ static NSTextField *panel_note(NSString *text) {
     _header.translatesAutoresizingMaskIntoConstraints = NO;
     _header.lineBreakMode = NSLineBreakByTruncatingTail;
     [_header setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSTextField *safeText = panel_note(@"Last run ended unexpectedly with cheats on: all are off.");
+    NSTextField *safeText = panel_note(L(@"Last run ended unexpectedly with cheats on: all are off."));
     safeText.textColor = NSColor.systemOrangeColor;
-    _safeRow = panel_hrow(@[safeText, panel_button(@"Restore", self, @selector(restoreSafe:))]);
-    _master = [NSButton checkboxWithTitle:@"Cheats On" target:self action:@selector(toggleMaster:)];
-    _selectAll = panel_button(@"Select All", self, @selector(selectAllCheats:));
-    _deselectAll = panel_button(@"Deselect All", self, @selector(deselectAllCheats:));
+    _safeRow = panel_hrow(@[safeText, panel_button(L(@"Restore"), self, @selector(restoreSafe:))]);
+    _master = [NSButton checkboxWithTitle:L(@"Cheats On") target:self action:@selector(toggleMaster:)];
+    _selectAll = panel_button(L(@"Select All"), self, @selector(selectAllCheats:));
+    _deselectAll = panel_button(L(@"Deselect All"), self, @selector(deselectAllCheats:));
     _search = [NSSearchField new];
-    _search.placeholderString = @"Search";
+    _search.placeholderString = L(@"Search");
     _search.delegate = self;
     _search.sendsSearchStringImmediately = YES;
     [_search setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
@@ -1567,9 +1660,9 @@ static NSTextField *panel_note(NSString *text) {
     [_details setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     _detailsFor = -2;
 
-    _openFolder = panel_button(@"Open Folder", self, @selector(openFolder:));
-    NSStackView *bottom = panel_hrow(@[panel_button(@"Reload", self, @selector(reload:)), _openFolder,
-                                       panel_button(@"Find Cheats…", self, @selector(findCheats:)), panel_button(@"Report", self, @selector(showReport:))]);
+    _openFolder = panel_button(L(@"Open Folder"), self, @selector(openFolder:));
+    NSStackView *bottom = panel_hrow(@[panel_button(L(@"Reload"), self, @selector(reload:)), _openFolder,
+                                       panel_button(L(@"Find Cheats…"), self, @selector(findCheats:)), panel_button(L(@"Report"), self, @selector(showReport:))]);
     // the header, the safe-mode line and the toolbar in one column: a stack view detaches a hidden view, so the safe-mode
     // line takes no room while it is hidden
     NSStackView *top = [NSStackView stackViewWithViews:@[_header, _safeRow, tools]];
@@ -1756,7 +1849,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     if (_finding) return;
     _finding = YES;
     NSString *title = b.title;
-    b.title = @"Looking…"; b.enabled = NO;
+    b.title = L(@"Looking…"); b.enabled = NO;
     NSString *build = engine_str(dm_cheats_build());   // the engine's state is read here, on the main thread, not by the scan
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSArray<NSURL *> *found = found_cheat_files(build);
@@ -1770,7 +1863,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
 // The files a Find Cheats… scan found, as a menu under its button (main thread)
 - (void)showFound:(NSArray<NSURL *> *)found under:(NSButton *)b {
     NSMenu *m = [NSMenu new];
-    if (!found.count) [m addItemWithTitle:@"No cheat files of this game in Ryujinx, the yuzu family or an SD card" action:nil keyEquivalent:@""].enabled = NO;
+    if (!found.count) [m addItemWithTitle:L(@"No cheat files of this game in Ryujinx, the yuzu family or an SD card") action:nil keyEquivalent:@""].enabled = NO;
     for (NSURL *u in found) {
         NSString *parent = u.URLByDeletingLastPathComponent.path.stringByAbbreviatingWithTildeInPath;
         NSMenuItem *it = [m addItemWithTitle:[NSString stringWithFormat:@"%@ — %@", u.lastPathComponent, parent] action:@selector(importFound:) keyEquivalent:@""];
@@ -1786,7 +1879,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
 - (BOOL)ask:(NSString *)text info:(NSString *)info yes:(NSString *)yes {
     NSAlert *a = [NSAlert new];
     a.messageText = text; a.informativeText = info ?: @"";
-    [a addButtonWithTitle:yes]; [a addButtonWithTitle:@"Cancel"];
+    [a addButtonWithTitle:yes]; [a addButtonWithTitle:L(@"Cancel")];
     BOOL r = [a runModal] == NSAlertFirstButtonReturn;
     [self giveKeyBack];
     return r;
@@ -1813,16 +1906,18 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
             BOOL hex = stem.length == 16 && [stem rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEF"].invertedSet].location == NSNotFound;
             if (hex && ![stem isEqualToString:tid]) dest = [stem stringByAppendingString:@".txt"];   // a title ID name says no build
             else {
-                if (![self ask:[NSString stringWithFormat:@"Is “%@” for this version of the game?", name]
-                          info:[NSString stringWithFormat:@"Its name does not say which build it is for. It will be used as the cheats of %@.", build_label(dm_cheats_build(), dm_cheats_version())]
-                           yes:@"Use for This Build"]) continue;
+                if (![self ask:(g_zh_ui ? [NSString stringWithFormat:@"“%@” 是用于这个游戏版本的吗？", name]
+                                       : [NSString stringWithFormat:@"Is “%@” for this version of the game?", name])
+                          info:(g_zh_ui ? [NSString stringWithFormat:@"它的文件名没有说明适用于哪个版本。将作为 %@ 的金手指使用。", build_label(dm_cheats_build(), dm_cheats_version())]
+                                        : [NSString stringWithFormat:@"Its name does not say which build it is for. It will be used as the cheats of %@.", build_label(dm_cheats_build(), dm_cheats_version())])
+                           yes:L(@"Use for This Build")]) continue;
                 dest = [build stringByAppendingString:@".txt"];
             }
         }
         NSString *path = [dir stringByAppendingPathComponent:dest];
         if ([u.path.stringByStandardizingPath.lowercaseString isEqualToString:path.stringByStandardizingPath.lowercaseString]) continue;   // already the folder's own file
         if ([fm fileExistsAtPath:path]) {
-            if (![self ask:[NSString stringWithFormat:@"Replace %@?", dest] info:[NSString stringWithFormat:@"The current one is kept as %@.bak (an older %@.bak is replaced).", dest, dest] yes:@"Replace"]) continue;
+            if (![self ask:(g_zh_ui ? [NSString stringWithFormat:@"替换 %@？", dest] : [NSString stringWithFormat:@"Replace %@?", dest]) info:(g_zh_ui ? [NSString stringWithFormat:@"当前的将保留为 %@.bak（更旧的 %@.bak 会被替换）。", dest, dest] : [NSString stringWithFormat:@"The current one is kept as %@.bak (an older %@.bak is replaced).", dest, dest]) yes:L(@"Replace")]) continue;
             NSString *bak = [path stringByAppendingString:@".bak"];
             [fm removeItemAtPath:bak error:nil];
             [fm moveItemAtPath:path toPath:bak error:nil];
@@ -1850,7 +1945,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
         _labels[@(i)] = l;
         [l setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
         [views addObject:l];
-        b = panel_button(@"Apply", self, @selector(cheatClicked:));
+        b = panel_button(L(@"Apply"), self, @selector(cheatClicked:));
         b.controlSize = NSControlSizeSmall;
     } else {
         b = [NSButton checkboxWithTitle:title target:self action:@selector(cheatClicked:)];
@@ -1865,7 +1960,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
         NSTextField *v = [NSTextField textFieldWithString:@""];
         char cur[64]; if (dm_cheat_value_get(i, cur, sizeof cur)) v.stringValue = @(cur);
         v.placeholderString = @(dm_cheat_value_bounds(i));
-        v.toolTip = [NSString stringWithFormat:@"Value (%s, %s)", dm_cheat_type_at(i), dm_cheat_value_bounds(i)];
+        v.toolTip = (g_zh_ui ? [NSString stringWithFormat:@"数值（%s，%s）", dm_cheat_type_at(i), dm_cheat_value_bounds(i)] : [NSString stringWithFormat:@"Value (%s, %s)", dm_cheat_type_at(i), dm_cheat_value_bounds(i)]);
         v.tag = i; v.delegate = self; v.controlSize = NSControlSizeSmall;
         [v.widthAnchor constraintEqualToConstant:90].active = YES;
         _values[@(i)] = v;
@@ -1874,7 +1969,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     if (f & DM_CHEAT_ONCE) [views addObject:b];
     NSImage *icon = [NSImage imageWithSystemSymbolName:@"info.circle" accessibilityDescription:@"Details"];   // nil only if the symbol is gone
     NSButton *info = icon ? [NSButton buttonWithImage:icon target:self action:@selector(infoClicked:)] : [NSButton buttonWithTitle:@"i" target:self action:@selector(infoClicked:)];
-    info.bordered = NO; info.tag = i; info.toolTip = @"Show what it writes now, and its note";
+    info.bordered = NO; info.tag = i; info.toolTip = L(@"Show what it writes now, and its note");
     [views addObject:info];
     return panel_hrow(views);
 }
@@ -1930,7 +2025,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
                                                 build_label(dm_cheats_other(i), dm_cheats_other_version(i))])];
     if (!dm_cheats_found())
         for (int i = 0, n = dm_cheats_nsources(); i < n; i++) {
-            NSButton *copy = panel_button(@"Copy Command", self, @selector(copyCompile:)); copy.tag = i; copy.controlSize = NSControlSizeSmall;
+            NSButton *copy = panel_button(L(@"Copy Command"), self, @selector(copyCompile:)); copy.tag = i; copy.controlSize = NSControlSizeSmall;
             [_stack addArrangedSubview:panel_hrow(@[panel_note([NSString stringWithFormat:@"%@: anchored cheats, not compiled for this build yet", engine_str(dm_cheats_source(i))]), copy])];
         }
     _rows_sig = [self rowsSig];
@@ -1954,7 +2049,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     [NSPasteboard.generalPasteboard clearContents];
     [NSPasteboard.generalPasteboard setString:cmd forType:NSPasteboardTypeString];
     _detailsFor = -2;   // the timer leaves this text alone
-    _details.stringValue = [@"Copied (run it in the nxnative folder): " stringByAppendingString:cmd];
+    _details.stringValue = [(g_zh_ui ? @"已复制（在 nxnative 文件夹中运行）：" : @"Copied (run it in the nxnative folder): ") stringByAppendingString:cmd];
 }
 
 // Update the rows in place (a click, a timer tick, a menu toggle): each control's state, enabled flag and title; a value
@@ -2017,10 +2112,12 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
         n++; on += kind == 0 && dm_cheat_on_at(i);
     }
     NSString *build = build_label(dm_cheats_build(), dm_cheats_version());
-    if (!dir || !*dir) _header.stringValue = @"Cheats are off: no cheats folder (DM_CHEATS or DM_ROOT is not set)";
-    else if (dm_cheats_found()) _header.stringValue = [NSString stringWithFormat:@"%@: %d cheats, %d on%@", build, n, on,
-                                                        masters ? [NSString stringWithFormat:@", %d master", masters] : @""];
-    else _header.stringValue = [NSString stringWithFormat:@"No cheats for %@", build];
+    if (!dir || !*dir) _header.stringValue = L(@"Cheats are off: no cheats folder (DM_CHEATS or DM_ROOT is not set)");
+    else if (dm_cheats_found()) _header.stringValue = (g_zh_ui
+        ? [NSString stringWithFormat:@"%@：%d 个金手指，%d 个已开启%@", build, n, on, masters ? [NSString stringWithFormat:@"，%d 个主代码", masters] : @""]
+        : [NSString stringWithFormat:@"%@: %d cheats, %d on%@", build, n, on, masters ? [NSString stringWithFormat:@", %d master", masters] : @""]);
+    else _header.stringValue = (g_zh_ui ? [NSString stringWithFormat:@"没有 %@ 的金手指", build]
+                                       : [NSString stringWithFormat:@"No cheats for %@", build]);
     _header.toolTip = engine_str(dm_cheats_report());
     _master.state = dm_cheats_master() ? NSControlStateValueOn : NSControlStateValueOff;
     _safeRow.hidden = !dm_cheats_safe();
@@ -2074,6 +2171,13 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     [self startTimer];
 }
 
+// One key (the number row's 0) opens and closes the panel, in a window and in fullscreen: a visible panel hides exactly as its
+// close button does (an unfinished value is abandoned, the keyboard goes back to the game), a hidden one shows
+- (void)toggle {
+    if (_panel && _panel.isVisible) { [self windowShouldClose:_panel]; return; }
+    [self show];
+}
+
 // The close button: hide instead of close (the panel object and its autosaved frame stay), and stop the refresh timer
 - (BOOL)windowShouldClose:(NSWindow *)w {
     if (w != _panel) return YES;
@@ -2108,6 +2212,9 @@ void front_run(void (*guest)(void)) {
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+        // The window's menus and the Cheats panel are this host's own UI: when the game's language (DM_LANG) is Chinese,
+        // show them in Simplified Chinese too (L() and zh_menu_strings(); the game's own text stays DM_LANG either way).
+        { const char *lang = getenv("DM_LANG"); g_zh_ui = lang && lang[0] == 'z' && lang[1] == 'h' && (!lang[2] || lang[2] == '-' || lang[2] == '_'); }
         NSRect r = NSMakeRect(0, 0, 1280, 720);
         NSWindow *win = [[NSWindow alloc] initWithContentRect:r
                                                     styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable
@@ -2148,52 +2255,52 @@ void front_run(void (*guest)(void)) {
         [[NSNotificationCenter defaultCenter] addObserverForName:NSWindowDidChangeOcclusionStateNotification object:win queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) { (void)n; occl(); }];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), occl);
         // Main menu: AppKit runs ⌘ shortcuts only through menu items, so ⌘Q quits and ⌃⌘F toggles fullscreen from here (AppKit shows the item as Globe-F and keeps ⌃⌘F as a hidden twin)
-        NSMenu *bar = [NSMenu new], *app = [NSMenu new], *wm = [[NSMenu alloc] initWithTitle:@"Window"];
+        NSMenu *bar = [NSMenu new], *app = [NSMenu new], *wm = [[NSMenu alloc] initWithTitle:L(@"Window")];
         [[bar addItemWithTitle:@"" action:nil keyEquivalent:@""] setSubmenu:app];
-        [app addItemWithTitle:[@"Quit " stringByAppendingString:@(DM_GAME_NAME)] action:@selector(terminate:) keyEquivalent:@"q"];
+        [app addItemWithTitle:[(g_zh_ui ? @"退出 " : @"Quit ") stringByAppendingString:@(DM_GAME_NAME)] action:@selector(terminate:) keyEquivalent:@"q"];
         // Cheats (hle_cheats.c): the rows rebuild on every open through the delegate, the same rows the file reload changes
         g_cheats_menu = [DmCheatsMenuDelegate new];
-        NSMenu *cm = [[NSMenu alloc] initWithTitle:@"Cheats"];
+        NSMenu *cm = [[NSMenu alloc] initWithTitle:L(@"Cheats")];
         cm.delegate = g_cheats_menu;
         cm.autoenablesItems = NO;   // the delegate sets enabled on every row itself
         // Fill the rows now: AppKit matches a key equivalent (⌘R, ⌘⇧C) only against items that exist, and it calls the
         // delegate's menuNeedsUpdate: when the menu is opened, not at launch, so without this neither works until the
         // Cheats menu has been opened once. Every open rebuilds them through the delegate as before
         [g_cheats_menu menuNeedsUpdate:cm];
-        [[bar addItemWithTitle:@"Cheats" action:nil keyEquivalent:@""] setSubmenu:cm];
+        [[bar addItemWithTitle:L(@"Cheats") action:nil keyEquivalent:@""] setSubmenu:cm];
         if (dm_game_imports("_ZN2nn3nfp")) {
             g_amiibo_menu = [DmAmiiboMenuDelegate new];
-            NSMenu *am = [[NSMenu alloc] initWithTitle:@"Amiibo"];
+            NSMenu *am = [[NSMenu alloc] initWithTitle:L(@"Amiibo")];
             am.delegate = g_amiibo_menu; am.autoenablesItems = NO;
             [g_amiibo_menu menuNeedsUpdate:am];   // so that the key equivalent exists before the menu is first opened
-            [[bar addItemWithTitle:@"Amiibo" action:nil keyEquivalent:@""] setSubmenu:am];
+            [[bar addItemWithTitle:L(@"Amiibo") action:nil keyEquivalent:@""] setSubmenu:am];
         }
         if (getenv("DM_CHEATS_WINDOW") && atoi(getenv("DM_CHEATS_WINDOW")))   // the Cheats panel open from the start (beside the game, not key)
             dispatch_async(dispatch_get_main_queue(), ^{ [g_cheats_menu showPanel:nil]; });
-        [[bar addItemWithTitle:@"Window" action:nil keyEquivalent:@""] setSubmenu:wm];
-        [wm addItemWithTitle:@"Enter Full Screen" action:@selector(toggleFullScreen:) keyEquivalent:@"f"].keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
+        [[bar addItemWithTitle:L(@"Window") action:nil keyEquivalent:@""] setSubmenu:wm];
+        [wm addItemWithTitle:L(@"Enter Full Screen") action:@selector(toggleFullScreen:) keyEquivalent:@"f"].keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
         {   // HDR (DmHdrMenu above): ⌃⌘H is free (⌘H hides the app, ⌥⌘H the others, ⌃⌘F is full screen)
             static DmHdrMenu *hdrm; hdrm = [DmHdrMenu new];
-            NSMenu *hm = [[NSMenu alloc] initWithTitle:@"HDR"]; hm.delegate = hdrm;
+            NSMenu *hm = [[NSMenu alloc] initWithTitle:L(@"HDR")]; hm.delegate = hdrm;
             for (int i = 0; i < 3; i++) { NSMenuItem *it = [hm addItemWithTitle:k_hdr_titles[i] action:@selector(pick:) keyEquivalent:@""]; it.tag = i; it.target = hdrm; }
             [hm addItem:[NSMenuItem separatorItem]];
-            NSMenuItem *cy = [hm addItemWithTitle:@"Next HDR Mode" action:@selector(cycle:) keyEquivalent:@"h"];
+            NSMenuItem *cy = [hm addItemWithTitle:L(@"Next HDR Mode") action:@selector(cycle:) keyEquivalent:@"h"];
             cy.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand; cy.target = hdrm;
             [wm addItem:[NSMenuItem separatorItem]];
-            [[wm addItemWithTitle:@"HDR" action:nil keyEquivalent:@""] setSubmenu:hm];
+            [[wm addItemWithTitle:L(@"HDR") action:nil keyEquivalent:@""] setSubmenu:hm];
             g_hdr_menu = hm;
         }
-        NSMenu *controls = [[NSMenu alloc] initWithTitle:@"Controls"];
-        NSMenuItem *stickMotion = [controls addItemWithTitle:@"Right Stick Motion" action:@selector(toggleStickMotion:) keyEquivalent:@"g"];
+        NSMenu *controls = [[NSMenu alloc] initWithTitle:L(@"Controls")];
+        NSMenuItem *stickMotion = [controls addItemWithTitle:L(@"Right Stick Motion") action:@selector(toggleStickMotion:) keyEquivalent:@"g"];
         stickMotion.target = v;
         stickMotion.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
         stickMotion.state = dm_stick_motion_enabled() ? NSControlStateValueOn : NSControlStateValueOff;
-        [[bar insertItemWithTitle:@"Controls" action:nil keyEquivalent:@"" atIndex:bar.numberOfItems - 1] setSubmenu:controls];
+        [[bar insertItemWithTitle:L(@"Controls") action:nil keyEquivalent:@"" atIndex:bar.numberOfItems - 1] setSubmenu:controls];
         g_shot_target = [DmShotTarget new];
         [wm addItem:NSMenuItem.separatorItem];
-        NSMenuItem *ts = [wm addItemWithTitle:@"Take Screenshot" action:@selector(takeScreenshot:) keyEquivalent:@"s"];
+        NSMenuItem *ts = [wm addItemWithTitle:L(@"Take Screenshot") action:@selector(takeScreenshot:) keyEquivalent:@"s"];
         ts.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift; ts.target = g_shot_target;
-        [wm addItemWithTitle:@"Show Screenshots" action:@selector(showScreenshots:) keyEquivalent:@""].target = g_shot_target;
+        [wm addItemWithTitle:L(@"Show Screenshots") action:@selector(showScreenshots:) keyEquivalent:@""].target = g_shot_target;
         NSApp.mainMenu = bar;
         if (want_fs) {
             g_fs_asked = CACurrentMediaTime(); g_fs_starting = 1;   // front_screen_settling: the display link waits for fullscreen
@@ -2233,6 +2340,15 @@ void front_run(void (*guest)(void)) {
             if (e.window != win) return e;   // Only swallow keys for the game window; other windows such as the software keyboard input box receive typing as usual
             if (e.type == NSEventTypeKeyDown && (e.modifierFlags & NSEventModifierFlagCommand)) return e;   // ⌘ shortcuts go to the menu; a key released while ⌘ is held still reaches the game, or it would stay pressed
             if (e.type == NSEventTypeKeyDown && fn_shortcut(e)) return e;   // fn (Globe) + a letter is the system's (fn+F full screen, GitHub issue #873), not the game's F
+            // One key opens and closes the Cheats panel: the number row's 0 (keycode 29, which the game's key map does not use —
+            // key_bit returns -1, so it did nothing to the game). Works in a window and in fullscreen alike; toggles; ignored while
+            // a modifier is held (⌘ shortcuts already returned above, and a held key's repeat is not a new press)
+            if (e.type == NSEventTypeKeyDown && !e.isARepeat && e.keyCode == 29 &&
+                (e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption)) == 0) {
+                if (!g_cheats_panel) g_cheats_panel = [DmCheatsPanel new];
+                [g_cheats_panel toggle];
+                return nil;   // swallowed: 0 never reaches the game
+            }
             if (!e.isARepeat) on_key(e, e.type == NSEventTypeKeyDown);
             return nil;   // Swallow it to avoid the system beep
         }];
@@ -2330,7 +2446,7 @@ int front_text_input(const char *title, const char *sub, const char *guide, cons
             NSAlert *a = [NSAlert new];
             a.messageText = title && *title ? @(title) : @"Input";
             a.informativeText = info;
-            [a addButtonWithTitle:@"OK"]; [a addButtonWithTitle:@"Cancel"];
+            [a addButtonWithTitle:L(@"OK")]; [a addButtonWithTitle:L(@"Cancel")];
             NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 300, 24)];
             f.stringValue = text ?: (initial ? @(initial) : @"");
             if (guide && *guide) f.placeholderString = @(guide);

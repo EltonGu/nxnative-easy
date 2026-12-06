@@ -101,6 +101,36 @@ static void aoc_locate(void) {
     }
 }
 
+// Shader libraries (dm/gfx/nvn/nvn_mtl.m, DM_MSL_DIR): a lightweight split build can leave the NVN game's
+// library out of the app and have it copied into Documents beside the game files (Documents/msl/b-<chain>,
+// folder or .img), preferring that over <App>/msl so a large library need not be inside the IPA. DM_MSL_DIR
+// is the base folder nvn_mtl.m appends "b-<chain>" (and reads "b-<chain>.img") to, exactly what a full build
+// passes (<App>/msl). A base counts when it holds a b-* entry; this avoids depending on DMSH_CHAIN here. An
+// already-set DM_MSL_DIR (env.txt, the launch environment) wins, as for DM_AOC_DIR.
+static BOOL msl_base_has_library(NSString *base) {
+    for (NSString *n in [NSFileManager.defaultManager contentsOfDirectoryAtPath:base error:nil]) {
+        BOOL dir = NO;
+        if ([n hasPrefix:@"b-"] && ([n.pathExtension isEqualToString:@"img"] ||
+            [NSFileManager.defaultManager fileExistsAtPath:[base stringByAppendingPathComponent:n] isDirectory:&dir] && dir))
+            return YES;
+    }
+    return NO;
+}
+static void msl_locate(void) {
+    if (getenv("DM_MSL_DIR")) return;
+    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *bundled = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"msl"];
+    NSString *external = [doc stringByAppendingPathComponent:@"msl"];
+    for (NSString *base in @[external, bundled]) {   // Documents/msl first (a large library kept out of the IPA), then the app's own
+        if (msl_base_has_library(base)) {
+            setenv("DM_MSL_DIR", base.fileSystemRepresentation, 0);
+            fprintf(stderr, "boot: shader libraries from %s\n", base.fileSystemRepresentation);
+            return;
+        }
+    }
+    setenv("DM_MSL_DIR", bundled.fileSystemRepresentation, 0);   // neither present: the app's path, so nvn_mtl.m reports it as before
+}
+
 // Boot prerequisites (done before UIApplicationMain): directories / environment variables / log -- the host's early load reads these
 // Why a slim build found no usable game files: the verdict on Documents/romfs.img (the first of romfs_document_images), in the log and for the screen (front_ios_boot_message). NULL when the build has no romfs.id
 static char g_boot_message[640];
@@ -132,6 +162,27 @@ static void romfs_identity_report(NSString *doc) {
 }
 
 static NSString *program_env(void);
+// The cheats a build shipped (<App>/cheats, stage_resources.sh) into Documents/cheats (writable, so <build>.enabled and
+// <build>.values persist and the Files app can edit them), then DM_CHEATS. Copies a bundled file only when Documents has
+// none of that name, so a player's edited copy is never overwritten. DM_CHEATS points at Documents/cheats whenever that
+// folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files; only when both are
+// absent does it stay unset.
+static void cheats_boot(NSString *res, NSString *doc) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
+    NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
+    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
+    for (NSString *f in files) {   // copy files (not a stray folder) only when Documents has none of that name
+        BOOL dir = NO;
+        if ([fm fileExistsAtPath:[bundleCheats stringByAppendingPathComponent:f] isDirectory:&dir] && dir) continue;
+        NSString *to = [dest stringByAppendingPathComponent:f];
+        if ([fm fileExistsAtPath:to]) continue;
+        [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
+        [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
+    }
+    if (files.count || [fm fileExistsAtPath:dest])
+        setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
+}
 static int boot_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
@@ -207,6 +258,7 @@ static int boot_env(void) {
     aoc_locate();   // add-on content: Documents/aoc, else <App>/aoc; an empty Documents/aoc explicitly selects no DLC
     NSString *pso = [res stringByAppendingPathComponent:@"pso"];   // the pipeline archive made offline (build_ipa.sh, dm/gfx/tools/pso_offline.py): the shader pairs' bases, which the device then does not build
     if ([fm fileExistsAtPath:pso]) setenv("DM_PSO_BUNDLE", pso.fileSystemRepresentation, 0);
+    cheats_boot(res, doc);   // shipped cheats → Documents/cheats + DM_CHEATS (before the host reads it)
     chdir(doc.fileSystemRepresentation);
     g_argv[0] = strdup("dmhost"); g_argv[1] = strdup(dm.fileSystemRepresentation); g_argc = 2;
     dm_host_preload_start(g_argc, g_argv);   // Module tables / relocation / takeover run early in the background, in parallel with UIKit startup (and the launcher: the settings it sets are read when the game starts)
@@ -248,7 +300,11 @@ static NSString *program_env(void) {
     NSString *sib = [(prog ? [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:prog] : NSBundle.mainBundle.resourcePath) stringByAppendingPathComponent:@"romfs_programs"];
     if ([fm fileExistsAtPath:sib]) setenv("DM_ROMFS_PROGRAMS", sib.fileSystemRepresentation, 0);
     setenv("DM_NVN_SHMAP", [dmdir stringByAppendingPathComponent:@"shader_map.tsv"].fileSystemRepresentation, 0);
-    setenv("DM_MSL_DIR", msl.fileSystemRepresentation, 0);
+    if (prog) {   // a multi-program app keeps its libraries in the app (Documents holds one program's); no external override
+        setenv("DM_MSL_DIR", msl.fileSystemRepresentation, 0);
+    } else {
+        msl_locate();   // Documents/msl/b-<chain> (a split build's lightweight IPA) before <App>/msl/b-<chain>
+    }
     NSString *control = [dmdir stringByAppendingPathComponent:@"control.nacp"];   // the game's control data (build_ipa.sh program_tables; hle_fs.c control_read)
     if ([fm fileExistsAtPath:control]) setenv("DM_CONTROL_NACP", control.fileSystemRepresentation, 0);
     return dmdir;

@@ -35,6 +35,9 @@ private struct LauncherView: View {
         // Rotation turns the screen as soon as it is picked, before Play (front_ios.m dm_rotation_set); the saved pick at once when the screen shows
         .onAppear { if let v = m.values["DM_ROTATION"] { dm_rotation_set(v) } }
         .onChange(of: m.values["DM_ROTATION"]) { _, v in if let v { dm_rotation_set(v) } }
+        // Start the save check with the screen, not with the lazily built
+        // CloudSavePanel inside the List (which kept Play grey until scrolled to).
+        .cloudSaveRefresh(cloud)
     }
 
     private func header(icon size: CGFloat) -> some View {

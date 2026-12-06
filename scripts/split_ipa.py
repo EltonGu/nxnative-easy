@@ -87,7 +87,7 @@ def new_zip_info(source, executable_path):
     return result
 
 
-def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', instructions=True):
+def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', instructions=True, move_msl=False):
     ipa = ipa.expanduser().resolve(strict=True)
     if not ipa.is_file() or ipa.suffix.casefold() != '.ipa':
         raise ValueError('Select an .ipa file.')
@@ -123,7 +123,13 @@ def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', in
         romfs_entries = [entry for entry in entries if entry.filename.startswith(romfs_prefix)]
         if not any(not entry.is_dir() for entry in romfs_entries):
             raise ValueError('No bundled RomFS found; this IPA may already be lightweight.')
-        kept = [entry for entry in entries if not entry.filename.startswith(romfs_prefix)
+        # A game whose Metal shader library alone (msl/, inside the app) pushes the app past the non-ZIP64
+        # limit can have that library taken out of the IPA and copied into Documents beside the game files:
+        # main.m's msl_locate() reads Documents/msl/b-<chain> before <App>/msl/b-<chain>. Only when asked.
+        msl_prefix = prefix + 'msl/'
+        msl_entries = [entry for entry in entries if entry.filename.startswith(msl_prefix)]
+        moved_prefixes = [romfs_prefix] + ([msl_prefix] if move_msl and msl_entries else [])
+        kept = [entry for entry in entries if not any(entry.filename.startswith(p) for p in moved_prefixes)
                 and not removed_signature(entry.filename)]
         if len(kept) > 65535:
             raise ValueError('Too many entries for a non-ZIP64 archive.')
@@ -159,6 +165,9 @@ def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', in
                 raise ValueError('Invalid export layout.')
             romfs = output.joinpath(*relative.parts)
             romfs.mkdir(parents=True)
+            msl_dest = romfs.parent.joinpath('msl') if move_msl and msl_entries else None
+            if msl_dest is not None:
+                msl_dest.mkdir(parents=True)
             result_ipa = output / name
             say('Preparing a separate output; original preserved: ' + str(output))
             last_progress = time.monotonic()
@@ -171,6 +180,17 @@ def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', in
                         relative = entry.filename[len(romfs_prefix):]
                         if relative:
                             destination = romfs.joinpath(*PurePosixPath(relative).parts)
+                            if entry.is_dir():
+                                destination.mkdir(parents=True, exist_ok=True)
+                            else:
+                                destination.parent.mkdir(parents=True, exist_ok=True)
+                                with source.open(entry) as reader, destination.open('xb') as writer:
+                                    shutil.copyfileobj(reader, writer, CHUNK)
+                                destination.chmod(0o644)
+                    elif msl_dest is not None and entry.filename.startswith(msl_prefix):
+                        relative = entry.filename[len(msl_prefix):]
+                        if relative:
+                            destination = msl_dest.joinpath(*PurePosixPath(relative).parts)
                             if entry.is_dir():
                                 destination.mkdir(parents=True, exist_ok=True)
                             else:
@@ -206,7 +226,10 @@ def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', in
             install_help = (
                 'Install the lightweight IPA with Sideloadly using your personal Apple account.\n'
                 'First installation: copy the complete romfs folder to the app Documents via Finder.\n'
-                'Updates: install over the existing app with the same effective bundle ID and Apple account.\n'
+                + ('This build also keeps its shader library out of the IPA: copy the complete msl\n'
+                   'folder into the app Documents too (Documents/msl/b-<chain>), beside romfs.\n'
+                   if msl_dest is not None else '')
+                + 'Updates: install over the existing app with the same effective bundle ID and Apple account.\n'
                 'Do not uninstall: this deletes saves and Documents. Reuse existing romfs only for identical game data.\n'
                 'Unsigned package; signing and device testing are separate. Original IPA preserved.\n'
             )
@@ -227,9 +250,12 @@ def split_ipa(ipa, *, output_folder=None, ipa_name=None, data_folder='romfs', in
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('ipa', nargs='?', help='nxnative IPA; opens a file picker on macOS if omitted')
+    parser.add_argument('--move-msl', action='store_true',
+                        help='also move the app\'s msl/ shader library into the data folder (for a game whose '
+                             'library alone exceeds the non-ZIP64 app-size limit; copied into Documents on the device)')
     args = parser.parse_args()
     try:
-        split_ipa(Path(args.ipa) if args.ipa else choose_ipa())
+        split_ipa(Path(args.ipa) if args.ipa else choose_ipa(), move_msl=args.move_msl)
         return 0
     except KeyboardInterrupt:
         say('\nCancelled. Source IPA preserved.')
