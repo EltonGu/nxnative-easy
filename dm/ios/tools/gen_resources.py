@@ -38,6 +38,8 @@ def main():
         'DM_RESOURCE_AOC_CHECKSUM': os.environ.get('DM_RESOURCE_AOC_CHECKSUM', 'NO'),
         'DM_RESOURCE_CHAIN_H': str(Path(chain_h).resolve()),   # dm/gfx/nvn/dmsh_chain.h, which the host is compiled with (one chain version for every game)
         'DM_RESOURCE_PSO': str(Path(pso).resolve()) if pso and Path(pso).is_dir() else '',   # → <App>/pso, which the app hands the host as DM_PSO_BUNDLE
+        'DM_RESOURCE_CHEATS': str(Path(os.environ['DM_CHEATS_DIR']).resolve()) if os.environ.get('DM_CHEATS_DIR') and Path(os.environ['DM_CHEATS_DIR']).is_dir() and any(Path(os.environ['DM_CHEATS_DIR']).glob('*.txt')) else '',
+        # → <App>/cheats: the compiled <buildID>.txt files a build may ship (stage_resources.sh). Empty = ship none
         # what the identity line of a RomFS image names (stage_resources.sh with DM_COPY_ROMFS=NO writes <App>/romfs.id): title ID, display version, package version
         'DM_RESOURCE_TITLE': os.environ.get('GAME', ''),
         'DM_RESOURCE_VERSION': os.environ.get('DM_APP_VERSION', ''),
