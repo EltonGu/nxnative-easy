@@ -39,6 +39,14 @@ class CheatsMenu(unittest.TestCase):
         for t in ["金手指", "全部金手指", "重载"]:
             self.assertIn(t, self.s)
 
+    def test_submenu_only_when_cheats_found(self):
+        # the guard wraps the 金手指 submenu; dropping it would show an empty menu (review finding #4)
+        s = self.s
+        self.assertIn("if dm_cheats_found() != 0", s)
+        guard = s.index("if dm_cheats_found() != 0")
+        append = s.index("items.append(UIMenu(title: GameMenuText.cheats.text", guard)
+        self.assertLess(guard, append)
+
 
 if __name__ == "__main__":
     unittest.main()

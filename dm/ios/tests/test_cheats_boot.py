@@ -51,6 +51,9 @@ class CheatsBoot(unittest.TestCase):
         self.assertIn("Documents", self.s)  # doc comes from NSDocumentDirectory
         # never overwrite an edited copy
         self.assertIn("fileExistsAtPath:to", body)
+        # DM_CHEATS is set when the bundle shipped files OR Documents/cheats already exists (a build
+        # that ships none must not disable a player's own files, review finding #1)
+        self.assertIn("if (files.count || [fm fileExistsAtPath:dest])", body)
         self.assertIn("setenv(\"DM_CHEATS\", dest.fileSystemRepresentation, 1);", body)
 
     def test_helper_compiles_standalone(self):

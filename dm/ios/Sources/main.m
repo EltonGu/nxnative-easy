@@ -164,20 +164,24 @@ static void romfs_identity_report(NSString *doc) {
 static NSString *program_env(void);
 // The cheats a build shipped (<App>/cheats, stage_resources.sh) into Documents/cheats (writable, so <build>.enabled and
 // <build>.values persist and the Files app can edit them), then DM_CHEATS. Copies a bundled file only when Documents has
-// none of that name, so a player's edited copy is never overwritten. Empty <App>/cheats leaves DM_CHEATS unset.
+// none of that name, so a player's edited copy is never overwritten. DM_CHEATS points at Documents/cheats whenever that
+// folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files; only when both are
+// absent does it stay unset.
 static void cheats_boot(NSString *res, NSString *doc) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
-    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
-    if (!files.count) return;
     NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
-    [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
-    for (NSString *f in files) {
+    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
+    for (NSString *f in files) {   // copy files (not a stray folder) only when Documents has none of that name
+        BOOL dir = NO;
+        if ([fm fileExistsAtPath:[bundleCheats stringByAppendingPathComponent:f] isDirectory:&dir] && dir) continue;
         NSString *to = [dest stringByAppendingPathComponent:f];
         if ([fm fileExistsAtPath:to]) continue;
+        [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
         [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
     }
-    setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
+    if (files.count || [fm fileExistsAtPath:dest])
+        setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
 }
 static int boot_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;

@@ -1,7 +1,10 @@
 """stage_resources.sh copies the compiled cheat files into <App>/cheats when
 DM_RESOURCE_CHEATS is set and removes an old folder when it is empty. The whole
-script needs a real RomFS, so this runs only its cheat block, as the script runs
-it: sourced with APP set, the block executed verbatim from the script text."""
+script needs a real RomFS, so this extracts only its cheat block from the script
+text and runs that verbatim (sourced with APP set) against a stand-in sync_dir.
+This guards the block's if/else wiring, NOT the real sync_dir in stage_resources.sh
+(clone-vs-rsync, --delete, quoting); that copy path is covered by the block calling
+the same sync_dir the rest of the script uses."""
 import os
 import re
 import subprocess
