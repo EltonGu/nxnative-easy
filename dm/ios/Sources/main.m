@@ -162,6 +162,23 @@ static void romfs_identity_report(NSString *doc) {
 }
 
 static NSString *program_env(void);
+// The cheats a build shipped (<App>/cheats, stage_resources.sh) into Documents/cheats (writable, so <build>.enabled and
+// <build>.values persist and the Files app can edit them), then DM_CHEATS. Copies a bundled file only when Documents has
+// none of that name, so a player's edited copy is never overwritten. Empty <App>/cheats leaves DM_CHEATS unset.
+static void cheats_boot(NSString *res, NSString *doc) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
+    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
+    if (!files.count) return;
+    NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
+    [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
+    for (NSString *f in files) {
+        NSString *to = [dest stringByAppendingPathComponent:f];
+        if ([fm fileExistsAtPath:to]) continue;
+        [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
+    }
+    setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
+}
 static int boot_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
@@ -237,6 +254,7 @@ static int boot_env(void) {
     aoc_locate();   // add-on content: Documents/aoc, else <App>/aoc; an empty Documents/aoc explicitly selects no DLC
     NSString *pso = [res stringByAppendingPathComponent:@"pso"];   // the pipeline archive made offline (build_ipa.sh, dm/gfx/tools/pso_offline.py): the shader pairs' bases, which the device then does not build
     if ([fm fileExistsAtPath:pso]) setenv("DM_PSO_BUNDLE", pso.fileSystemRepresentation, 0);
+    cheats_boot(res, doc);   // shipped cheats → Documents/cheats + DM_CHEATS (before the host reads it)
     chdir(doc.fileSystemRepresentation);
     g_argv[0] = strdup("dmhost"); g_argv[1] = strdup(dm.fileSystemRepresentation); g_argc = 2;
     dm_host_preload_start(g_argc, g_argv);   // Module tables / relocation / takeover run early in the background, in parallel with UIKit startup (and the launcher: the settings it sets are read when the game starts)
