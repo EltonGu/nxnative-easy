@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 396,
-  "version": "1.0.41",
+  "number": 397,
+  "version": "1.0.42",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -44,11 +44,19 @@
     "393": "1.0.38",
     "394": "1.0.39",
     "395": "1.0.40",
-    "396": "1.0.41"
+    "396": "1.0.41",
+    "397": "1.0.42"
   },
-  "revision": "64afae4d771d8fcac4dcff9c851b0f7938a8e050",
+  "revision": "33de7789af5549fd5b2ee180066455f9945aa758",
   "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 397,
+      "version": "1.0.42",
+      "revision": "33de7789af5549fd5b2ee180066455f9945aa758",
+      "date": "2026-12-06T09:45:46+08:00",
+      "title": "iOS: load NVN shader library from Documents/msl when present (lightweight split), and split an oversized library into Datos"
+    },
     {
       "number": 396,
       "version": "1.0.41",
@@ -209,13 +217,6 @@
       "revision": "21bc52d50f6da293ebd441cb010e2c71e5366d9a",
       "date": "2026-11-14T19:45:09-06:00",
       "title": "Integrate upstream GPU timestamp timeline through c4aa24c5"
-    },
-    {
-      "number": 373,
-      "version": "1.0.18",
-      "revision": "12f64d267073c19346143a0833d9a1d8988291b0",
-      "date": "2026-11-14T19:41:05-06:00",
-      "title": "Guard Metal archive and geometry inputs and validate renderer fixtures"
     }
   ],
   "sources": {
@@ -874,6 +875,8 @@
     "0168b77a9f9a0fe8a5ca296f88562b13290ff456": 394,
     "4afccb45330c89ecd30bc9ae626ea7f2b9055902": 394,
     "e38e1bcf518302fe6de82aa33537955d03357b73": 395,
-    "64afae4d771d8fcac4dcff9c851b0f7938a8e050": 396
+    "64afae4d771d8fcac4dcff9c851b0f7938a8e050": 396,
+    "78d7dc5f845538718fc5368917fa9042cb65c26a": 396,
+    "33de7789af5549fd5b2ee180066455f9945aa758": 397
   }
 }
