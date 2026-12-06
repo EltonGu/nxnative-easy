@@ -4,7 +4,8 @@
 // confirmed with A (home_quit.h); the left mouse button is the touchscreen.
 // Cheats (hle_cheats.c): the Cheats menu's rows toggle, reload (⌘R) and open the cheats folder; its first item "Show Cheats
 // Window" (⌘⇧C, or DM_CHEATS_WINDOW=1 at launch) opens a Cheats panel beside the game: sections, search, the master switch,
-// safe mode, values, details and the import of cheat files (see the code below).
+// safe mode, values, details and the import of cheat files (see the code below). In fullscreen, where the menu bar is hidden,
+// the number row's 0 opens and closes that panel with one key.
 // Key map (Nintendo layout): WASD left stick, arrow keys D-pad (with Shift held: the right stick, for the camera), J=A K=B U=X I=Y, Q=L E=R, Z=ZL C=ZR, F=press left stick G=press right stick, Return=+ Tab=−, Space=shake the controller.
 // Controllers: face buttons as on the iPhone, by position (right A, bottom B, top X, left Y) or on a Nintendo pad by its labels (pad_apple.h), shoulders L R, triggers ZL ZR, Menu + Options −, both sticks and their presses.
 // Each controller is a player of its own (local co-op): the first one connected is player 1, together with the keyboard, the next player 2, and so on up to 8 (pad_slots.h);
@@ -1291,6 +1292,7 @@ static void cheats_open_folder(void) {
 // while the panel is visible
 @interface DmCheatsPanel : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSSearchFieldDelegate>
 - (void)show;      // create the panel if needed, order it front (not key) and refresh
+- (void)toggle;    // shown → hide (as the close button does), hidden → show; the one-key open in fullscreen
 - (void)refresh;   // the one refresh for every trigger: shown, a click, Reload, a Cheats-menu toggle, the 1 s timer
 - (BOOL)importFiles:(NSArray<NSURL *> *)urls;   // copy dropped / found cheat files into the cheats folder, reload
 @end
@@ -2169,6 +2171,13 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     [self startTimer];
 }
 
+// One key (the number row's 0) opens and closes the panel in fullscreen, where the menu bar is hidden: a visible panel hides
+// exactly as its close button does (an unfinished value is abandoned, the keyboard goes back to the game), a hidden one shows
+- (void)toggle {
+    if (_panel && _panel.isVisible) { [self windowShouldClose:_panel]; return; }
+    [self show];
+}
+
 // The close button: hide instead of close (the panel object and its autosaved frame stay), and stop the refresh timer
 - (BOOL)windowShouldClose:(NSWindow *)w {
     if (w != _panel) return YES;
@@ -2331,6 +2340,17 @@ void front_run(void (*guest)(void)) {
             if (e.window != win) return e;   // Only swallow keys for the game window; other windows such as the software keyboard input box receive typing as usual
             if (e.type == NSEventTypeKeyDown && (e.modifierFlags & NSEventModifierFlagCommand)) return e;   // ⌘ shortcuts go to the menu; a key released while ⌘ is held still reaches the game, or it would stay pressed
             if (e.type == NSEventTypeKeyDown && fn_shortcut(e)) return e;   // fn (Globe) + a letter is the system's (fn+F full screen, GitHub issue #873), not the game's F
+            // One key opens the Cheats panel in fullscreen, where the menu bar is hidden: the number row's 0 (keycode 29, which the
+            // game's key map does not use — key_bit returns -1, so it did nothing to the game). Toggles; ignored while a modifier is
+            // held (⌘ shortcuts already returned above, and a held key's repeat is not a new press). Only in fullscreen, so windowed
+            // play keeps its keys exactly as before
+            if (e.type == NSEventTypeKeyDown && !e.isARepeat && e.keyCode == 29 &&
+                (g_fullscreen || (win.styleMask & NSWindowStyleMaskFullScreen) != 0) &&
+                (e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption)) == 0) {
+                if (!g_cheats_panel) g_cheats_panel = [DmCheatsPanel new];
+                [g_cheats_panel toggle];
+                return nil;   // swallowed: 0 never reaches the game
+            }
             if (!e.isARepeat) on_key(e, e.type == NSEventTypeKeyDown);
             return nil;   // Swallow it to avoid the system beep
         }];
