@@ -15,6 +15,7 @@
 // with the saved choices; so does "Show this window at launch" turned off.
 #include <CoreFoundation/CoreFoundation.h>
 #include <ctype.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -90,6 +91,36 @@ static void mkdirs(const char *path) {   // mkdir -p
     char p[PATH_MAX]; snprintf(p, sizeof p, "%s", path);
     for (char *s = p + 1; *s; s++) if (*s == '/') { *s = 0; mkdir(p, 0755); *s = '/'; }
     mkdir(p, 0755);
+}
+
+static void copy_file(const char *src, const char *dst) {   // a plain byte copy; a destination that exists is left as the player has it
+    struct stat st;
+    if (!stat(dst, &st)) return;   // the player's own file (and its .enabled state) wins; a build's file is seeded once
+    FILE *in = fopen(src, "rb"); if (!in) { fprintf(stderr, "launcher: cheats: cannot read %s\n", src); return; }
+    FILE *out = fopen(dst, "wb"); if (!out) { fprintf(stderr, "launcher: cheats: cannot write %s\n", dst); fclose(in); return; }
+    char buf[65536]; size_t n;
+    while ((n = fread(buf, 1, sizeof buf, in)) > 0) if (fwrite(buf, 1, n, out) != n) { fprintf(stderr, "launcher: cheats: short write %s\n", dst); break; }
+    fclose(in); fclose(out);
+}
+
+// The cheats a Mac app carries (Resources/cheats/<build ID>.txt, dm/mac/pack_app.py --cheats) are copied into the player's Application Support
+// cheats folder on launch, where the host looks (<DM_ROOT>/cheats, hle_cheats.c). Files the player already has are kept, so a toggled .enabled
+// state survives and a hand-placed file is not overwritten. The Mac pack carried none before, so the menu was empty (as the iPhone's main.m
+// cheats_boot does for the IPA's Documents/cheats).
+static void cheats_seed(const char *res, const char *sup) {
+    char src[PATH_MAX], dst[PATH_MAX]; snprintf(src, sizeof src, "%s/cheats", res);
+    DIR *d = opendir(src); if (!d) return;   // no bundled cheats: nothing to seed
+    snprintf(dst, sizeof dst, "%s/cheats", sup); mkdirs(dst);
+    struct dirent *e; int seeded = 0;
+    while ((e = readdir(d))) {
+        size_t L = strlen(e->d_name);
+        if (L < 5 || strcmp(e->d_name + L - 4, ".txt")) continue;   // the compiled <build ID>.txt files only
+        char s[PATH_MAX], t[PATH_MAX]; snprintf(s, sizeof s, "%s/%s", src, e->d_name); snprintf(t, sizeof t, "%s/%s", dst, e->d_name);
+        struct stat st; if (stat(t, &st)) seeded++;
+        copy_file(s, t);
+    }
+    closedir(d);
+    if (seeded) fprintf(stderr, "launcher: cheats: seeded %d file(s) into %s\n", seeded, dst);
 }
 
 static void env_file(const char *path) {   // KEY=VALUE lines, # starts a comment; a variable already set stays
@@ -338,6 +369,7 @@ int main(int argc, char **argv) {
     if (*lang) setenv("DM_LANG", lang, 0);
     setenv("DM_WINDOW", "1", 0); setenv("DM_AUDIO", "1", 0);
     programs_table(contents, res, sup);
+    cheats_seed(res, sup);   // the cheats the app carries (Resources/cheats/<build ID>.txt) into <DM_ROOT>/cheats, where the host finds them
     if (chdir(sup)) { fprintf(stderr, "[RED] launcher: cannot enter %s\n", sup); return 1; }
     struct sigaction sa = {.sa_handler = forward};   // no SA_RESTART: waitpid below sees EINTR and waits again
     sigemptyset(&sa.sa_mask);

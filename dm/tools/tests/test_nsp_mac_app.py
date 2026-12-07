@@ -1446,6 +1446,77 @@ class App(unittest.TestCase):
                     self.assertFalse((home / 'Library/Logs/nxnative').exists())
 
 
+class Cheats(unittest.TestCase):
+    # The Mac app's cheats (pack_app.py --cheats -> Resources/cheats/<build ID>.txt, launcher.c cheats_seed -> <DM_ROOT>/cheats):
+    # the pack must carry them and the launcher must copy them where the host looks, keeping a file the player already has.
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(dir=TEST_ROOT)).resolve(); self.addCleanup(shutil.rmtree, self.tmp)
+        t = self.tmp
+        (t / 'host.c').write_text(HOST_C); subprocess.run(['xcrun', 'clang', '-arch', 'arm64', '-o', t / 'dmhost', t / 'host.c'], check=True)
+        for d in ('patched', 'romfs/region_common/audio', 'cache/b-0123456789ab', 'profile', 'font', 'bin', 'cheats'):
+            (t / d).mkdir(parents=True)
+        for n in ('main.patched.bin',):
+            (t / 'patched' / n).write_bytes(b'x')
+        (t / 'patched/main.fixups.tsv').write_bytes(b'# BUILD_ID ' + b'a' * 64 + b'\n')   # save_compat.manifest reads the original build ID here
+        (t / 'romfs/region_common/audio/edward.bfsar').write_bytes(b'snd')
+        (t / 'cache/b-0123456789ab/k_b.metallib').write_bytes(b'lib'); (t / 'cache/b-0123456789ab/inputs.tsv').write_text('# stamp\n')
+        (t / 'cache/b-0123456789ab/k_b.json').write_text('{}')
+        for n in ('shader_map.tsv', 'pso_manifest.tsv', 'c1_full.tsv', 'game.tsv'): (t / 'profile' / n).write_text(n)
+        (t / 'font/nintendo_ext.ttf').write_bytes(b'ttf')
+        # two build-ID.txt files (one with CRLF as the compiled cheats have), and a non-.txt that must not ship
+        (t / 'cheats/01008CF01BAAC000.txt').write_bytes(b'{Test Game}\r\n040B0000 00000000 1E214C00\r\n')
+        (t / 'cheats/DEADBEEFDEADBEEF.txt').write_bytes(b'{Other build}\n04000000 00000000\n')
+        (t / 'cheats/notes.md').write_text('not a cheat file\n')
+        subprocess.run(['sips', '-s', 'format', 'jpeg', '-z', '256', '256', '/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/GenericApplicationIcon.icns',
+                        '--out', t / 'icon.jpg'], check=True, capture_output=True)
+        (t / 'bin/osascript').write_text('#!/bin/sh\nexit 0\n'); (t / 'bin/osascript').chmod(0o755)
+        self.app = t / 'Cheat Game.app'
+        self.args = pack_app.parse([str(self.app), '--host', str(t / 'dmhost'), '--patched', str(t / 'patched'), '--romfs', str(t / 'romfs'),
+                                    '--msl', str(t / 'cache/b-0123456789ab'), '--tables', str(t / 'profile'), '--font', str(t / 'font'),
+                                    '--title-id', TID, '--name', 'Cheat Game', '--marker', 'region_common/audio/edward.bfsar',
+                                    '--icon', str(t / 'icon.jpg'), '--cheats', str(t / 'cheats')])
+        build_launcher, launcher, state = pack_app.build_launcher, t / 'launcher-fixture', {'inputs': None}
+        def build_fixture(out, *inputs):
+            if inputs == state['inputs']: shutil.copy(launcher, out)
+            else: build_launcher(out, *inputs); shutil.copy(out, launcher); state['inputs'] = inputs
+        self.enterContext(mock.patch.object(pack_app, 'build_launcher', build_fixture))
+        with contextlib.redirect_stdout(io.StringIO()): pack_app.pack(self.args)
+
+    def home(self):
+        h = self.tmp / 'home'; h.mkdir(exist_ok=True); return h
+
+    def test_cheats_ship_in_the_app(self):
+        res = self.app / 'Contents/Resources/cheats'
+        self.assertEqual(sorted(p.name for p in res.iterdir()), ['01008CF01BAAC000.txt', 'DEADBEEFDEADBEEF.txt'])   # the .txt files only, not notes.md
+        self.assertEqual((res / '01008CF01BAAC000.txt').read_bytes(), b'{Test Game}\r\n040B0000 00000000 1E214C00\r\n')
+
+    def test_launcher_seeds_cheats_where_the_host_looks(self):
+        home = self.home(); sup = home / f'Library/Application Support/nxnative/{TID}'
+        self.assertFalse((sup / 'cheats').exists())   # nothing there until the launcher runs
+        p = subprocess.Popen([self.app / 'Contents/MacOS/nxnative'], env={'HOME': str(home), 'PATH': f'{self.tmp / "bin"}:/usr/bin:/bin', 'DM_LAUNCHER': '0'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out = p.communicate(timeout=30)[0].decode(); self.assertEqual(p.returncode, 7, out)   # the stand-in host's exit code
+        seeded = sup / 'cheats'
+        self.assertEqual(sorted(q.name for q in seeded.iterdir()), ['01008CF01BAAC000.txt', 'DEADBEEFDEADBEEF.txt'])
+        self.assertEqual((seeded / '01008CF01BAAC000.txt').read_bytes(), b'{Test Game}\r\n040B0000 00000000 1E214C00\r\n')
+        self.assertIn('cheats: seeded', (home / f'Library/Logs/nxnative/{TID}.log').read_text())   # the launcher routes stderr to the log
+
+    def test_a_player_file_is_not_overwritten(self):
+        home = self.home(); sup = home / f'Library/Application Support/nxnative/{TID}'; seeded = sup / 'cheats'; seeded.mkdir(parents=True)
+        (seeded / '01008CF01BAAC000.txt').write_bytes(b'{Mine}\n')   # a hand-placed file (or one the player edited)
+        (seeded / '01008CF01BAAC000.enabled').write_bytes(b'\n')     # and its toggled state
+        p = subprocess.Popen([self.app / 'Contents/MacOS/nxnative'], env={'HOME': str(home), 'PATH': f'{self.tmp / "bin"}:/usr/bin:/bin', 'DM_LAUNCHER': '0'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        p.communicate(timeout=30)
+        self.assertEqual((seeded / '01008CF01BAAC000.txt').read_bytes(), b'{Mine}\n')   # kept
+        self.assertTrue((seeded / '01008CF01BAAC000.enabled').exists())
+        self.assertTrue((seeded / 'DEADBEEFDEADBEEF.txt').exists())   # the missing one is still seeded
+
+    def test_no_cheats_argument_ships_none(self):
+        a = types.SimpleNamespace(**vars(self.args)); a.out = str(self.tmp / 'NoCheat.app'); a.cheats = None
+        with mock.patch.object(pack_app, 'sign', lambda *x: None), mock.patch('sys.stdout'): pack_app.pack(a)
+        self.assertFalse((self.tmp / 'NoCheat.app/Contents/Resources/cheats').exists())
+
+
+
 class Script(unittest.TestCase):
     def test_options(self):
         a = nsp.parse_args(['--platform', 'mac-app', '--mac-sign', 'Developer ID Application: X (T)', '-o', '/tmp/x.app'])

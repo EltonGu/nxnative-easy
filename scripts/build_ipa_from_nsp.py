@@ -3921,6 +3921,9 @@ def mac_app(py, repo, out, app, work, game, patched, host, font, msl, aoc, gfx, 
         if v: cmd += [opt, v]
     for n, r in (programs or {}).items(): cmd += ['--program', f'{n}\t{r["patched"]}\t{r["romfs"]}\t{r["msl"]}\t{r["tables"]}\t{r["html"]}']
     if (game / 'html').is_dir(): cmd += ['--html', game / 'html']
+    # The cheats the app carries (<work>/cheats/<build ID>.txt, the build_ipa.sh layout), which the launcher copies into Application Support on launch
+    cheatsdir = work / 'cheats'
+    if cheatsdir.is_dir() and any(p.suffix == '.txt' for p in cheatsdir.iterdir()): cmd += ['--cheats', cheatsdir]
     unchanged = False
     def line(ln):
         nonlocal unchanged
