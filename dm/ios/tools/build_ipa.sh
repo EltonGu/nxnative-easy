@@ -327,6 +327,12 @@ if [ "$GFXAPI" = nvn ] && [ -s "$GD/gl_capture.tsv" ]; then MAPS+=("$P/msl/gl=$M
   # the RomFS of the application's other programs (scripts/pack_nup.py: a Switch 2 Edition's Switch 1 program), which the game mounts by program index; in the app also with DM_COPY_ROMFS=NO (main.m)
   if [ -d "$(dirname "$ROMFS")/romfs_programs" ]; then MAPS+=("$P/romfs_programs=$(dirname "$ROMFS")/romfs_programs"); t "other programs' RomFS: $(ls "$(dirname "$ROMFS")/romfs_programs" | grep '\.img$' | tr '\n' ' ')"; fi
 fi
+# Ship the compiled cheats (<buildID>.txt) in <App>/cheats: main.m copies them to Documents/cheats on first start and
+# hands the host DM_CHEATS. The unsigned command-line pack skips stage_resources.sh (DM_COPY_GAME_RESOURCES=NO), so the
+# cheats are added to MAPS here; only when the work folder's cheats/ holds at least one *.txt (DM_CHEATS_DIR, as gen_resources.py set).
+if [ -n "${DM_CHEATS_DIR:-}" ] && [ -d "$DM_CHEATS_DIR" ] && compgen -G "$DM_CHEATS_DIR/*.txt" > /dev/null; then
+  MAPS+=("$P/cheats=$DM_CHEATS_DIR"); t "cheats: $(ls "$DM_CHEATS_DIR"/*.txt | wc -l | tr -d ' ') file(s) from $DM_CHEATS_DIR"
+fi
 t "pack IPA (already-compressed game files stored, everything else deflated)"
 # The device can enable Metal 4/prebuild at run time even when the profile defaults it off. Without an offline archive, its prebuild needs these pulling vertex libraries just as the hybrid pipelines do.
 # IOS_PULL=0 explicitly omits them; an IPA with an offline archive (pso/) always carries them, whatever IOS_PULL says (an Xcode build copies them always).

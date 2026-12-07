@@ -103,6 +103,10 @@ def build_launcher(out, minos, clang, swiftc, sdk):   # launcher.c's main, linke
         obj = Path(t) / 'launcher.o'
         run([clang, '-isysroot', sdk, '-arch', 'arm64', f'-mmacosx-version-min={minos}', '-O2', '-Wall', '-I', HERE.parent / 'host', '-c', '-o', obj, HERE / 'launcher.c'])
         objects = [obj]
+        # hle_account_users.c: launcher.c's account_user() (DM_USER, the saved account.user choice) calls the dm_account_* symbols it defines; linked here so the launcher resolves them (plain C, no ARC).
+        acc = Path(t) / 'hle_account_users.o'
+        run([clang, '-isysroot', sdk, '-arch', 'arm64', f'-mmacosx-version-min={minos}', '-O2', '-Wall', '-I', HERE.parent / 'host', '-c', '-o', acc, HERE.parent / 'host' / 'hle_account_users.c'])
+        objects.append(acc)
         for source in ('cloud_saves.m', 'save_archive.c'):
             object_file = Path(t) / (source + '.o')
             run([clang, '-isysroot', sdk, '-arch', 'arm64', f'-mmacosx-version-min={minos}', '-O2', '-fobjc-arc', '-fobjc-arc-exceptions', '-Wno-deprecated-declarations', '-I', HERE.parent / 'host', '-c', '-o', object_file, HERE.parent / 'host' / source])

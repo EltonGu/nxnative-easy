@@ -267,14 +267,24 @@ int main(int argc, char **argv) {
     if (!info_string("CFBundleName", name, sizeof name)) snprintf(name, sizeof name, "nxnative");
     info_string("DMRomfsMarker", marker, sizeof marker); info_string("DMLanguage", lang, sizeof lang);
     if (!info_string("DMTitleID", id, sizeof id) || strchr(id, '/')) { alert(name, "This app has no title ID in its Info.plist (DMTitleID): pack it again with build_ipa_from_nsp.py --platform mac-app."); return 1; }
-    struct stat st; snprintf(p, sizeof p, "%s/romfs.img", res);
-    int valid_romfs;
-    if (!stat(p, &st)) {
-        romfs_img *image = romfs_image_open(p); valid_romfs = image != NULL;
-        romfs_image_close(image); snprintf(romfs, sizeof romfs, "%s", p);
-    } else { snprintf(p, sizeof p, "%s/%s", romfs, marker); valid_romfs = !stat(p, &st); }
+    struct stat st;
+    nested_asset(romfs, sizeof romfs, contents, "GameData", "romfs.img");
+    romfs_img *image = romfs_image_open(romfs);
+    if (!image) {
+        snprintf(romfs, sizeof romfs, "%s/romfs.img", res);
+        image = romfs_image_open(romfs);
+    }
+    int valid_romfs = image != NULL;
+    romfs_image_close(image);
+    if (!valid_romfs) {
+        valid_romfs = bundle_directory(romfs, sizeof romfs, contents, res, "GameData", "romfs");
+        if (valid_romfs && *marker) {
+            snprintf(p, sizeof p, "%s/%s", romfs, marker);
+            valid_romfs = !stat(p, &st);
+        }
+    }
     if (access(host, X_OK) || !valid_romfs || !modules_present(dm)) {
-        alert(name, "The game data inside this app is missing or incomplete (Contents/Resources/romfs.img, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app.");
+        alert(name, "The game data inside this app is missing or incomplete (RomFS, Contents/Resources/dm or Contents/MacOS/dmhost): pack it again with build_ipa_from_nsp.py --platform mac-app.");
         return 1;
     }
     const char *home = getenv("HOME"); if (!home || !*home) return 1;
