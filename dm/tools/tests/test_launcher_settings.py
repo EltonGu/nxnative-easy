@@ -179,7 +179,7 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertEqual((wonder['DM_PRESENT_SNAP']['default'], wonder['DM_PSO_MTL4']['default']), ('0', '0'))
         self.assertEqual((botw['DM_PSO_PREBUILD']['default'], botw['DM_PSO_WARM_MAX']['default'], botw['DM_NVN_ENC_THREAD']['default'], botw['DM_METAL_HUD']['default']), ('1', '0', '1', '0'))   # the host's iOS defaults
         self.assertEqual((botw['DM_PSO_WARM_MAX']['kind'], botw['DM_PSO_WARM_MAX']['section']), ('choice', 'Performance'))
-        self.assertEqual(botw['DM_PSO_WARM_MAX']['options'], [['0', 'No limit'], ['3000', '3000'], ['6000', '6000'], ['12000', '12000'], ['20000', '20000'], ['30000', '30000']])
+        self.assertEqual(botw['DM_PSO_WARM_MAX']['options'], [['0', '不限制'], ['3000', '3000'], ['6000', '6000'], ['12000', '12000'], ['20000', '20000'], ['30000', '30000']])
         self.assertNotIn('DM_PSO_WARM_MAX', build('0100535012974000', 'vulkan'))
         self.assertNotIn('DM_PSO_WARM_MAX', build('010014E00DB56000', 'gl'))
         self.assertEqual(list(dict.fromkeys(s['section'] for s in botw.values())), ['Game', 'Controls', 'Performance'])
@@ -194,7 +194,7 @@ class LauncherSettingsTests(unittest.TestCase):
 
     def test_stick_deadzones_are_choice_rows_on_both_platforms(self):
         schema = json.loads((ROOT / 'docs/launcher.schema.json').read_text(encoding='utf-8'))
-        want_opts = [['default', 'Default'], ['0', 'Off'], ['5', '5%'], ['10', '10%'], ['15', '15%'], ['20', '20%'], ['25', '25%'], ['30', '30%'], ['40', '40%'], ['50', '50%']]
+        want_opts = [['default', '默认'], ['0', '关闭'], ['5', '5%'], ['10', '10%'], ['15', '15%'], ['20', '20%'], ['25', '25%'], ['30', '30%'], ['40', '40%'], ['50', '50%']]
         for platform in ('ios', 'mac'):
             with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp, \
                     patch.object(settings.nacp, 'languages', return_value=['en-US']), patch.dict(os.environ, {'GFXAPI': 'nvn', 'SETTINGS_PLATFORM': platform}):
@@ -211,7 +211,7 @@ class LauncherSettingsTests(unittest.TestCase):
         self.assertEqual(set(ios) - set(mac), {'DM_SHOW_FPS', 'DM_TOUCH_HAPTICS', 'DM_MENU_BUTTON', 'DM_ROTATION', 'DM_VIEWPORT_CUSTOM', 'DM_VIEWPORT_SCALE', 'DM_VIEWPORT_X', 'DM_VIEWPORT_Y'})
         menu = ios['DM_MENU_BUTTON']
         self.assertEqual((menu['section'], menu['kind'], menu['default']), ('Controls', 'choice', 'dim'))
-        self.assertEqual(menu['options'], [['dim', 'Dimmed'], ['fade', 'Auto-hide'], ['off', 'Off']])
+        self.assertEqual(menu['options'], [['dim', '变暗'], ['fade', '自动隐藏'], ['off', '关闭']])
         self.assertIn('DM_RUMBLE', mac); self.assertIn('DM_METAL_HUD', mac)
         self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_NVN_ANISO', 'DM_PAD_BACKGROUND', 'DM_KBD_PLAYER', 'DM_PAUSE_ON_FOCUS_LOSS'})   # Mac-only Display mode, NVN texture filtering, controllers in the background, keyboard mode and focus pause
         self.assertNotIn('DM_NVN_ANISO', build('0100535012974000', 'vulkan', 'mac'))
