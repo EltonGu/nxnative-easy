@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 397,
-  "version": "1.0.42",
+  "number": 401,
+  "version": "1.0.46",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -45,11 +45,43 @@
     "394": "1.0.39",
     "395": "1.0.40",
     "396": "1.0.41",
-    "397": "1.0.42"
+    "397": "1.0.42",
+    "398": "1.0.43",
+    "399": "1.0.44",
+    "400": "1.0.45",
+    "401": "1.0.46"
   },
-  "revision": "6e5f8db961d9db098bf24d60531e95a972d18bed",
+  "revision": "963342111333e8b6a2b58041ea774b5e3009570e",
   "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 401,
+      "version": "1.0.46",
+      "revision": "963342111333e8b6a2b58041ea774b5e3009570e",
+      "date": "2026-12-08T15:38:54+08:00",
+      "title": "ios/controls: fade the Edit controls button by touches on the button, not the whole screen"
+    },
+    {
+      "number": 400,
+      "version": "1.0.45",
+      "revision": "269801d03c0815b376d1f85870218db21fe7a110",
+      "date": "2026-12-07T21:57:55+08:00",
+      "title": "mac cheats: ship the game's cheats in the Mac app and seed them on launch"
+    },
+    {
+      "number": 399,
+      "version": "1.0.44",
+      "revision": "0e890e4a66dcf7cdd5cacd122d979b6dc4517970",
+      "date": "2026-12-07T09:44:25+08:00",
+      "title": "i18n(settings): translate the launcher settings to Simplified Chinese"
+    },
+    {
+      "number": 398,
+      "version": "1.0.43",
+      "revision": "05b896ca53a362b6b6f6583878db16444ae7e254",
+      "date": "2026-12-07T09:44:16+08:00",
+      "title": "fix(frontend): Mac app launcher account link + RomFS bundle path; ship cheats in command-line IPA"
+    },
     {
       "number": 397,
       "version": "1.0.42",
@@ -189,34 +221,6 @@
       "revision": "f0efe7288e6bd281463c39c8df0c62ebeb1c032d",
       "date": "2026-11-29T11:07:27+08:00",
       "title": "nvn/profiling: distinguish the geometry setup phase"
-    },
-    {
-      "number": 377,
-      "version": "1.0.22",
-      "revision": "50bf7e84c60e375e7cc84ad187cb787bed0c7c72",
-      "date": "2026-11-29T11:07:27+08:00",
-      "title": "gfx/nvn: round present viewport size before centring (PR #2295)"
-    },
-    {
-      "number": 376,
-      "version": "1.0.21",
-      "revision": "d4fba858e52b4101f910ea5521b1d09c6b1c1474",
-      "date": "2026-11-29T10:50:47+08:00",
-      "title": "games: sync 48 new game profiles from upstream seedds/nxnative (1.38.1 groundwork)"
-    },
-    {
-      "number": 375,
-      "version": "1.0.20",
-      "revision": "c59577edd10e1fb8cb5ebb18d56ae610da2848e4",
-      "date": "2026-11-28T16:45:37+08:00",
-      "title": "Release Easy 1.38.0 (snapshot commit)"
-    },
-    {
-      "number": 374,
-      "version": "1.0.19",
-      "revision": "21bc52d50f6da293ebd441cb010e2c71e5366d9a",
-      "date": "2026-11-14T19:45:09-06:00",
-      "title": "Integrate upstream GPU timestamp timeline through c4aa24c5"
     }
   ],
   "sources": {
@@ -877,6 +881,11 @@
     "e38e1bcf518302fe6de82aa33537955d03357b73": 395,
     "1ba660cfca410d37191ad557fa1e6c776585ac13": 395,
     "5bbcff101497bec755fa01cb7c33e79cad059076": 396,
-    "6e5f8db961d9db098bf24d60531e95a972d18bed": 397
+    "6e5f8db961d9db098bf24d60531e95a972d18bed": 397,
+    "a33d9311c7b29a588d26a409defd82e928990744": 397,
+    "05b896ca53a362b6b6f6583878db16444ae7e254": 398,
+    "0e890e4a66dcf7cdd5cacd122d979b6dc4517970": 399,
+    "269801d03c0815b376d1f85870218db21fe7a110": 400,
+    "963342111333e8b6a2b58041ea774b5e3009570e": 401
   }
 }
