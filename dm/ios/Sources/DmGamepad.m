@@ -682,7 +682,8 @@ int front_web_touch(void);
     return v == self && front_web_touch() && ![self controlAt:p] ? nil : v;
 }
 - (void)touchesBegan:(NSSet<UITouch *> *)ts withEvent:(UIEvent *)e {
-    [self editFadeTouch];   // a touch anywhere on the view brings the Edit controls button back to full and restarts its idle timer
+    // The Edit controls button's idle timer is driven only by touches on the button itself (toggleEditor),
+    // so playing the game (touching the sticks, the picture or the other keys) does not keep it on screen.
     if (_editing) { [self editTouches:ts began:YES]; return; }
     BOOL game = NO;
     if (_menuMode == DmMenuModeFade) [self showMenu];
@@ -708,7 +709,6 @@ int front_web_touch(void);
     [self recompute];
 }
 - (void)touchesMoved:(NSSet<UITouch *> *)ts withEvent:(UIEvent *)e {
-    [self editFadeTouch];   // keep the Edit controls button shown while the player is touching
     if (_editing) { [self editTouches:ts began:NO]; return; }
     BOOL game = NO;
     for (UITouch *t in ts) {
@@ -885,10 +885,6 @@ static const CGFloat EDIT_FADE_BG = 0.10;           // and its background to thi
         self->_editButton.backgroundColor = [UIColor colorWithWhite:0.12 alpha:EDIT_FADE_BG];
     }];
 }
-- (void)editFadeTouch {   // any touch on the view restarts the idle timer and brings the button back to full
-    [self editFadeShow];
-    [self editFadeArm];
-}
 - (void)setupEditor {
     _editButton = [self editorButton:@"Edit controls" action:@selector(toggleEditor) frame:CGRectZero parent:self];
     _editButton.hidden = _padOff;   // a controller connected before this view existed hides it too, with no flash
@@ -973,7 +969,7 @@ static const CGFloat EDIT_FADE_BG = 0.10;           // and its background to thi
     _saveAsButton.menu=[UIMenu menuWithTitle:@"Save a copy to" children:copies];_saveAsButton.showsMenuAsPrimaryAction=YES;
 }
 - (void)toggleEditor {
-    [self editFadeShow]; [_editFade invalidate]; _editFade = nil;   // using the editor: no fade
+    [self editFadeShow]; [_editFade invalidate]; _editFade = nil;   // the button was tapped: show it and stop the fade while the editor is used (finishEdit re-arms the idle timer)
     if (_editing) { _tools.hidden = !_tools.hidden; return; }
     _editWasTap = _tap;
     if (_tap) { _tap=NO; [self loadControls]; [self applyLayout]; }
