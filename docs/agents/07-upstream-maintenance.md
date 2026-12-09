@@ -120,6 +120,28 @@ appear everywhere without being forgotten. No recurring schedule is implied.
    users must prepare their existing game again. A documentation-only commit
    needs no release bump. Update this guide if the maintenance procedure changes.
 
+   **Picking the release commit (engine history).** `sync_engine_history.py`
+   rebuilds the version map from a `--first-parent` walk of the log, so a
+   release commit must sit where that walk still passes every engine commit:
+   folding a branch in as the *second* parent of a merge hides its engine
+   commits from the first-parent line and the recompute silently drops their
+   versions (observed: 401/1.0.46 fell back to 397/1.0.42 when `releases/v1.38.2`
+   was merged in as the second parent). Prefer the branch that already contains
+   every engine commit as the release tip (fast-forward or that branch's own
+   head); do not manufacture a merge whose second parent owns engine history.
+   Always run `python3 scripts/sync_engine_history.py --check` on the exact
+   commit to be tagged and confirm the number/version did not regress before
+   freezing the tag.
+
+   **Uploading release assets.** A large portable ZIP (247+ MB) stalls at
+   `starter` state when pushed through the local 7890 HTTP proxy (inactivity
+   timeout / broken pipe, twice observed). Upload release assets **directly to
+   `uploads.github.com` without the proxy** (`unset https_proxy http_proxy`);
+   a direct `curl --data-binary @zip .../assets?name=...` returned HTTP 201 in
+   ~770 s. `api.github.com` works either way. Verify every asset ends in
+   `state: uploaded` and check the tag peels to the release commit
+   (`git ls-remote --tags origin 'refs/tags/v<ver>*'` shows the `^{}` line).
+
 The CI catalog gate prevents incomplete game lists from silently shipping.
 The tools stage and check updates; they do not auto-approve unreviewed engine
 changes, erase conflicts, install on devices or overwrite a user's game files.
