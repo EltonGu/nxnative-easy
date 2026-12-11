@@ -168,6 +168,17 @@
       "caption": ""
     },
     {
+      "id": "0100A21017C42000",
+      "name": "Another Crab's Treasure",
+      "versions": [
+        "2.0.001.6"
+      ],
+      "notes": "dm/games/0100A21017C42000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100990011866000",
       "name": "Aokana - Four Rhythms Across the Blue",
       "versions": [
@@ -190,12 +201,45 @@
       "caption": ""
     },
     {
+      "id": "0100A88012504000",
+      "name": "art of rally",
+      "versions": [
+        "1.1.9"
+      ],
+      "notes": "dm/games/0100A88012504000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01004890117B2000",
+      "name": "A Short Hike",
+      "versions": [
+        "1.9.21.1"
+      ],
+      "notes": "dm/games/01004890117B2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007F600B134000",
       "name": "Assassin's Creed® Ⅲ Remastered",
       "versions": [
         "1.0.0"
       ],
       "notes": "dm/games/01007F600B134000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100670014482000",
+      "name": "Assassin’s Creed® The Ezio Collection",
+      "versions": [
+        "1.3"
+      ],
+      "notes": "dm/games/0100670014482000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -210,6 +254,17 @@
       "console": "switch1",
       "artwork": "docs/images/astral-chain.png",
       "caption": "60 fps target with 1.0.1"
+    },
+    {
+      "id": "010099801870E000",
+      "name": "Atari 50: The Anniversary Celebration",
+      "versions": [
+        "1.0.11"
+      ],
+      "notes": "dm/games/010099801870E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "01009A9012022000",
@@ -253,6 +308,17 @@
       "notes": "dm/games/0100199023B2E000/README.md",
       "console": "switch1",
       "artwork": "docs/images/atelier-ryza-dx.jpg",
+      "caption": ""
+    },
+    {
+      "id": "0100544020572000",
+      "name": "Atelier Yumia: The Alchemist of Memories & the Envisioned Land",
+      "versions": [
+        "1.2.1"
+      ],
+      "notes": "dm/games/0100544020572000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -410,6 +476,17 @@
       "caption": ""
     },
     {
+      "id": "0100E0A01DD20000",
+      "name": "Beyond Good & Evil - 20th Anniversary Edition",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100E0A01DD20000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100620012D6E000",
       "name": "Big Brain Academy: Brain vs. Brain",
       "versions": [
@@ -509,6 +586,17 @@
       "caption": ""
     },
     {
+      "id": "0100DBD024EF6000",
+      "name": "BLUE REFLECTION Quartet",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100DBD024EF6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01005970258FE000",
       "name": "Bluey's Happy Snaps",
       "versions": [
@@ -553,6 +641,28 @@
       "caption": ""
     },
     {
+      "id": "010096F00FF22000",
+      "name": "Borderlands 2: Game of the Year Edition",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010096F00FF22000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009970122E4000",
+      "name": "Borderlands 3",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/01009970122E4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010064800F66A000",
       "name": "Borderlands: Game of the Year Edition",
       "versions": [
@@ -592,6 +702,17 @@
         "1.1"
       ],
       "notes": "dm/games/010016E004796000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01002EF01A316000",
+      "name": "Brotato",
+      "versions": [
+        "1.1.15.4"
+      ],
+      "notes": "dm/games/01002EF01A316000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -696,6 +817,17 @@
       "caption": ""
     },
     {
+      "id": "0100FA501AF90000",
+      "name": "Castlevania Dominus Collection",
+      "versions": [
+        "1.3.1"
+      ],
+      "notes": "dm/games/0100FA501AF90000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100BF00112C0000",
       "name": "Catherine: Full Body",
       "versions": [
@@ -729,6 +861,28 @@
       "caption": ""
     },
     {
+      "id": "0100DEC01622A000",
+      "name": "Chicory: A Colorful Tale",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100DEC01622A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100AC20128AC000",
+      "name": "CHRONO CROSS: THE RADICAL DREAMERS EDITION",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100AC20128AC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010047700D540000",
       "name": "Clubhouse Games: 51 Worldwide Classics",
       "versions": [
@@ -757,6 +911,28 @@
         "1.0.0"
       ],
       "notes": "dm/games/0100777022394000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F9F00C696000",
+      "name": "Crash™ Team Racing Nitro-Fueled",
+      "versions": [
+        "1.0.15"
+      ],
+      "notes": "dm/games/0100F9F00C696000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01000500296CA000",
+      "name": "Cubic Cosmos",
+      "versions": [
+        "1.3"
+      ],
+      "notes": "dm/games/01000500296CA000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -872,6 +1048,28 @@
       "caption": ""
     },
     {
+      "id": "01008F1008DA6000",
+      "name": "Darkest Dungeon",
+      "versions": [
+        "1.3.0"
+      ],
+      "notes": "dm/games/01008F1008DA6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E5E01C098000",
+      "name": "Darkest Dungeon II",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0100E5E01C098000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01004AB00A260000",
       "name": "DARK SOULS: REMASTERED",
       "versions": [
@@ -905,6 +1103,39 @@
       "caption": ""
     },
     {
+      "id": "0100B31015AF8000",
+      "name": "Death's Door",
+      "versions": [
+        "1.1.6a"
+      ],
+      "notes": "dm/games/0100B31015AF8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01003EC027CC8000",
+      "name": "Deep Rock Galactic: Survivor",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/01003EC027CC8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400303021AAC000",
+      "name": "DELTARUNE",
+      "versions": [
+        "v655360"
+      ],
+      "notes": "dm/games/0400303021AAC000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100AD80208A8000",
       "name": "Demon Slayer -Kimetsu no Yaiba- The Hinokami Chronicles 2",
       "versions": [
@@ -923,6 +1154,17 @@
       ],
       "notes": "dm/games/01007B600D5BC000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400CA902660C000",
+      "name": "Devil May Cry 5",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0400CA902660C000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -949,6 +1191,17 @@
       "caption": ""
     },
     {
+      "id": "01000C0029156000",
+      "name": "Dicevaders",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01000C0029156000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010014E00DB56000",
       "name": "Digimon Story Cyber Sleuth: Complete Edition",
       "versions": [
@@ -966,6 +1219,17 @@
         "1.2.2"
       ],
       "notes": "dm/games/010062E01FE0C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01008BA02525A000",
+      "name": "Dispatch",
+      "versions": [
+        "1.0.19657"
+      ],
+      "notes": "dm/games/01008BA02525A000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1015,6 +1279,17 @@
       "caption": ""
     },
     {
+      "id": "0100416004C00000",
+      "name": "DOOM",
+      "versions": [
+        "1.4.1"
+      ],
+      "notes": "dm/games/0100416004C00000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010029D00E740000",
       "name": "DOOM 3",
       "versions": [
@@ -1032,6 +1307,17 @@
         "1.0.6"
       ],
       "notes": "dm/games/01008CB01E52E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100B1A00D8CE000",
+      "name": "DOOM: Eternal",
+      "versions": [
+        "1.15"
+      ],
+      "notes": "dm/games/0100B1A00D8CE000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1114,6 +1400,28 @@
       "caption": ""
     },
     {
+      "id": "0100A77018EA0000",
+      "name": "DRAGON QUEST MONSTERS: The Dark Prince",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/0100A77018EA0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01000F1021FB0000",
+      "name": "DRAGON QUEST MONSTERS: The Withered World",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01000F1021FB0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100A9D01C446000",
       "name": "DRAGON QUEST VII Reimagined",
       "versions": [
@@ -1136,6 +1444,61 @@
       "caption": "60 fps with 1.0.4"
     },
     {
+      "id": "01008CD0172D6000",
+      "name": "DREDGE",
+      "versions": [
+        "1.5.3"
+      ],
+      "notes": "dm/games/01008CD0172D6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F7901971C000",
+      "name": "Dungeons 4 - Nintendo Switch™ Edition",
+      "versions": [
+        "v1.11"
+      ],
+      "notes": "dm/games/0100F7901971C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100DC601B96E000",
+      "name": "Dungeons of Dreadrock - The Dead King's Secret",
+      "versions": [
+        "1.07"
+      ],
+      "notes": "dm/games/0100DC601B96E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010054E01D878000",
+      "name": "EA SPORTS FC 25",
+      "versions": [
+        "1.7e.e73a"
+      ],
+      "notes": "dm/games/010054E01D878000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01004FF021942000",
+      "name": "EA SPORTS FC 26",
+      "versions": [
+        "1.8b.4f9e"
+      ],
+      "notes": "dm/games/01004FF021942000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100C49025D3E000",
       "name": "EA SPORTS FC 27",
       "versions": [
@@ -1147,12 +1510,45 @@
       "caption": "60 fps with 1.8d.310c"
     },
     {
+      "id": "0400984020BE8000",
+      "name": "eFootball Kick-Off!",
+      "versions": [
+        "v0"
+      ],
+      "notes": "dm/games/0400984020BE8000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400F5802371E000",
+      "name": "ELDEN RING Tarnished Edition",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0400F5802371E000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100CCF012E9A000",
       "name": "ENDER LILIES: Quietus of the Knights",
       "versions": [
         "1.1.5c"
       ],
       "notes": "dm/games/0100CCF012E9A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100EF901E552000",
+      "name": "ENDER MAGNOLIA: Bloom in the Mist",
+      "versions": [
+        "1.1.1"
+      ],
+      "notes": "dm/games/0100EF901E552000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1302,6 +1698,17 @@
       "caption": ""
     },
     {
+      "id": "0100A5B00BDC6000",
+      "name": "FINAL FANTASY VII",
+      "versions": [
+        "1.0.3_5"
+      ],
+      "notes": "dm/games/0100A5B00BDC6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01008B900DC0A000",
       "name": "FINAL FANTASY VIII Remastered",
       "versions": [
@@ -1368,6 +1775,17 @@
       "caption": "60 fps with 1.2.0"
     },
     {
+      "id": "0100073011382000",
+      "name": "Fitness Boxing 2: Rhythm & Exercise",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/0100073011382000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100B1C0249B4000",
       "name": "Frostpunk",
       "versions": [
@@ -1409,6 +1827,17 @@
       "notes": "dm/games/010029B018432000/README.md",
       "console": "switch1",
       "artwork": "docs/images/ghost-trick-phantom-detective.jpg",
+      "caption": ""
+    },
+    {
+      "id": "010035E0184E2000",
+      "name": "Gloomhaven",
+      "versions": [
+        "1.0.7.0"
+      ],
+      "notes": "dm/games/010035E0184E2000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -1478,6 +1907,17 @@
       "caption": ""
     },
     {
+      "id": "0100DC800A602000",
+      "name": "GRID Autosport",
+      "versions": [
+        "1.10.1_70328"
+      ],
+      "notes": "dm/games/0100DC800A602000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100F300169B6000",
       "name": "GRIME",
       "versions": [
@@ -1534,6 +1974,17 @@
       "caption": ""
     },
     {
+      "id": "01003620068EA000",
+      "name": "Hand of Fate 2",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/01003620068EA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100F7E00C70E000",
       "name": "Hogwarts Legacy",
       "versions": [
@@ -1541,6 +1992,17 @@
       ],
       "notes": "dm/games/0100F7E00C70E000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04009570209F8000",
+      "name": "Hogwarts Legacy",
+      "versions": [
+        "v0"
+      ],
+      "notes": "dm/games/04009570209F8000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -1564,6 +2026,28 @@
       "notes": "dm/games/010013C00E930000/README.md",
       "console": "switch1",
       "artwork": "docs/images/hollow-knight-silksong.jpg",
+      "caption": ""
+    },
+    {
+      "id": "040013C00E930000",
+      "name": "Hollow Knight: Silksong – Nintendo Switch 2 Edition",
+      "versions": [
+        "1.0.30000"
+      ],
+      "notes": "dm/games/040013C00E930000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100001019F6E000",
+      "name": "Horizon Chase 2",
+      "versions": [
+        "1.6.9"
+      ],
+      "notes": "dm/games/0100001019F6E000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -1622,12 +2106,79 @@
       "caption": ""
     },
     {
-      "id": "010092A0172E4000",
-      "name": "It Takes Two",
+      "id": "0100D2D009028000",
+      "name": "INSIDE",
       "versions": [
         "1.0.3"
       ],
+      "notes": "dm/games/0100D2D009028000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010057D00B612000",
+      "name": "Into The Breach",
+      "versions": [
+        "1.2.88"
+      ],
+      "notes": "dm/games/010057D00B612000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010092A0172E4000",
+      "name": "It Takes Two",
+      "versions": [
+        "1.0.3",
+        "1.0.5"
+      ],
       "notes": "dm/games/010092A0172E4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010036D01937E000",
+      "name": "Jack Jeanne",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010036D01937E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010017A0128C4000",
+      "name": "JoJo's Bizarre Adventure: All-Star Battle R",
+      "versions": [
+        "2.3.3"
+      ],
+      "notes": "dm/games/010017A0128C4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100183010F12000",
+      "name": "JUMP FORCE Deluxe Edition",
+      "versions": [
+        "1.08"
+      ],
+      "notes": "dm/games/0100183010F12000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010090C022978000",
+      "name": "KINGDOM HEARTS - HD 1.5+2.5 ReMIX -",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010090C022978000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1689,12 +2240,45 @@
       "caption": ""
     },
     {
+      "id": "04000470212CE000",
+      "name": "Kunitsu-Gami: Path of the Goddess",
+      "versions": [
+        "4.1.0"
+      ],
+      "notes": "dm/games/04000470212CE000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BAB00E8C0000",
+      "name": "LANGRISSERⅠ&Ⅱ",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100BAB00E8C0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100830004FB6000",
       "name": "L.A. Noire",
       "versions": [
         "1.2"
       ],
       "notes": "dm/games/0100830004FB6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01003A30012C0000",
+      "name": "LEGO® CITY UNDERCOVER",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/01003A30012C0000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1733,12 +2317,67 @@
       "caption": ""
     },
     {
+      "id": "01005B901F8EE000",
+      "name": "LEGO® Voyagers",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/01005B901F8EE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100E7A019246000",
       "name": "Library Of Ruina",
       "versions": [
         "1.03"
       ],
       "notes": "dm/games/0100E7A019246000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009C8009026000",
+      "name": "LIMBO",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/01009C8009026000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01002FC00412C000",
+      "name": "Little Nightmares",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/01002FC00412C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010097100EDD6000",
+      "name": "Little Nightmares II",
+      "versions": [
+        "1.4"
+      ],
+      "notes": "dm/games/010097100EDD6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010066101A55A000",
+      "name": "Little Nightmares III",
+      "versions": [
+        "1.2.2"
+      ],
+      "notes": "dm/games/010066101A55A000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1856,6 +2495,28 @@
       "caption": ""
     },
     {
+      "id": "010019401051C000",
+      "name": "Mario Strikers: Battle League",
+      "versions": [
+        "1.3.2"
+      ],
+      "notes": "dm/games/010019401051C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BDE00862A000",
+      "name": "Mario Tennis Aces",
+      "versions": [
+        "3.1.1"
+      ],
+      "notes": "dm/games/0100BDE00862A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0400D4201C6EA000",
       "name": "Mario Tennis Fever",
       "versions": [
@@ -1875,6 +2536,17 @@
       "notes": "dm/games/0100B99019412000/README.md",
       "console": "switch1",
       "artwork": "docs/images/mario-vs-donkey-kong.jpg",
+      "caption": ""
+    },
+    {
+      "id": "010059D020C26000",
+      "name": "MARVEL Cosmic Invasion",
+      "versions": [
+        "1.10"
+      ],
+      "notes": "dm/games/010059D020C26000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -2021,6 +2693,28 @@
       "caption": ""
     },
     {
+      "id": "01000A001E978000",
+      "name": "MIO: Memories in Orbit",
+      "versions": [
+        "1.2.0.0"
+      ],
+      "notes": "dm/games/01000A001E978000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100A3E015E2C000",
+      "name": "MIYAMOTO",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100A3E015E2C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01006F7001D10000",
       "name": "Monster Boy and the Cursed Kingdom",
       "versions": [
@@ -2098,6 +2792,17 @@
       "caption": ""
     },
     {
+      "id": "0100B63016916000",
+      "name": "My Time at Sandrock",
+      "versions": [
+        "1.4.2.0"
+      ],
+      "notes": "dm/games/0100B63016916000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01006BB00800A000",
       "name": "NARUTO SHIPPUDEN™: Ultimate Ninja® STORM 3 Full Burst",
       "versions": [
@@ -2164,6 +2869,17 @@
       "caption": ""
     },
     {
+      "id": "0100B9201406A000",
+      "name": "Neon White",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100B9201406A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010056B015FE8000",
       "name": "NieR:Automata The End of YoRHa Edition",
       "versions": [
@@ -2197,12 +2913,45 @@
       "caption": ""
     },
     {
+      "id": "01002AF014F4C000",
+      "name": "NINJA GAIDEN 3: Razor's Edge",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01002AF014F4C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100781020710000",
       "name": "NINJA GAIDEN: Ragebound",
       "versions": [
         "1.0.7"
       ],
       "notes": "dm/games/0100781020710000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E2F014F46000",
+      "name": "NINJA GAIDEN Σ",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100E2F014F46000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100696014F4A000",
+      "name": "NINJA GAIDEN Σ2",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100696014F4A000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2351,6 +3100,17 @@
       "caption": ""
     },
     {
+      "id": "010049C0075F0000",
+      "name": "OPUS: The Day We Found Earth",
+      "versions": [
+        "3.1.0"
+      ],
+      "notes": "dm/games/010049C0075F0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "040032B023CA4000",
       "name": "Orbitals",
       "versions": [
@@ -2483,6 +3243,17 @@
       "caption": ""
     },
     {
+      "id": "0100274004052000",
+      "name": "PAYDAY 2",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0100274004052000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010036F01AE9E000",
       "name": "Pentiment",
       "versions": [
@@ -2501,6 +3272,17 @@
       ],
       "notes": "dm/games/0100DCD01525A000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "040091C0232EE000",
+      "name": "Persona 3 Reload",
+      "versions": [
+        "v262144"
+      ],
+      "notes": "dm/games/040091C0232EE000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -2560,6 +3342,17 @@
       "caption": ""
     },
     {
+      "id": "01009AD023F90000",
+      "name": "PICROSS S CAPCOM CLASSICS edition",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/01009AD023F90000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100B7C00933A000",
       "name": "Pikmin 4",
       "versions": [
@@ -2568,6 +3361,17 @@
       "notes": "dm/games/0100B7C00933A000/README.md",
       "console": "switch1",
       "artwork": "docs/images/pikmin-4.jpg",
+      "caption": ""
+    },
+    {
+      "id": "01008C50239BE000",
+      "name": "Plants vs. Zombies: Replanted for Nintendo Switch™",
+      "versions": [
+        "1.5.1"
+      ],
+      "notes": "dm/games/01008C50239BE000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -2637,6 +3441,17 @@
       "caption": ""
     },
     {
+      "id": "0400F43008C44001",
+      "name": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition",
+      "versions": [
+        "2.0.2"
+      ],
+      "notes": "dm/games/0400F43008C44001/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100187003A36000",
       "name": "Pokémon: Let's Go, Eevee!",
       "versions": [
@@ -2678,6 +3493,17 @@
       "notes": "dm/games/0100A3D008C5C000/README.md",
       "console": "switch1",
       "artwork": "docs/images/pokemon-scarlet.png",
+      "caption": ""
+    },
+    {
+      "id": "0400A3D008C5C000",
+      "name": "Pokémon Scarlet – Nintendo Switch 2 Edition",
+      "versions": [
+        "4.0.0"
+      ],
+      "notes": "dm/games/0400A3D008C5C000/README.md",
+      "console": "switch2",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -2725,6 +3551,17 @@
       "caption": ""
     },
     {
+      "id": "0100B3F000BE2000",
+      "name": "POKKÉN TOURNAMENT DX",
+      "versions": [
+        "1.3.3"
+      ],
+      "notes": "dm/games/0100B3F000BE2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007BB017812000",
       "name": "Portal",
       "versions": [
@@ -2767,6 +3604,17 @@
       "console": "switch1",
       "artwork": "docs/images/princess-peach-showtime.jpg",
       "caption": "60 fps with 1.0.0"
+    },
+    {
+      "id": "01007E301AA90000",
+      "name": "Professor Layton and the New World of Steam",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01007E301AA90000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "010020400E1C2000",
@@ -2837,6 +3685,28 @@
       "caption": ""
     },
     {
+      "id": "0400101024F7A000",
+      "name": "Resident Evil 7 Biohazard Gold Edition",
+      "versions": [
+        "?"
+      ],
+      "notes": "dm/games/0400101024F7A000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400A58024718000",
+      "name": "Resident Evil Requiem",
+      "versions": [
+        "?"
+      ],
+      "notes": "dm/games/0400A58024718000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010032E00E6E2000",
       "name": "Return of the Obra Dinn",
       "versions": [
@@ -2892,12 +3762,100 @@
       "caption": ""
     },
     {
+      "id": "01002FF008C24000",
+      "name": "Ring Fit Adventure",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/01002FF008C24000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100AAA00ACBE000",
+      "name": "Risk of Rain",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100AAA00ACBE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010076D00E4BA000",
+      "name": "Risk of Rain 2",
+      "versions": [
+        "1.4.1"
+      ],
+      "notes": "dm/games/010076D00E4BA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100D1801A0F4000",
+      "name": "Risk of Rain Returns",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/0100D1801A0F4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100026016320000",
+      "name": "River City Girls 2",
+      "versions": [
+        "1.1.2"
+      ],
+      "notes": "dm/games/0100026016320000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C0401921A000",
+      "name": "River City: Rival Showdown",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100C0401921A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010069C00401A000",
       "name": "RIVE: Ultimate Edition",
       "versions": [
         "1.22"
       ],
       "notes": "dm/games/010069C00401A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010056500AD50000",
+      "name": "Rogue Legacy",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/010056500AD50000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01007DA0134C0000",
+      "name": "Rogue Legacy 2",
+      "versions": [
+        "1.2.2"
+      ],
+      "notes": "dm/games/01007DA0134C0000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2958,6 +3916,17 @@
       "caption": ""
     },
     {
+      "id": "01003A8019D74000",
+      "name": "R-Type Tactics I • II Cosmos",
+      "versions": [
+        "1.0.11"
+      ],
+      "notes": "dm/games/01003A8019D74000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100E000191B4000",
       "name": "Rune Factory 3 Special",
       "versions": [
@@ -2986,6 +3955,28 @@
         "1.8.0"
       ],
       "notes": "dm/games/0100D5501857E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01000AA018F24000",
+      "name": "SANABI",
+      "versions": [
+        "1.0.11"
+      ],
+      "notes": "dm/games/01000AA018F24000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010010A00A95E000",
+      "name": "Sayonara Wild Hearts",
+      "versions": [
+        "1.3.3"
+      ],
+      "notes": "dm/games/010010A00A95E000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3030,6 +4021,39 @@
         "1.0.2"
       ],
       "notes": "dm/games/0100F7300B24E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01008310154C4000",
+      "name": "Shadowrun: Dragonfall - Director's Cut",
+      "versions": [
+        "1.3.0"
+      ],
+      "notes": "dm/games/01008310154C4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C610154CA000",
+      "name": "Shadowrun: Hong Kong - Extended Edition",
+      "versions": [
+        "1.3.0"
+      ],
+      "notes": "dm/games/0100C610154CA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100371013B3E000",
+      "name": "Shadowrun Returns",
+      "versions": [
+        "1.3.0"
+      ],
+      "notes": "dm/games/0100371013B3E000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3189,6 +4213,17 @@
       "caption": ""
     },
     {
+      "id": "0100FBD013AB6000",
+      "name": "SnowRunner",
+      "versions": [
+        "1.0.42"
+      ],
+      "notes": "dm/games/0100FBD013AB6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100111004460000",
       "name": "SONIC FORCES",
       "versions": [
@@ -3229,6 +4264,28 @@
       ],
       "notes": "dm/games/0400921025B32000/README.md",
       "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009AA000FAA000",
+      "name": "Sonic Mania",
+      "versions": [
+        "1.04"
+      ],
+      "notes": "dm/games/01009AA000FAA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100A1A029580000",
+      "name": "SONIC PICO PARK",
+      "versions": [
+        "1.0.1a"
+      ],
+      "notes": "dm/games/0100A1A029580000/README.md",
+      "console": "switch1",
       "artwork": null,
       "caption": ""
     },
@@ -3376,12 +4433,34 @@
       "caption": ""
     },
     {
+      "id": "0100EBF00E702000",
+      "name": "STAR OCEAN First Departure R",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100EBF00E702000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010065301A2E0000",
       "name": "Star Ocean: The Second Story R",
       "versions": [
         "1.1.0"
       ],
       "notes": "dm/games/010065301A2E0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F57028F40000",
+      "name": "StarVaders",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100F57028F40000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3450,6 +4529,17 @@
       "notes": "dm/games/01008BC024FDE000/README.md",
       "console": "switch1",
       "artwork": "docs/images/steins-gate-reboot.jpg",
+      "caption": ""
+    },
+    {
+      "id": "0400341027E14000",
+      "name": "Stellar Blade Complete Edition",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0400341027E14000/README.md",
+      "console": "switch2",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -3527,6 +4617,28 @@
       "notes": "dm/games/010014C011146000/README.md",
       "console": "switch1",
       "artwork": "docs/images/subnautica-below-zero.jpg",
+      "caption": ""
+    },
+    {
+      "id": "0100800015926000",
+      "name": "Suika Game",
+      "versions": [
+        "2.4.3"
+      ],
+      "notes": "dm/games/0100800015926000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100D3D02477A000",
+      "name": "Suika Game Planet",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100D3D02477A000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -3664,6 +4776,17 @@
       "caption": ""
     },
     {
+      "id": "010001701248C000",
+      "name": "Super Monkey Ball Banana Mania",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/010001701248C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010031F019294000",
       "name": "Super Monkey Ball Banana Rumble",
       "versions": [
@@ -3797,6 +4920,17 @@
       "caption": ""
     },
     {
+      "id": "0400B6302227E000",
+      "name": "The Adventures of Elliot: The Millennium Tales",
+      "versions": [
+        "v196608"
+      ],
+      "notes": "dm/games/0400B6302227E000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01009BC00C38A000",
       "name": "The Binding of Isaac: Rebirth",
       "versions": [
@@ -3819,6 +4953,39 @@
       "caption": ""
     },
     {
+      "id": "04008C6024BB4000",
+      "name": "The Elder Scrolls V: Skyrim Anniversary Edition",
+      "versions": [
+        "1.7.86.0"
+      ],
+      "notes": "dm/games/04008C6024BB4000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100B620139D8000",
+      "name": "The Game Of Life 2",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100B620139D8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010012B020FDA000",
+      "name": "the Game Of Life for Nintendo Switch",
+      "versions": [
+        "1.1.1"
+      ],
+      "notes": "dm/games/010012B020FDA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010036E00FB20000",
       "name": "The Great Ace Attorney Chronicles",
       "versions": [
@@ -3827,6 +4994,28 @@
       "notes": "dm/games/010036E00FB20000/README.md",
       "console": "switch1",
       "artwork": "docs/images/the-great-ace-attorney-chronicles.jpg",
+      "caption": ""
+    },
+    {
+      "id": "010016101100A000",
+      "name": "The House in Fata Morgana - Dreams of the Revenants Edition",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010016101100A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01001920156C2000",
+      "name": "The Legend of Heroes: Trails from Zero",
+      "versions": [
+        "1.5.8"
+      ],
+      "notes": "dm/games/01001920156C2000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -3850,6 +5039,17 @@
       "console": "switch1",
       "artwork": "docs/images/zelda-breath-of-the-wild.jpg",
       "caption": "60 fps with 1.9.0"
+    },
+    {
+      "id": "04007EF00011E001",
+      "name": "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition",
+      "versions": [
+        "1.9.0"
+      ],
+      "notes": "dm/games/04007EF00011E001/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "01008CF01BAAC000",
@@ -3907,6 +5107,28 @@
       "caption": "60 fps with 1.4.3"
     },
     {
+      "id": "0400F2C0115B6001",
+      "name": "The Legend of Zelda: Tears of the Kingdom – Nintendo Switch 2 Edition",
+      "versions": [
+        "1.4.3"
+      ],
+      "notes": "dm/games/0400F2C0115B6001/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01007FC00206E000",
+      "name": "The LEGO® NINJAGO® Movie Video Game",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/01007FC00206E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01008D9022462000",
       "name": "The Rogue Prince of Persia",
       "versions": [
@@ -3929,6 +5151,28 @@
       "caption": ""
     },
     {
+      "id": "010029300E5C4000",
+      "name": "The Stanley Parable: Ultra Deluxe",
+      "versions": [
+        "1.10"
+      ],
+      "notes": "dm/games/010029300E5C4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010092A00D43C000",
+      "name": "The Talos Principle",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010092A00D43C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100E67012924000",
       "name": "The Witcher 3: Wild Hunt",
       "versions": [
@@ -3946,6 +5190,28 @@
         "4.04b"
       ],
       "notes": "dm/games/0100A0800E9C4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "040012F028BC2000",
+      "name": "The Witcher 3: Wild Hunt — Nintendo Switch 2 Edition",
+      "versions": [
+        "5.01"
+      ],
+      "notes": "dm/games/040012F028BC2000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E000276F6000",
+      "name": "The Wolf Among Us Remastered",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100E000276F6000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4017,12 +5283,67 @@
       "caption": ""
     },
     {
+      "id": "0100CC00102B4000",
+      "name": "Tony Hawk’s™ Pro Skater™ 1 + 2",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100CC00102B4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01000AD01F94A000",
+      "name": "Tony Hawk's™ Pro Skater™ 3 + 4",
+      "versions": [
+        "1.07"
+      ],
+      "notes": "dm/games/01000AD01F94A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01000BA01D500000",
+      "name": "Touhou Mystia's Izakaya",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/01000BA01D500000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100A1C00359C000",
+      "name": "TowerFall",
+      "versions": [
+        "1.4.1.6"
+      ],
+      "notes": "dm/games/0100A1C00359C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01002C9022770000",
       "name": "Trails in the Sky 1st Chapter",
       "versions": [
         "1.0.6"
       ],
       "notes": "dm/games/01002C9022770000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01001E9023920000",
+      "name": "Trails in the Sky 1st Chapter (Asia)",
+      "versions": [
+        "1.0.6.1"
+      ],
+      "notes": "dm/games/01001E9023920000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4083,6 +5404,28 @@
       "caption": ""
     },
     {
+      "id": "0100D4A012FF2000",
+      "name": "Two Point Campus",
+      "versions": [
+        "10.2.144623"
+      ],
+      "notes": "dm/games/0100D4A012FF2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010031200E044000",
+      "name": "Two Point Hospital",
+      "versions": [
+        "1.0.14"
+      ],
+      "notes": "dm/games/010031200E044000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007330027EE000",
       "name": "ULTRA STREET FIGHTER II: The Final Challengers",
       "versions": [
@@ -4094,12 +5437,34 @@
       "caption": ""
     },
     {
+      "id": "0100C18014DC0000",
+      "name": "Unavowed",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0100C18014DC0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100F0E0136BE000",
       "name": "Uncharted Waters IV with Power-Up Kit HD Version",
       "versions": [
         "1.0.2"
       ],
       "notes": "dm/games/0100F0E0136BE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010080B00AD66000",
+      "name": "Undertale",
+      "versions": [
+        "1.11"
+      ],
+      "notes": "dm/games/010080B00AD66000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4144,6 +5509,28 @@
         "1.0.12"
       ],
       "notes": "dm/games/010042C011476000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01006D00241E6000",
+      "name": "Unrailed 2: Back on Track",
+      "versions": [
+        "v1032.4e57e661"
+      ],
+      "notes": "dm/games/01006D00241E6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010082400BCC6000",
+      "name": "Untitled Goose Game",
+      "versions": [
+        "1.1.2"
+      ],
+      "notes": "dm/games/010082400BCC6000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4402,6 +5789,17 @@
       "caption": ""
     },
     {
+      "id": "040074F013262001",
+      "name": "Xenoblade Chronicles 3 – Nintendo Switch 2 Edition",
+      "versions": [
+        "3.0.0"
+      ],
+      "notes": "dm/games/040074F013262001/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100FF500E34A000",
       "name": "Xenoblade Chronicles: Definitive Edition",
       "versions": [
@@ -4446,6 +5844,39 @@
       "caption": ""
     },
     {
+      "id": "010029F01BA3E000",
+      "name": "Xuan Yuan Sword 7",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010029F01BA3E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010037C01B982000",
+      "name": "Xuan Yuan Sword: Mists Beyond the Mountains",
+      "versions": [
+        "4.0.5"
+      ],
+      "notes": "dm/games/010037C01B982000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C9801FEE6000",
+      "name": "Yakuza Kiwami",
+      "versions": [
+        "1.01"
+      ],
+      "notes": "dm/games/0100C9801FEE6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010051D010FC2000",
       "name": "Yo-kai Gakuen Y: Waiwai Gakuen Seikatsu",
       "versions": [
@@ -4463,6 +5894,17 @@
         "2.2.0"
       ],
       "notes": "dm/games/010086C00AF7C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010002D00632E000",
+      "name": "Yoku's Island Express",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010002D00632E000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
