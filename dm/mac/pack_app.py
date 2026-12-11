@@ -98,6 +98,10 @@ def swift_sources():   # the settings window, with the iOS launcher's model and 
     return [HERE / 'Launcher.swift', HERE.parent / 'ios/Sources/LauncherSettings.swift', HERE.parent / 'ios/Sources/LauncherRow.swift', HERE.parent / 'ios/Sources/CloudSavePanel.swift']
 
 
+def launcher_sources():   # the units the launcher compiles (with the headers and tools it reads from this tree) and the Swift settings window; the reuse key takes this list, so a file cannot drop out of it while the build still uses it
+    return [Path(__file__).resolve(), HERE / 'launcher.c', HERE.parent / 'host/romfs_image.h', HERE.parent / 'tools/romfs.py', HERE.parent / 'tools/save_compat.py', HERE.parent / 'tools/nso_syms.py', HERE.parent / 'host/cloud_saves.m', HERE.parent / 'host/cloud_saves.h', HERE.parent / 'host/save_archive.c', HERE.parent / 'host/save_archive.h'] + swift_sources()
+
+
 def build_launcher(out, minos, clang, swiftc, sdk):   # launcher.c's main, linked by swiftc with the settings window (no Swift main: -parse-as-library)
     with tempfile.TemporaryDirectory(dir=out.parents[3]) as t:
         obj = Path(t) / 'launcher.o'
@@ -525,7 +529,7 @@ def pack(a):
         if not codesign: raise SystemExit('codesign is not available')
         codesign = Path(codesign).resolve()
         minos = min_os(a.host)
-        sources = [Path(__file__).resolve(), HERE / 'launcher.c', HERE.parent / 'host/romfs_image.h', HERE.parent / 'tools/romfs.py', HERE.parent / 'tools/save_compat.py', HERE.parent / 'tools/nso_syms.py', HERE.parent / 'host/cloud_saves.m', HERE.parent / 'host/cloud_saves.h', HERE.parent / 'host/save_archive.c', HERE.parent / 'host/save_archive.h'] + swift_sources()
+        sources = launcher_sources()
         large = {*msls, *pso, *(p for x in programs for p in x[5])}   # the shader libraries and pipeline archives (13.5 GB for Ocarina of Time): by stat, as the RomFS trees below
         def tree(p):   # a folder's entries; a RomFS image's one row as a large file's (as_packed)
             rows = inventory(Path(p))
@@ -653,7 +657,6 @@ def pack(a):
     info['DMModuleFiles'] = [p.name for p in mods]
     if nso_syms.audio_input_capable(mods + [module for program in programs for module in program[4]]):
         info['NSMicrophoneUsageDescription'] = f'{a.name} uses the microphone for in-game audio input.'
-    commit = source_commit()
     if commit: info['DMCommit'] = commit
     if msl_name.startswith('b-'): info['DMChain'] = msl_name[2:]   # the library chain the app carries (a Vulkan or GL game's vk / gl has none)
     (c / 'Info.plist').write_bytes(plistlib.dumps(info))
