@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 401,
-  "version": "1.0.46",
+  "number": 404,
+  "version": "1.0.49",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -49,11 +49,35 @@
     "398": "1.0.43",
     "399": "1.0.44",
     "400": "1.0.45",
-    "401": "1.0.46"
+    "401": "1.0.46",
+    "402": "1.0.47",
+    "403": "1.0.48",
+    "404": "1.0.49"
   },
-  "revision": "963342111333e8b6a2b58041ea774b5e3009570e",
+  "revision": "7f9504651e23746efeac726ee8d793945471d983",
   "upstream": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
   "entries": [
+    {
+      "number": 404,
+      "version": "1.0.49",
+      "revision": "7f9504651e23746efeac726ee8d793945471d983",
+      "date": "2026-12-11T19:46:26+08:00",
+      "title": "Merge upstream f456b581 (Easy 1.38.3)"
+    },
+    {
+      "number": 403,
+      "version": "1.0.48",
+      "revision": "506f20c597c10aa14c80600068df043956148c34",
+      "date": "2026-12-11T18:46:41+08:00",
+      "title": "uepak: accept larger untagged control sections (Layton UE5/SDK21); build_ipa: portable cheats glob; AGENTS: delivery rules"
+    },
+    {
+      "number": 402,
+      "version": "1.0.47",
+      "revision": "99d97772f277e2d89702efa3f39dd5f06594f740",
+      "date": "2026-12-09T19:42:42+08:00",
+      "title": "Merge remote-tracking branch 'upstream/main' into releases/v1.38.3"
+    },
     {
       "number": 401,
       "version": "1.0.46",
@@ -200,27 +224,6 @@
       "revision": "4bba0de24ab4e5d8cfd0007bbb468b589b8e5c5f",
       "date": "2026-11-29T11:07:28+08:00",
       "title": "nvn: validate a sync when installing a new queue fence"
-    },
-    {
-      "number": 380,
-      "version": "1.0.25",
-      "revision": "4688f7ab6dd27641a926b201081f7da48306e85f",
-      "date": "2026-11-29T11:07:28+08:00",
-      "title": "host/ngc: report a valid offline content version"
-    },
-    {
-      "number": 379,
-      "version": "1.0.24",
-      "revision": "400e01dc6e89bdfdbb86b0075d3dce0c3b558fb5",
-      "date": "2026-11-29T11:07:28+08:00",
-      "title": "host/input: read hidpad_full buttons in controller prompt"
-    },
-    {
-      "number": 378,
-      "version": "1.0.23",
-      "revision": "f0efe7288e6bd281463c39c8df0c62ebeb1c032d",
-      "date": "2026-11-29T11:07:27+08:00",
-      "title": "nvn/profiling: distinguish the geometry setup phase"
     }
   ],
   "sources": {
@@ -886,6 +889,12 @@
     "05b896ca53a362b6b6f6583878db16444ae7e254": 398,
     "0e890e4a66dcf7cdd5cacd122d979b6dc4517970": 399,
     "269801d03c0815b376d1f85870218db21fe7a110": 400,
-    "963342111333e8b6a2b58041ea774b5e3009570e": 401
+    "963342111333e8b6a2b58041ea774b5e3009570e": 401,
+    "13d67b9c813896d1c7032fa5af8d0479480e661a": 401,
+    "f98707096e61b837d9b16f7e507af54b8011018d": 401,
+    "99d97772f277e2d89702efa3f39dd5f06594f740": 402,
+    "506f20c597c10aa14c80600068df043956148c34": 403,
+    "7f9504651e23746efeac726ee8d793945471d983": 404,
+    "110e3093b0d115e7102fd69a79eda024fef799c7": 404
   }
 }
