@@ -2383,6 +2383,17 @@
       "caption": ""
     },
     {
+      "id": "01009F701688E000",
+      "name": "Lorelei and the Laser Eyes",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/01009F701688E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100D2C024D06000",
       "name": "Love Is All Around 2",
       "versions": [
@@ -2437,6 +2448,17 @@
       "console": "switch1",
       "artwork": "docs/images/mario-kart-8-deluxe.jpg",
       "caption": "no Mii heads"
+    },
+    {
+      "id": "0400152000022000",
+      "name": "Mario Kart 8 Deluxe",
+      "versions": [
+        "4.0.1"
+      ],
+      "notes": "dm/games/0400152000022000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "0400C3F00006E000",
