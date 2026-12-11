@@ -375,6 +375,19 @@ class IoStore(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'no recognized Unreal shader record layout'):
             ss.ue_shaders(self.decoded_archive([(bad, 3)]), 'A')
 
+    def test_an_untagged_record_with_a_larger_control_section_is_accepted(self):
+        # Professor Layton and the New World of Steam (Unreal 5 / SDK 21): the control section is larger than 0x880 and its own +0x20 length field agrees with the record's length word.
+        nctl = 0x8188
+        code = ss.GFX_MAGIC + bytes(0x3c)
+        ctl = ss.CTL_MAGIC + bytes(0x20 - 4) + struct.pack('<I', nctl)
+        ctl += bytes(0x704 - 0x24) + struct.pack('<I', len(code)) + bytes(nctl - 0x708)
+        self.assertEqual(len(ctl), nctl)
+        rec = bytes(16) + struct.pack('<I', len(code)) + code + struct.pack('<I', len(ctl)) + ctl + bytes(33)
+        self.assertEqual(uepak.raw_record(rec), (ctl, code))
+        # the same larger section whose own length field disagrees with the record is refused
+        bad = bytearray(rec); struct.pack_into('<I', bad, 16 + 4 + len(code) + 4 + 0x20, nctl - 1)
+        self.assertIsNone(uepak.raw_record(bytes(bad)))
+
     def test_an_archive_of_untagged_records_takes_the_stage_from_the_frequency(self):
         rec, ctl, code = self.untagged()
         self.assertEqual(ss.ue_shaders(self.decoded_archive([(rec, 3)]), 'A'), [('A#UE0', 'ps', ctl, code)])

@@ -902,12 +902,18 @@ CTL_NVN2 = CTL_MAGIC + b'\xc9\0\0\0'
 MAXWELL_SECTION_MIN = 0x708
 LSLG_MIN_SIZE = 8 + MAXWELL_SECTION_MIN  # the two length words before the control section and the last word read from it
 
-def _maxwell_sections(s, k, control_size=None):
+def _maxwell_sections(s, k, control_size=None, tail_max=None):
     if k < 8 or k + MAXWELL_SECTION_MIN > len(s): return None
     nctl, ncode = struct.unpack_from('<I', s, k - 4)[0], struct.unpack_from('<I', s, k + 0x704)[0]
     if control_size is not None and nctl != control_size: return None
     c = k - 4 - ncode
     if c < 4 or struct.unpack_from('<I', s, c - 4)[0] != ncode or k + nctl > len(s): return None
+    # An untagged record (tail_max set) may carry a control section larger than 0x880 (Professor Layton and the New World of Steam, Unreal 5 / SDK 21: the control's own length field at +0x20 reads
+    # 0x8188 = 33,160, its extra bytes are real Maxwell control data, not padding). Where the 0x880 pin was only a size guess, accept a larger section only when the record holds exactly it plus a small
+    # tail AND the control's own +0x20 length agrees with nctl; a length field that disagrees still leaves both readers with no valid layout.
+    if tail_max is not None:
+        if len(s) - (k + nctl) > tail_max: return None
+        if nctl != 0x880 and struct.unpack_from('<I', s, k + 0x20)[0] != nctl: return None
     return s[k:k + nctl], s[c:c + ncode]
 
 def lslg(s):
@@ -945,14 +951,15 @@ def lslg_rt_records(s):
     return records
 
 def raw_record(s):
-    """A decoded Switch shader in the untagged layout (Godzilla's Unreal 4.27 IoStore libraries). Code and control use the same length fields as LSLG, with 0x880 control bytes before the tail.
+    """A decoded Switch shader in the untagged layout (Godzilla's Unreal 4.27 IoStore libraries). Code and control use the same length fields as LSLG, with the control section before the tail
+    (0x880 bytes in those libraries; newer Unreal builds such as Professor Layton and the New World of Steam carry larger control sections, so the size is not pinned and a small tail bounds the parse).
     The stage comes from the archive's frequency. → (control section, code area), or None without a unique valid layout."""
     if s[:4] == b'LSLG': return None
     found = None
     for marker in re.finditer(CTL_MAGIC, s):
         k = marker.start()
         if s[k:k + 8] == CTL_NVN2: continue
-        sections = _maxwell_sections(s, k, control_size=0x880)
+        sections = _maxwell_sections(s, k, tail_max=0x40)
         if sections is None: continue
         if found is not None: return None
         found = sections

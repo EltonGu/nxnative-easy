@@ -330,7 +330,7 @@ fi
 # Ship the compiled cheats (<buildID>.txt) in <App>/cheats: main.m copies them to Documents/cheats on first start and
 # hands the host DM_CHEATS. The unsigned command-line pack skips stage_resources.sh (DM_COPY_GAME_RESOURCES=NO), so the
 # cheats are added to MAPS here; only when the work folder's cheats/ holds at least one *.txt (DM_CHEATS_DIR, as gen_resources.py set).
-if [ -n "${DM_CHEATS_DIR:-}" ] && [ -d "$DM_CHEATS_DIR" ] && compgen -G "$DM_CHEATS_DIR/*.txt" > /dev/null; then
+if [ -n "${DM_CHEATS_DIR:-}" ] && [ -d "$DM_CHEATS_DIR" ] && ls "$DM_CHEATS_DIR"/*.txt > /dev/null 2>&1; then
   MAPS+=("$P/cheats=$DM_CHEATS_DIR"); t "cheats: $(ls "$DM_CHEATS_DIR"/*.txt | wc -l | tr -d ' ') file(s) from $DM_CHEATS_DIR"
 fi
 t "pack IPA (already-compressed game files stored, everything else deflated)"
