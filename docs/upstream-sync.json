@@ -2,7 +2,7 @@
   "schema": 1,
   "repository": "seedds/nxnative",
   "baseline": "ecbeae164c0b419d1ba1031248fe1402050a3eb0",
-  "reviewed_head": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
+  "reviewed_head": "f456b581b18492df028363467ef43cdcae33a623",
   "integrated": [
     {
       "upstream_sha": "4639c5114cbb8a8f250645941fa3a25c1ba08cc6",
@@ -21,16 +21,16 @@
       "title": "Make repeated IPA and Mac app builds incremental (#279)"
     }
   ],
-  "note": "Original main integrated through 2026-12-04 (upstream 8b185af3, 865 commits). Easy immutable cloud saves (cloud_saves), guarded game exports, 407-profile product catalog and bilingual UI preserved across the integration; upstream save_sync replaced by Easy cloud_saves in dm/host/Makefile, hle_fs.c and front_mac.m, and DM_PICTURE_FIT re-injected into dm/gfx/nvn/nvn_mtl.m.",
-  "integrated_head": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
+  "note": "Original main integrated through 2026-12-11 (upstream f456b581, 509 commits since 8b185af3). Easy immutable cloud saves (cloud_saves), guarded game exports, 538-profile product catalog and bilingual UI preserved; upstream save_sync is not compiled (Easy save_archive.c); the simplified Mac launcher (dm/mac/launcher.c, Launcher.swift) is kept.",
+  "integrated_head": "f456b581b18492df028363467ef43cdcae33a623",
   "latest_full_integration": {
-    "from_fork": "89dd8851cc4f16908793d207510b5cf982e844e3",
-    "previous_integrated_head": "e8ac733c49412cea6f4d704993507e9600fba0b4",
-    "upstream_head": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
-    "commit_count": 865,
-    "catalog_games": 407,
-    "switch1": 382,
-    "switch2": 25
+    "from_fork": "f8a045a7fd8b44a8a252869b19ef37a879891a3f",
+    "previous_integrated_head": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
+    "upstream_head": "f456b581b18492df028363467ef43cdcae33a623",
+    "commit_count": 509,
+    "catalog_games": 538,
+    "switch1": 494,
+    "switch2": 44
   },
   "latest_incremental_integration": {
     "upstream_head": "8334fdfb50a9900d8a5fc950d099fde46d85135f",
