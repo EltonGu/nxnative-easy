@@ -38,6 +38,7 @@ def main():
         'DM_RESOURCE_AOC': str(Path(aoc).resolve()) if aoc and Path(aoc).is_dir() else '',
         'DM_RESOURCE_AOC_CHECKSUM': os.environ.get('DM_RESOURCE_AOC_CHECKSUM', 'NO'),
         'DM_RESOURCE_CHAIN_H': str(Path(chain_h).resolve()),   # dm/gfx/nvn/dmsh_chain.h, which the host is compiled with (one chain version for every game)
+        'DM_RESOURCE_MODS': os.environ.get('DM_RESOURCE_MODS', ''),   # → <App>/mods/<NNN> in this order, which main.m layers over the RomFS (build_ipa.sh DM_IOS_ROMFS_OVERLAY)
         'DM_RESOURCE_PSO': str(Path(pso).resolve()) if pso and Path(pso).is_dir() else '',   # → <App>/pso, which the app hands the host as DM_PSO_BUNDLE
         'DM_RESOURCE_CHEATS': str(cheats_dir.resolve()) if cheats_dir and cheats_dir.is_dir() and any(cheats_dir.glob('*.txt')) else '',
         # → <App>/cheats: the compiled <buildID>.txt files a build may ship (stage_resources.sh). Empty = ship none

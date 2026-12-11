@@ -197,6 +197,21 @@ static int boot_env(void) {
     NSString *log = [doc stringByAppendingPathComponent:@"log.txt"], *prev = [doc stringByAppendingPathComponent:@"log.prev.txt"];
     [fm removeItemAtPath:prev error:nil]; [fm moveItemAtPath:log toPath:prev error:nil];
     if (freopen(log.fileSystemRepresentation, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
+    dm_session_events_init(doc.fileSystemRepresentation, NULL, 1);   // before program_env so a missing variant or RomFS writes boot_failed
+    // A code variant's settings and RomFS overlay travel with its embedded executable (build_ipa.sh DM_IOS_VARIANT → dm/variant). Load them together before the launcher or the host starts.
+    NSString *variant = [res stringByAppendingPathComponent:@"dm/variant"];
+    NSString *variantEnv = [variant stringByAppendingPathComponent:@"env.txt"];
+    NSString *variantRom = [variant stringByAppendingPathComponent:@"romfs"];
+    NSString *variantText = nil;
+    if ([fm fileExistsAtPath:variant]) {
+        variantText = [NSString stringWithContentsOfFile:variantEnv encoding:NSUTF8StringEncoding error:nil];
+        BOOL directory = NO;
+        if (!variantText.length || ![fm fileExistsAtPath:variantRom isDirectory:&directory] || !directory) {
+            snprintf(g_boot_message, sizeof g_boot_message, "This app's game variant is missing its settings or game data. Rebuild the app.");
+            fprintf(stderr, "[RED] boot: %s\n", g_boot_message);
+            dm_session_events_end_boot_failed(); return 0;
+        }
+    }
     // Environment switch files (for on-device diagnostics: a sideloaded app cannot be given environment variables from outside): one KEY=VALUE per line, # starts a comment; Documents/env.txt takes precedence over dm/env.txt in the bundle (put there by build_ipa.sh's DM_ENV_FILE)
     NSMutableArray<NSString *> *from_file = [NSMutableArray array], *from_launch = [NSMutableArray array];
     for (char **e = environ; *e; e++) {   // set at launch (Xcode, devicectl): before the env files, and the launcher keeps them
@@ -211,19 +226,35 @@ static int boot_env(void) {
     NSDictionary *settings_file = settings_data ? [NSJSONSerialization JSONObjectWithData:settings_data options:0 error:nil] : nil;
     for (NSDictionary *row in settings_file[@"settings"]) if ([row[@"env"] isKindOfClass:NSString.class]) [launcher_keys addObject:row[@"env"]];
 #endif
-    for (NSString *ef in @[[doc stringByAppendingPathComponent:@"env.txt"], [[res stringByAppendingPathComponent:@"dm"] stringByAppendingPathComponent:@"env.txt"]]) {
-        NSString *txt = [NSString stringWithContentsOfFile:ef encoding:NSUTF8StringEncoding error:nil];
+    NSMutableArray<NSString *> *env_files = [NSMutableArray arrayWithArray:@[[doc stringByAppendingPathComponent:@"env.txt"], [[res stringByAppendingPathComponent:@"dm"] stringByAppendingPathComponent:@"env.txt"]]];
+    if (variantText) [env_files insertObject:variantEnv atIndex:0];   // the code variant's own settings win
+    for (NSString *ef in env_files) {
+        BOOL required = [ef isEqualToString:variantEnv];
+        NSString *txt = required ? variantText : [NSString stringWithContentsOfFile:ef encoding:NSUTF8StringEncoding error:nil];
         for (NSString *raw in [txt componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
             NSString *ln = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]; NSRange eq = [ln rangeOfString:@"="];
             if (!ln.length || [ln hasPrefix:@"#"] || eq.location == NSNotFound || !eq.location) continue;
             NSString *k = [ln substringToIndex:eq.location], *v = [ln substringFromIndex:eq.location + 1];
 #if DM_PLAYER_BUILD
-            if (dm_player_diagnostic_key(k.UTF8String) || [launcher_keys containsObject:k] ||
-                ([launcher_keys containsObject:@"DM_METAL_HUD"] && [k isEqualToString:@"MTL_HUD_ENABLED"])) continue;
+            if (!required && (dm_player_diagnostic_key(k.UTF8String) || [launcher_keys containsObject:k] ||
+                ([launcher_keys containsObject:@"DM_METAL_HUD"] && [k isEqualToString:@"MTL_HUD_ENABLED"]))) continue;
 #endif
-            if (!getenv(k.UTF8String)) { setenv(k.UTF8String, v.UTF8String, 0); [from_file addObject:k]; fprintf(stderr, "boot: env %s=%s (%s)\n", k.UTF8String, v.UTF8String, ef.lastPathComponent.UTF8String); }
+            if (required || !getenv(k.UTF8String)) { setenv(k.UTF8String, v.UTF8String, required); [from_file addObject:k]; fprintf(stderr, "boot: env %s=%s (%s)\n", k.UTF8String, v.UTF8String, required ? "variant/env.txt" : ef.lastPathComponent.UTF8String); }
         }
     }
+    // The RomFS overlay, first match wins: the code variant's (its code needs those files), then what an env file or the launch set, then the mod folders the NSP script packed
+    // (--romfs-overlay → <App>/mods/<NNN>, in its priority order), which a player's own overlay can still replace
+    NSMutableArray<NSString *> *overlay = [NSMutableArray array];
+    if (variantText) { [overlay addObject:variantRom]; fprintf(stderr, "boot: embedded code variant's RomFS overlay is active\n"); }
+    const char *extra = getenv("DM_ROMFS_OVERLAY");
+    if (extra && *extra) [overlay addObject:@(extra)];
+    NSString *mods = [res stringByAppendingPathComponent:@"mods"];
+    for (NSString *name in [[fm contentsOfDirectoryAtPath:mods error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
+        BOOL directory = NO; NSString *mod = [mods stringByAppendingPathComponent:name];
+        if ([name hasPrefix:@"."] || ![fm fileExistsAtPath:mod isDirectory:&directory] || !directory) continue;
+        [overlay addObject:mod]; fprintf(stderr, "boot: packed mod folder %s\n", name.UTF8String);
+    }
+    if (overlay.count) setenv("DM_ROMFS_OVERLAY", [overlay componentsJoinedByString:@":"].fileSystemRepresentation, 1);
     setenv("DM_ENV_FILE_KEYS", [from_file componentsJoinedByString:@" "].UTF8String, 1);   // the launcher keeps what an env file set (LauncherSettings.swift)
     setenv("DM_ENV_LAUNCH_KEYS", [from_launch componentsJoinedByString:@" "].UTF8String, 1);   // and what the launch environment set (docs/frontends.md, Saved choices)
     front_hud_env();   // DM_METAL_HUD from the launch environment or an env file
@@ -244,7 +275,7 @@ static int boot_env(void) {
     if (!getenv("DM_LANG") && [lang isKindOfClass:NSString.class] && lang.length) setenv("DM_LANG", lang.UTF8String, 0);
     fprintf(stderr, "boot: game language %s\n", getenv("DM_LANG") ?: "en-US");
     NSString *dm = program_env();
-    if (!dm) { romfs_identity_report(doc); fprintf(stderr, "boot: game files not found (Documents/romfs.img, Documents/romfs or <App>/romfs)\n"); return 0; }
+    if (!dm) { romfs_identity_report(doc); fprintf(stderr, "boot: game files not found (Documents/romfs.img, Documents/romfs or <App>/romfs)\n"); dm_session_events_end_boot_failed(); return 0; }
     setenv("DM_SAVE", [doc stringByAppendingPathComponent:@"save"].fileSystemRepresentation, 0);
     setenv("DM_TEMP", [doc stringByAppendingPathComponent:@"temp"].fileSystemRepresentation, 0);
     // All programs share the application's complete save container and content identity.
@@ -312,6 +343,17 @@ static NSString *program_env(void) {
         NSString *ptsv = [doc stringByAppendingPathComponent:@"programs.tsv"];
         if ([rows writeToFile:ptsv atomically:YES encoding:NSUTF8StringEncoding error:nil]) setenv("DM_PROGRAMS", ptsv.fileSystemRepresentation, 0);
         fprintf(stderr, "boot: program %d of %s (%zu bytes of launch parameter)\n", n, [[plist stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] stringByReplacingOccurrencesOfString:@"\n" withString:@" "].UTF8String, d.length > 4 ? (size_t)d.length - 4 : 0);
+    } else {
+        // RestartProgram of a single-program app saves its opaque parameter before asking the player to reopen.
+        NSString *record = [doc stringByAppendingPathComponent:@"restart_param.bin"];
+        NSString *param = [doc stringByAppendingPathComponent:@"launch_param.bin"];
+        setenv("DM_RESTART_OUT", record.fileSystemRepresentation, 1);
+        if (!rename(record.fileSystemRepresentation, param.fileSystemRepresentation)) {
+            setenv("DM_LAUNCH_PARAM", param.fileSystemRepresentation, 1);
+            setenv("DM_LAUNCHER", "0", 1);
+        } else if (errno != ENOENT) {
+            fprintf(stderr, "[RED] boot: cannot consume restart parameter (errno %d)\n", errno);
+        }
     }
     NSString *romfs = romfs_locate(prog);
     if (!romfs) return nil;

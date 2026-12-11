@@ -29,6 +29,7 @@ DM_UPSCALER	choice	game=游戏自带,metalfx=MetalFX	game	DM_GAME_UPSCALER_N!=0	
 DM_HDR	choice	0=关闭,1=BT.2446,2=游戏自带 HDR?vi-hdr	0	always	Game	HDR	在 HDR（EDR）屏幕上画面更亮。屏幕越亮越费电。
 DM_NVN_ANISO	choice	0=游戏默认,2=2x,4=4x,8=8x,16=16x	0	platform:mac&gfxapi:nvn	Game	纹理过滤	斜视时地面和墙面更清晰。16x 在 Mac 上几乎无额外开销。
 DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	游戏语言		level=basic
+DM_AUDIO_MUTE	toggle	-	0	always	Game	静音
 DM_FULLSCREEN	choice	0=窗口,1=全屏	0	platform:mac	Game	显示模式		level=basic
 DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	窗口失焦时暂停	暂停游戏、画面和音频，直到窗口重新激活。
 DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	自定义视口	在保持画面形状和触控按键位置不变的前提下，缩放并移动横屏画面。
