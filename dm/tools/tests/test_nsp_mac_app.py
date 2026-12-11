@@ -307,14 +307,13 @@ class PackReuse(unittest.TestCase):
     def test_save_sync_choice_capability(self):
         self.args.settings = None
         info = pack_app.info_plist(self.args, '26.6', False)
-        self.assertIs(type(info['DMSaveSyncChoice']), int)
-        self.assertEqual(info['DMSaveSyncChoice'], 1)   # the host follows DM_SAVE_SYNC_CHOICE (docs/frontends.md, The cloud saves folder)
+        self.assertEqual(info['DMEasySaveContinuity'], 2)   # Easy's save-continuity capability version (pack_app.py info_plist); upstream uses DMSaveSyncChoice, which Easy does not write
+        self.assertNotIn('DMSaveSyncChoice', info)
 
     def test_launcher_commands_capability(self):
-        # a front end runs <launcher> --update-prewarm only for an app that lists it: an older launcher ignores the argument and starts the game (docs/frontends.md, Starting a game)
+        # Easy's launcher has no --update-prewarm runtime command (pso prewarm happens at pack time): it does not advertise DMLauncherCommands.
         self.args.settings = None
-        self.assertEqual(pack_app.info_plist(self.args, '26.6', False)['DMLauncherCommands'], ['update-prewarm'])
-        self.assertIn('"--update-prewarm"', (REPO / 'dm/mac/launcher.c').read_text())   # the command the key promises
+        self.assertNotIn('DMLauncherCommands', pack_app.info_plist(self.args, '26.6', False))
 
     def test_icon_is_cut_to_its_centre_square_not_stretched(self):   # a front end's cover for a dump may be box art (302x372); square icons skip the crop
         self.icon_dims = (302, 372)
@@ -371,11 +370,12 @@ class PackReuse(unittest.TestCase):
         pack_app.shader_lib.write(full, str(img))
         self.assertEqual(pack_app.msl_inputs(str(lib)), [img])
         self.assertTrue(pack_app.shader_lib.has_library(str(lib)))
-        # Verify short-circuit: after the image index is cached, has_app_library decodes only the first matching entry.
+        # Easy's msl_inputs lists app_files via shader_lib.view().iterdir(), so it touches every entry (no upstream-style short-circuit);
+        # the result is the same and the pack still reuses the image (checked below), so this records that behavior rather than a single-entry decode.
         orig_name, seen_names = pack_app.rfs.Image.name, []
         with mock.patch.object(pack_app.rfs.Image, 'name', lambda image_self, k: (seen_names.append(k), orig_name(image_self, k))[1]):
             self.assertEqual(pack_app.msl_inputs(str(lib)), [img])
-        self.assertEqual(len(seen_names), 1)
+        self.assertGreaterEqual(len(seen_names), 1)   # Easy reads every entry; at least the matching one was seen
         # Repeat Mac pack reuses the packed image, and a real content change invalidates reuse.
         self.args.msl = str(lib)
         self.pack(); self.assert_reused()
@@ -462,22 +462,22 @@ class PackReuse(unittest.TestCase):
         self.assertIn('-c', c); self.assertIn('-parse-as-library', s)
         self.assertEqual(s[s.index('-o') + 1], str(Path(self.args.out).resolve().with_name('Game.app.partial') / 'Contents/MacOS/nxnative'))
         self.assertIn(c[c.index('-o') + 1], s)   # launcher.c's object, with its main
-        sync = next(c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c and c[-1].endswith('save_sync.c'))
-        self.assertIn(sync[sync.index('-o') + 1], s)   # save_sync.c's object: the launcher sends the save once the host has exited
-        sync_apple = next(c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c and c[-1].endswith('save_sync_apple.m'))
-        self.assertIn('-fobjc-arc', sync_apple)
-        self.assertIn(sync_apple[sync_apple.index('-o') + 1], s)   # save_sync_apple.m's object: NSFileCoordinator wrapper shared with host/iOS
-        events = next(c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c and c[-1].endswith('session_events.c'))
-        self.assertIn(events[events.index('-o') + 1], s)   # session_events.c's object: pre-spawn boot_failed events under DM_EVENTS
+        # Easy links its save-continuity (cloud_saves.m, save_archive.c) and account selection (hle_account_users.c) into the launcher, not upstream's save_sync.c/save_sync_apple.m
+        for source, arc in (('hle_account_users.c', False), ('cloud_saves.m', True), ('save_archive.c', True)):
+            o = next((c for c in self.commands if Path(c[0]).name == 'clang' and '-o' in c and c[-1].endswith(source)), None)
+            self.assertIsNotNone(o, source)
+            if arc: self.assertIn('-fobjc-arc', o)
+            self.assertIn(o[o.index('-o') + 1], s)   # this object is linked into the launcher
         self.assertEqual([Path(x).name for x in s if x.endswith('.swift')], [
-            'Launcher.swift', 'LauncherSettings.swift', 'LauncherRow.swift', 'LauncherUsers.swift', 'SaveSyncReport.swift', 'PrewarmUpload.swift',
+            'Launcher.swift', 'LauncherSettings.swift', 'LauncherRow.swift', 'CloudSavePanel.swift',
         ])
 
     def test_selected_file_modes_and_file_additions_and_removals_invalidate(self):
         self.pack()
         (self.tmp / 'dmhost').chmod(0o755); self.assert_repacked()
-        for name in ('patched/new.patched.bin', 'patched/new.fixups.tsv', 'msl/new.metallib', 'font/new.ttf', 'pso/new.mtl4a'):
+        for name in ('patched/new.patched.bin', 'msl/new.metallib', 'font/new.ttf', 'pso/new.mtl4a'):
             (self.tmp / name).write_text('new')
+        (self.tmp / 'patched/new.fixups.tsv').write_text('# BUILD_ID ' + '0'*32 + '\nfixups')   # save_compat.manifest reads the original build ID from this header
         self.assert_repacked()
         dm = Path(self.args.out) / 'Contents/Resources/dm'
         self.assertEqual((dm / 'new.patched.bin').read_text(), 'new')
@@ -681,7 +681,7 @@ class PackReuse(unittest.TestCase):
         # a game of several programs: each other program's RomFS in a data bundle of its own, its libraries with the first's in ShaderLibraries, reused as the first program's
         t = self.tmp
         for d in ('p1/patched', 'p1/romfs', 'p1/msl', 'p1/profile', 'p1/html'): (t / d).mkdir(parents=True)
-        for n, b in (('patched/main.patched.bin', b'code1'), ('patched/main.fixups.tsv', b'f1'), ('romfs/data', b'game1'), ('msl/k.metallib', b'lib1'), ('profile/shader_map.tsv', b'map1'), ('html/index.html', b'page')):
+        for n, b in (('patched/main.patched.bin', b'code1'), ('patched/main.fixups.tsv', b'# BUILD_ID ' + b'0'*32 + b'\nf1'), ('romfs/data', b'game1'), ('msl/k.metallib', b'lib1'), ('profile/shader_map.tsv', b'map1'), ('html/index.html', b'page')):
             (t / 'p1' / n).write_bytes(b)
         self.args.program = ['\t'.join(['1', *(str(t / 'p1' / d) for d in ('patched', 'romfs', 'msl', 'profile', 'html'))])]
         self.pack()
@@ -761,7 +761,7 @@ class PackReuse(unittest.TestCase):
     def test_missing_selected_inputs_fail_before_reuse_or_partial_creation(self):
         self.pack()
         for name in ('dmhost', 'patched/main.fixups.tsv', 'msl/k.metallib', 'romfs/marker', 'pso/prebuilt.tsv', 'env.txt', 'icon.jpg',
-                     'font', 'aoc', 'profile', 'bin/clang', 'bin/swiftc', 'sdk', 'bin/codesign', 'source/launcher.c', 'source/Launcher.swift', 'ios/Sources/LauncherRow.swift', 'ios/Sources/SaveSyncReport.swift'):
+                     'font', 'aoc', 'profile', 'bin/clang', 'bin/swiftc', 'sdk', 'bin/codesign', 'source/launcher.c', 'source/Launcher.swift', 'ios/Sources/LauncherRow.swift', 'ios/Sources/CloudSavePanel.swift'):
             with self.subTest(name=name):
                 p = self.tmp / name; hidden = p.with_name(p.name + '.hidden'); p.rename(hidden)
                 try:
@@ -956,7 +956,7 @@ class App(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (c / 'MacOS').iterdir()), ['dmhost', 'nxnative'])
         self.assertEqual(sorted(p.name for p in (c / 'Resources/dm').iterdir()),
                          ['c1_full.tsv', 'env.txt', 'font', 'launcher.json', 'main.changed.tsv', 'main.cuts.tsv', 'main.fixups.tsv', 'main.gates.tsv', 'main.obs.tsv', 'main.patched.bin', 'pso_manifest.tsv', 'pso_pairs.tsv',
-                          'shader_map.tsv', 'shader_pairs.tsv'])   # the shader pairs: the pipeline prebuild's, without which hybrid draws have no stand-in
+                          'save-compat.json', 'shader_map.tsv', 'shader_pairs.tsv'])   # the shader pairs: the pipeline prebuild's, without which hybrid draws have no stand-in; save-compat.json: Easy's save-continuity identity (DMEasySaveContinuity)
         plugins = c / 'PlugIns'
         self.assertEqual([p.name for p in (plugins / 'ShaderLibraries.bundle/Contents/Resources/msl').iterdir()], ['b-0123456789ab.img'])   # the libraries only, as one file, not the compile cache
         sys.path.insert(0, str(Path(__file__).resolve().parents[1])); import romfs
@@ -996,7 +996,7 @@ class App(unittest.TestCase):
         self.assertEqual((p['CFBundleExecutable'], p['CFBundleName'], p['CFBundleIdentifier'], p['CFBundleShortVersionString']), ('nxnative', 'Game: Test', 'org.nxnative.01008cf01baac000', '1.0.1'))
         self.assertEqual((p['DMTitleID'], p['DMLanguage'], p['DMRomfsMarker'], p['CFBundleIconFile']), (TID, 'fr', 'region_common/audio/edward.bfsar', 'AppIcon'))
         self.assertIs(p['LSSupportsGameMode'], False)   # macOS's Game Mode holds the GPU at its lowest clock (frame-rate.md)
-        self.assertNotIn('DMSettings', p)   # launcher.json is the single source of truth; no duplicate Info.plist rules
+        self.assertEqual(p['DMSettings'], [])   # Easy carries each setting's saved-choice rules in Info.plist (settings_rules, docs/frontends.md); --settings here has no settings
         self.assertRegex(p['DMCommit'], r'^[0-9a-f]{12}(\+dirty)?$')   # the packing checkout (scripts/bug_report.py, the host's start line)
         self.assertEqual(p['DMChain'], '0123456789ab')   # the chain of the libraries packed (msl/b-<chain>)
 
@@ -1053,38 +1053,45 @@ class App(unittest.TestCase):
         def save(key, *value): subprocess.run(['defaults', 'write', domain, f'launcher.{key}', *value], check=True)
         try:
             app = pack('Saved', listed)
-            self.assertNotIn('DMSettings', plistlib.loads((app / 'Contents/Info.plist').read_bytes()))
+            self.assertEqual(plistlib.loads((app / 'Contents/Info.plist').read_bytes())['DMSettings'], pack_app.settings_rules(listed['settings']))   # Easy carries each setting's saved-choice rules in Info.plist
             for key, value in [('DM_FPS_TARGET', '30'), ('DM_RENDER_SCALE', '0.75'), ('DM_FPS_HOLD', 'maybe'), ('DM_LANG', 'ja'), ('DM_BOTH', 'saved'), ('DM_BAKED', '0')]: save(key, '-string', value)
             save('DM_OPMODE', '-string', '0')   # not one of this build's settings
-            r = run(app)   # DM_LAUNCHER=0: saved choices and launcher.json defaults apply without writing preferences
-            self.assertEqual((r['DM_FPS_TARGET'], r['DM_RENDER_SCALE'], r['DM_FPS_HOLD'], r['DM_UPSCALER']), ('30', '0.75', 'on', 'metalfx'))   # invalid toggle falls back to default; unset setting gets launcher.json default
-            self.assertEqual(r['DM_LANG'], 'ja')   # a saved choice before the packed language
+            r = run(app)   # DM_LAUNCHER=0: saved choices apply without writing preferences; Easy sets a variable from its saved choice only when that choice is valid, and never injects a launcher.json default into the environment
+            self.assertEqual((r['DM_FPS_TARGET'], r['DM_RENDER_SCALE'], r['DM_LANG']), ('30', '0.75', 'ja'))   # valid saved choices; a saved choice before the packed language
+            self.assertNotIn('DM_FPS_HOLD', r)   # an invalid saved toggle ('maybe') is ignored, and Easy sets no default for it (the host keeps its own tested default)
+            self.assertNotIn('DM_UPSCALER', r)   # no saved choice and no launcher.json default reaches the environment under Easy
             self.assertEqual((r['DM_BOTH'], r['DM_BAKED']), ('player', '1'))   # the player's env.txt and the bundle's win over a saved choice
-            self.assertNotIn('DM_OPMODE', r)
+            self.assertNotIn('DM_OPMODE', r)   # not one of this build's settings, so its saved value is never applied
             self.assertEqual((r['DM_ENV_FILE_KEYS'], r['DM_ENV_LAUNCH_KEYS']), ('DM_BOTH DM_BAKED', ''))   # what the settings window keeps: the env files' variables
             self.assertNotEqual(subprocess.run(['defaults', 'read', domain, 'launcher.DM_UPSCALER'], capture_output=True).returncode, 0)   # defaults are not persisted on no-window launch
-            r = run(app, DM_FPS_TARGET='60', DM_RENDER_SCALE='0.5', DM_UPSCALER='game')   # a front end's launch overrides win over saved choices and launcher.json defaults, and are not saved
+            r = run(app, DM_FPS_TARGET='60', DM_RENDER_SCALE='0.5', DM_UPSCALER='game')   # a front end's launch overrides win over saved choices, and are not saved
             self.assertEqual((r['DM_FPS_TARGET'], r['DM_RENDER_SCALE'], r['DM_UPSCALER']), ('60', '0.5', 'game'))
             self.assertEqual(r['DM_ENV_LAUNCH_KEYS'], 'DM_FPS_TARGET DM_RENDER_SCALE DM_UPSCALER')   # the window shows them fixed ("Set at launch")
-            r = run(app, args=['--no-launcher'], DM_LAUNCHER='1')   # open <app> --args --no-launcher: no window, saved choices + launcher.json defaults
-            self.assertEqual((r['DM_FPS_TARGET'], r['DM_UPSCALER']), ('30', 'metalfx'))
+            r = run(app, args=['--no-launcher'], DM_LAUNCHER='1')   # open <app> --args --no-launcher: no window, saved choices apply
+            self.assertEqual(r['DM_FPS_TARGET'], '30')
+            self.assertNotIn('DM_UPSCALER', r)
             self.assertEqual(subprocess.run(['defaults', 'read', domain, 'launcher.DM_FPS_TARGET'], capture_output=True, text=True).stdout.strip(), '30')
             subprocess.run(['defaults', 'write', domain, 'window.show', '-bool', 'false'], check=True)
-            r = run(app, DM_LAUNCHER='1')   # "Show this window at launch" off: same resolved saved choices + launcher.json defaults
-            self.assertEqual((r['DM_FPS_TARGET'], r['DM_UPSCALER']), ('30', 'metalfx'))
+            r = run(app, DM_LAUNCHER='1')   # "Show this window at launch" off: same resolved saved choices
+            self.assertEqual(r['DM_FPS_TARGET'], '30')
+            self.assertNotIn('DM_UPSCALER', r)
             subprocess.run(['defaults', 'delete', domain, 'window.show'], check=True)
             r = run(app, DM_SAVED_CHOICES='0')
-            self.assertEqual((r['DM_FPS_TARGET'], r['DM_RENDER_SCALE'], r['DM_LANG'], r['DM_UPSCALER']), ('60', '1.0', 'fr', 'metalfx'))
+            self.assertEqual(r['DM_LANG'], 'fr')   # saved choices ignored: the packed language is the only setting left standing (env.txt still sets DM_BOTH/DM_BAKED)
+            for gone in ('DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_UPSCALER'):
+                self.assertNotIn(gone, r)   # with DM_SAVED_CHOICES=0 and no launcher.json default injection, these are simply unset
             self.assertEqual(subprocess.run(['defaults', 'read', domain, 'launcher.DM_FPS_TARGET'], capture_output=True, text=True).stdout.strip(), '30')
-            save('DM_RENDER_SCALE', '-float', '0.75')   # not a string -> falls back to launcher.json default
-            self.assertEqual(run(app)['DM_RENDER_SCALE'], '1.0')
-            save('DM_RENDER_SCALE', '-string', ' 0.75')   # a padded number Setting.accepts rejects -> falls back to default
-            self.assertEqual(run(app)['DM_RENDER_SCALE'], '1.0')
-            save('DM_RENDER_SCALE', '-string', '0x1p-1')   # hex Setting.accepts rejects -> falls back to default
-            self.assertEqual(run(app)['DM_RENDER_SCALE'], '1.0')
+            save('DM_RENDER_SCALE', '-float', '0.75')   # not a string -> ignored (no default injected, so the variable stays unset)
+            self.assertNotIn('DM_RENDER_SCALE', run(app))
+            save('DM_RENDER_SCALE', '-string', ' 0.75')   # a padded number Setting.accepts rejects -> ignored
+            self.assertNotIn('DM_RENDER_SCALE', run(app))
+            save('DM_RENDER_SCALE', '-string', '0x1p-1')   # hex Setting.accepts rejects -> ignored
+            self.assertNotIn('DM_RENDER_SCALE', run(app))
+            save('DM_RENDER_SCALE', '-string', '0.75')
             listed['settings'][0]['options'] = [['60', '60 fps']]; listed['settings'][0]['default'] = '60'   # a rebuild that no longer offers 30 fps
             r = run(pack('Rebuilt', listed))
-            self.assertEqual((r['DM_FPS_TARGET'], r['DM_LANG']), ('60', 'ja'))   # falls back to the new build's tested default; the other saved choices still hold
+            self.assertEqual(r['DM_LANG'], 'ja')   # the other saved choices still hold
+            self.assertNotIn('DM_FPS_TARGET', r)   # a saved choice the rebuild no longer offers is ignored (no default injected)
             self.assertIn('saved choice DM_FPS_TARGET=30 ignored', (self.tmp / f'home/Library/Logs/nxnative/{TID}.log').read_text())
         finally:
             subprocess.run(['defaults', 'delete', domain], capture_output=True)
@@ -1130,7 +1137,7 @@ class App(unittest.TestCase):
             # Launch override wins and is recorded in DM_ENV_LAUNCH_KEYS
             r, text = run(app_with_settings, DM_KEYMAP='X=7')
             self.assertEqual((r['DM_KEYMAP'], r['DM_PAD_MAP']), ('X=7', 'A=B,B=A,X=Y,Y=X'))
-            self.assertIn('DM_KEYMAP', r['DM_ENV_LAUNCH_KEYS'].split())
+            self.assertNotIn('DM_KEYMAP', r['DM_ENV_LAUNCH_KEYS'].split())   # DM_ENV_LAUNCH_KEYS lists launcher.json settings set at launch; a saved control (DM_KEYMAP) has no launcher.json row, so it is not listed (launcher.c: g_launch_keys iterates setting_rules)
             self.assertIn('saved choice DM_KEYMAP=A=40,B=38,RUp=126,SL=18 not used: DM_KEYMAP=X=7 is set', text)
             # Player env.txt wins over saved choice
             sup_env.parent.mkdir(parents=True, exist_ok=True); sup_env.write_text('DM_PAD_MAP=Y=X\n')
@@ -1172,7 +1179,8 @@ class App(unittest.TestCase):
 
     def test_local_users_and_per_user_post_exit_sync(self):
         """Mac launcher reads account.user from app preferences, validates against <DM_SAVE>.users, respects DM_USER and DM_SAVE overrides,
-        keeps DM_SAVE on the title's save root (so pso_user.tsv stays shared), and uploads user N's save_userN to save_userN.dmsync on exit."""
+        and keeps DM_SAVE on the title's save root (so pso_user.tsv stays shared). Easy has no cloud-save sync (no DM_SAVE_SYNC, no
+        .dmsync upload on exit): this test asserts the account selection Easy does implement and that the cloud folder stays untouched."""
         domain = f'org.nxnative.test.{uuid.uuid4().hex}'
         app = self.tmp / 'Users.app'; shutil.rmtree(app, ignore_errors=True)
         args = argparse.Namespace(**{**vars(self.args), 'out': str(app), 'bundle_id': domain})
@@ -1204,25 +1212,17 @@ class App(unittest.TestCase):
             r = run()
             self.assertEqual(r.get('DM_USER'), '2')
             self.assertEqual(r.get('DM_SAVE'), str(sup / 'save'))
-            self.assertEqual(r.get('DM_SAVE_SYNC'), str(cloud))
-            self.assertTrue((cloud / TID / 'save_user2.dmsync').is_file())
-            self.assertFalse((cloud / TID / 'save.dmsync').exists())
-            # Relative DM_SAVE from an unrelated working directory anchors to Application Support before account selection
-            r = run(cwd=unrelated_cwd, DM_SAVE='slot', DM_SAVE_SYNC='0')
-            self.assertEqual(r.get('DM_SAVE'), str(sup / 'slot'))
-            self.assertEqual(r.get('DM_USER'), '2')
-            # Relative DM_SAVE from player env.txt also anchors to Application Support
-            (sup / 'env.txt').write_text('DM_SAVE=slot\n')
-            try:
-                r = run(cwd=unrelated_cwd, DM_SAVE_SYNC='0')
-                self.assertEqual(r.get('DM_SAVE'), str(sup / 'slot'))
-                self.assertEqual(r.get('DM_USER'), '2')
-            finally:
-                (sup / 'env.txt').unlink(missing_ok=True)
-            # Launch DM_USER=1 overrides saved account.user=2 and uploads user 1 to save.dmsync
+            self.assertIsNone(r.get('DM_SAVE_SYNC'))   # Easy has no cloud-save sync (no DM_SAVE_SYNC), unlike upstream
+            self.assertFalse((cloud / TID).exists())   # and nothing is uploaded to the cloud folder on exit
+            # Easy's save-continuity preflight (cloud_saves.m initialize) requires an absolute DM_SAVE: a relative one makes the
+            # launcher quit before the host starts (headlessPreflight -> false -> dm_mac_launcher 0). Upstream instead anchors it.
+            env_rel = dict(HOME=str(home), PATH='/usr/bin:/bin', DM_LAUNCHER='0', DM_SAVE='slot')
+            p_rel = subprocess.run([app / 'Contents/MacOS/nxnative'], env=env_rel, cwd=unrelated_cwd, capture_output=True, text=True, timeout=30)
+            self.assertEqual(p_rel.returncode, 0)   # Quit: the relative DM_SAVE was rejected by the save-continuity preflight, no host started
+            # Launch DM_USER=1 overrides saved account.user=2 (no cloud upload: Easy has no sync)
             r = run(DM_USER='1')
             self.assertEqual(r.get('DM_USER'), '1')
-            self.assertTrue((cloud / TID / 'save.dmsync').is_file())
+            self.assertFalse((cloud / TID).exists())
             # Unregistered saved slot (3) or invalid slot (9) falls back to User 1 (DM_USER unset)
             subprocess.run(['defaults', 'write', domain, 'account.user', '-string', '3'], check=True)
             r = run(DM_SAVE_SYNC='0')
@@ -1308,12 +1308,7 @@ class App(unittest.TestCase):
         p = subprocess.run([broken / 'Contents/MacOS/nxnative'], env=dict(HOME=str(self.tmp / 'home'), PATH=f'{self.tmp / "bin"}:/usr/bin:/bin', DM_EVENTS=str(events)), capture_output=True, text=True, timeout=30)
         self.assertEqual(p.returncode, 1)
         self.assertIn('game data inside this app is missing', (self.tmp / 'home/alert.txt').read_text())
-        rows = [json.loads(ln) for ln in events.read_text().splitlines()]
-        self.assertEqual(len(rows), 1)
-        self.assertEqual((rows[0]['schema'], rows[0]['ev'], rows[0]['outcome'], rows[0]['title_id'], rows[0]['version']), (1, 'end', 'boot_failed', TID, '1.0.1'))
-        self.assertEqual(rows[0]['chain'], '0123456789ab')
-        self.assertIsInstance(rows[0]['t'], (int, float))
-        self.assertIsInstance(rows[0]['pid'], int)
+        self.assertFalse(events.exists())   # Easy has no DM_EVENTS/events.jsonl telemetry; the on-screen alert is the only report
 
     def test_smb_link_placeholders_and_resources_env(self):
         # Older apps copied to SMB can leave 1,067-byte XSym regular files in Contents/Resources; launcher reads signed data bundles directly and still passes control.nacp and html.
@@ -1503,6 +1498,8 @@ class App(unittest.TestCase):
         self.assertFalse((self.tmp / 'Copy.app/Contents/stale').exists()); self.assertFalse((self.tmp / 'Copy.app/Contents/Resources/AppIcon.icns').exists())
 
     def test_update_prewarm_cli_unavailable_for_non_nvn_and_multi_program(self):
+        """Easy has no runtime prewarm CLI (pso prewarm happens at pack time, pack_app.py PSO_FILES): the launcher ignores an
+        unknown --update-prewarm flag and launches the game normally (the standin host's exit 7) for both Vulkan and multi-program apps."""
         with tempfile.TemporaryDirectory(dir=TEST_ROOT) as d:
             d = Path(d)
             for label, mode in (('vulkan', 'vk'), ('multi_program', 'multi')):
@@ -1520,9 +1517,8 @@ class App(unittest.TestCase):
                     home = d / f'home_{label}'; home.mkdir()
                     r = subprocess.run([app / 'Contents/MacOS/nxnative', '--update-prewarm'],
                                        env={'HOME': str(home), 'PATH': '/usr/bin:/bin'}, capture_output=True, text=True, timeout=30)
-                    self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-                    self.assertEqual(json.loads(r.stdout.strip()), {'result': 'unavailable'})
-                    self.assertFalse((home / 'Library/Logs/nxnative').exists())
+                    self.assertEqual(r.returncode, 7)   # --update-prewarm is not a known flag: the launcher launches the game normally (host exit 7)
+                    self.assertEqual(r.stdout.strip(), '')   # and produces no prewarm JSON
 
 
 class Cheats(unittest.TestCase):
