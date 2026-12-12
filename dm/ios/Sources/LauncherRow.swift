@@ -32,12 +32,17 @@ struct SettingRow: View {
         Group {
             switch s.kind {
             case "choice":
-                Picker(selection: m.binding(s)) {
-                    ForEach(offeredOptions(s, current: m.values[s.env]), id: \.[0]) { Text($0[1]).tag($0[0]) }
-                } label: {
+                // Label on the left, the menu picker on the right. A bare Picker(label:) drops the label on iOS when it does not fit in the menu's own
+                // title row, so the row draws the label itself and the picker shows only the value.
+                HStack(alignment: .firstTextBaseline) {
                     settingLabel
+                    Spacer(minLength: 8)
+                    Picker("", selection: m.binding(s)) {
+                        ForEach(offeredOptions(s, current: m.values[s.env]), id: \.[0]) { Text($0[1]).tag($0[0]) }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
                 }
-                .pickerStyle(.menu)
             case "range":
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

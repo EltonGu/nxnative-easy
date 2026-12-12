@@ -1,0 +1,274 @@
+// The in-game settings panel (the gear's menu entry, DmGamepad.m showMenu → dm_gamepad_present_settings). Mirrors the Mac app's settings panel
+// (dm/host/front_mac.m DmCheatsPanel + dm/host/cheats_panel_model.h): the same four categories on the left — 显示 / 操控 / 贡献 / 金手指 — and the same
+// row names, so a player moves between iPhone and Mac without relearning it. Unlike Mac, every settings row is a live control on iOS (it writes the
+// launcher's saved choice and, where the running game takes it at once, front_ios.m dm_setting_live), because the panel is opened over the running game.
+//
+// The setting rows are the launcher's own settings (LauncherModel, LauncherSettings.swift) grouped under the four categories; a panel row maps to the
+// one setting it stands for (or the group it turns on). What the panel adds over the old UIMenu: the category rail, the 编辑控制 row that opens the
+// touch-control editor, and every setting on one screen instead of a deep menu. The Cheats category is the same 金手指 list the old menu showed.
+import SwiftUI
+import UIKit
+
+// One entry on the settings panel: a title, an optional subtitle, and either a live control (a Setting from the launcher) or a tap action.
+private enum PanelRow {
+    case setting(Setting)                 // a choice / range / toggle from the launcher's settings
+    case group([Setting])                  // a row that shows several sub-settings (e.g. 画面大小: viewport size + position)
+    case action(title: String, note: String, button: String, run: () -> Void)   // a button row (编辑控制 → 打开编辑器)
+}
+
+// The four categories, in the order cheats_panel_model.h gives them, with the rows this panel draws for each. A setting the game does not have
+// (its launcher.json lacks the env) is simply absent: the row list is filtered against the model, so a game without HDM/resolution shows fewer rows.
+private func categoryRows(_ cat: PanelCategory, model: LauncherModel) -> [PanelRow] {
+    func s(_ env: String) -> Setting? { model.settings.first { $0.env == env } }
+    var rows: [PanelRow] = []
+    switch cat {
+    case PANEL_CAT_DISPLAY:   // 显示
+        // 画面大小 = the viewport size on iOS (DM_VIEWPORT_SCALE, live); keep the panel's name even though the launcher calls it 画面大小 too
+        if let v = s("DM_VIEWPORT_SCALE") { rows.append(.setting(v)) }
+        if let v = s("DM_VIEWPORT_X") { rows.append(.setting(v)) }
+        if let v = s("DM_VIEWPORT_Y") { rows.append(.setting(v)) }
+        if let v = s("DM_ROTATION") { rows.append(.setting(v)) }
+        if let v = s("DM_SHOW_FPS") { rows.append(.setting(v)) }
+        if let v = s("DM_SCREEN_ASPECT") { rows.append(.setting(v)) }
+    case PANEL_CAT_CONTROL:   // 操控
+        // 手柄布局 is a launcher choice handled by the gamepad (dm_pad_layout); the touch editor is the panel's own 编辑控制 row
+        rows.append(.action(title: "编辑控制", note: "拖动、缩放、透明度与预设，游戏内实时编辑", button: "打开编辑器", run: { dm_gamepad_open_editor() }))
+        for env in ["DM_TOUCH_HAPTICS", "DM_MENU_BUTTON", "DM_RUMBLE", "DM_RUMBLE_GAIN", "DM_RUMBLE_MIN", "DM_PAD_PRESS_TO_JOIN",
+                    "DM_STICK_DEADZONE_L", "DM_STICK_DEADZONE_R", "DM_SW2", "DM_NETWORK", "DM_MIC", "DM_MIC_GAIN"] {
+            if let v = s(env) { rows.append(.setting(v)) }
+        }
+    case PANEL_CAT_CONTRIBUTE:   // 贡献
+        if PrewarmUpload.available {
+            rows.append(.action(title: "预热贡献", note: PrewarmUpload.detail, button: PrewarmUpload.enabled ? "已开启 ▸" : "开启 ▸",
+                                run: { PrewarmUpload.setEnabled(!PrewarmUpload.enabled) }))
+        }
+    default: break
+    }
+    return rows
+}
+
+// The panel. A sheet over the game (full screen, dark). Left rail = the four categories; right = the category's rows.
+struct SettingsPanelView: View {
+    @ObservedObject var m: LauncherModel
+    let categories: [PanelCategory]
+    let onOpenEditor: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var cat: PanelCategory = PANEL_CAT_CONTROL   // the panel opens on 操控 (the gear is reached for the pad and the editor most often)
+    @State private var launch = Date()                    // a tick to redraw after an action changes ephemeral state (prewarm)
+
+    var body: some View {
+        // The panel is one centered card floating on a darker page (games run in landscape, where a full-bleed panel
+        // would leave the right side empty): rounded, stroked, capped at 900 pt, with margins on every side.
+        ZStack {
+            Color(red: 0.06, green: 0.07, blue: 0.08).ignoresSafeArea()
+            HStack(spacing: 0) {
+                rail.frame(width: 168)
+                Divider().overlay(Color(white: 0.22))
+                page
+            }
+            .background(Color(red: 0.11, green: 0.12, blue: 0.14))
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.22), lineWidth: 1))
+            .frame(maxWidth: 900, maxHeight: .infinity)
+            .padding(.vertical, 22).padding(.horizontal, 28)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    // Left rail: the title and the four categories, the current one picked in the launcher's orange.
+    private var rail: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("游戏设置").font(.title2.weight(.bold)).padding(.bottom, 14)
+            ForEach(categories, id: \.self) { c in
+                Button { cat = c } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: icon(c)).frame(width: 20)
+                        Text(String(cString: panel_category_name(Int32(c.rawValue))))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(cat == c ? kAccent.opacity(0.30) : .clear))
+                    .foregroundStyle(cat == c ? kAccent : Color(white: 0.85))
+                }.buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 14).padding(.top, 20)
+    }
+
+    private func icon(_ c: PanelCategory) -> String {
+        switch c {
+        case PANEL_CAT_DISPLAY: return "display"
+        case PANEL_CAT_CONTROL: return "gamecontroller"
+        case PANEL_CAT_CONTRIBUTE: return "arrow.up.circle"
+        default: return "star"
+        }
+    }
+
+    // The right page: the category title, a one-line heading, then the rows in a grouped card, and a Done button at the foot.
+    private var page: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(cString: panel_category_name(Int32(cat.rawValue)))).font(.title3.weight(.semibold))
+                Text(heading).font(.footnote).foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 12)
+            // The rows keep a comfortable width on a landscape phone (games run in landscape): the card, not the whole
+            // right page, is capped, and the leftover space stays on the right so a wide screen does not stretch rows apart.
+            ScrollView {
+                VStack(spacing: 0) {
+                    if cat == PANEL_CAT_CHEATS {
+                        CheatsPanelContent()
+                    } else {
+                        let rows = categoryRows(cat, model: m)
+                        ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                            panelRow(row)
+                            if i < rows.count - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
+                        }
+                    }
+                }
+                .frame(maxWidth: 680, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.15, green: 0.16, blue: 0.18)))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+            }
+            // The Done button sits in its own footer bar, separated from the scrolling card by a divider and clear
+            // spacing, so on a short landscape screen it never looks glued to the last row.
+            VStack(spacing: 0) {
+                Divider().overlay(Color(white: 0.20))
+                HStack {
+                    Spacer()
+                    Button("完成") { dismiss() }
+                        .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
+                }
+                .frame(maxWidth: 700)
+                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 16)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Color(red: 0.11, green: 0.12, blue: 0.14))
+        }
+    }
+
+    private var heading: String {
+        switch cat {
+        case PANEL_CAT_DISPLAY: return "画面、方向与帧率"
+        case PANEL_CAT_CONTROL: return "摇杆、按键与编辑控制布局"
+        case PANEL_CAT_CONTRIBUTE: return "预热贡献"
+        default: return "游戏金手指"
+        }
+    }
+
+    @ViewBuilder private func panelRow(_ row: PanelRow) -> some View {
+        switch row {
+        case .setting(let s):
+            SettingRow(s: s, m: m).padding(.horizontal, 16).padding(.vertical, 8)
+        case .group(let list):
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(list) { SettingRow(s: $0, m: m) }
+            }.padding(.horizontal, 16).padding(.vertical, 8)
+        case .action(let title, let note, let button, let run):
+            // Title and note on top, the button on its own line, trailing: a phone's panel column is too narrow for a
+            // long button and a long note side by side (the button text or the note wraps to one glyph per line otherwise).
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                    if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                }
+                HStack {
+                    Spacer()
+                    Button(button) { run(); launch = Date() }
+                        .buttonStyle(.borderedProminent).tint(kAccent).fixedSize()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+        }
+    }
+}
+
+private let kAccent = Color(red: 0.94, green: 0.43, blue: 0.20)   // the launcher panel's orange (#F06E32)
+
+// The 金手指 page: the same list the old UIMenu's 金手指 submenu showed (GameMenu.cheatRows), as toggles on a page.
+private struct CheatsPanelContent: View {
+    @State private var tick = 0
+    var body: some View {
+        VStack(spacing: 0) {
+            if dm_cheats_found() != 0 {
+                let n = Int(dm_cheats_ncheats())
+                // master switch
+                cheatToggleRow(name: "全部金手指", on: dm_cheats_master() != 0, disabled: false) {
+                    dm_cheats_master_set(dm_cheats_master() != 0 ? 0 : 1); tick &+= 1
+                }
+                Divider().overlay(Color(white: 0.20)).padding(.leading, 16)
+                if dm_cheats_safe() != 0 {
+                    HStack {
+                        Text("安全模式：上次未正常退出，全部金手指已关闭").font(.footnote).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("恢复") { dm_cheats_safe_restore(); tick &+= 1 }.buttonStyle(.bordered)
+                    }.padding(.horizontal, 16).padding(.vertical, 8)
+                    Divider().overlay(Color(white: 0.20)).padding(.leading, 16)
+                }
+                ForEach(0..<n, id: \.self) { i in
+                    let kind = Int(dm_cheat_kind_at(Int32(i)))
+                    let name = String(cString: dm_cheat_name_at(Int32(i)))
+                    if kind == 3 {   // label / section
+                        Text(name).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 6)
+                    } else if kind == 2 {   // refused by the engine: disabled with its reason
+                        let why = String(cString: dm_cheat_why_at(Int32(i)))
+                        Text(name + why).font(.footnote).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 6)
+                    } else if kind == 1 {   // master entry: always on, no toggle
+                        cheatToggleRow(name: name, on: true, disabled: true) {}
+                    } else {
+                        cheatToggleRow(name: name, on: dm_cheat_on_at(Int32(i)) != 0, disabled: false) {
+                            dm_cheat_toggle(Int32(i)); tick &+= 1
+                        }
+                    }
+                    if i < n - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
+                }
+                HStack {
+                    Spacer()
+                    Button("重载") { dm_cheats_reload(); tick &+= 1 }.buttonStyle(.bordered)
+                }.padding(.horizontal, 16).padding(.vertical, 8)
+            } else {
+                Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20)
+            }
+        }
+        .id(tick)
+    }
+
+    private func cheatToggleRow(name: String, on: Bool, disabled: Bool, action: @escaping () -> Void) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Toggle("", isOn: Binding(get: { on }, set: { _ in if !disabled { action() } }))
+                .labelsHidden().disabled(disabled)
+        }.padding(.horizontal, 16).padding(.vertical, 8)
+    }
+}
+
+// Present the panel over whatever view controller is on top (the game's). Called from DmGamepad.m's showMenu path (dm_gamepad_present_settings);
+// the panel dismisses itself with 完成, and 打开编辑器 dismisses it first so the editor's tool panel is not behind it.
+@MainActor func presentSettingsPanel(from root: UIViewController) {
+    guard let model = gameMenuModel else { return }
+    var parent = root
+    while let p = parent.presentedViewController { parent = p }
+    var cats: [PanelCategory] = []
+    for c in 0..<panel_category_count() { cats.append(PanelCategory(rawValue: UInt32(c))) }
+    let view = SettingsPanelView(m: model, categories: cats, onOpenEditor: {
+        // dismiss the panel first, so the game (and the editor's tool panel) is on top, then open the editor
+        parent.dismiss(animated: true) { dm_gamepad_open_editor() }
+    })
+    let h = DmHostingController(rootView: view)
+    h.modalPresentationStyle = .fullScreen
+    parent.present(h, animated: true)
+}
+
+// The C entry DmGamepad.m's dm_gamepad_present_settings calls (it passes the game's root view controller).
+@_cdecl("dm_ios_present_settings_panel")
+public func dmIOSPresentSettingsPanel(_ root: UnsafeMutableRawPointer) {
+    let vc = Unmanaged<UIViewController>.fromOpaque(root).takeUnretainedValue()
+    DispatchQueue.main.async { presentSettingsPanel(from: vc) }
+}

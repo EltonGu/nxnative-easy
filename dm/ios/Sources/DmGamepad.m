@@ -271,8 +271,7 @@ static int cp_handle_key(GCKeyCode code, BOOL pressed);   // Controller applet p
     int _selected;
     UITouch *_dragTouch; CGPoint _dragStart, _dragHome;
     CGRect _lastSafe;
-    UIButton *_editButton, *_chooseButton, *_profileButton, *_saveAsButton;
-    NSTimer *_editFade;                            // idle timer: fades the Edit controls button out after EDIT_FADE_IDLE s of no touch
+    UIButton *_chooseButton, *_profileButton, *_saveAsButton;   // _editButton is gone: the editor opens from the settings panel (dm_gamepad_open_editor)
     CGFloat _editAlphaSaved;                       // the button's title alpha, restored when it fades back in
     UIView *_tools;
     UISlider *_sizeSlider, *_alphaSlider;
@@ -773,7 +772,6 @@ static void placeLabel(CATextLayer *t, CGPoint c, CGFloat fs) {
     CGFloat u = self.u;
     CGRect safe = self.safe;
     if (!CGRectEqualToRect(safe, _lastSafe)) { _lastSafe = safe; [self reset]; }
-    _editButton.frame = CGRectMake(CGRectGetMidX(safe)-65, CGRectGetMinY(safe)+46, 130, 32);
     _tools.frame = CGRectMake(CGRectGetMidX(safe)-160, CGRectGetMidY(safe)-112, 320, 224);
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     CGFloat scale = MAX(self.traitCollection.displayScale, 1);
@@ -862,33 +860,8 @@ static void placeLabel(CATextLayer *t, CGPoint c, CGFloat fs) {
     [b setTitleColor:UIColor.whiteColor forState:UIControlStateNormal]; b.layer.cornerRadius = 6;
     [b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside]; [parent addSubview:b]; return b;
 }
-// The Edit controls button fades itself out after EDIT_FADE_IDLE s without a touch, so it stops covering the
-// picture; while faded it stays in place (touchable) and the next touch on it brings it back and opens the editor.
-// Any touch on the view (a key, the stick, the game) restarts the idle timer, so it only fades when the player is idle.
-static const NSTimeInterval EDIT_FADE_IDLE = 5.0;   // seconds of no touch before the button fades out
-static const CGFloat EDIT_FADE_ALPHA = 0.22;        // the button's title fades to this, so it reads as "there but quiet"
-static const CGFloat EDIT_FADE_BG = 0.10;           // and its background to this
-- (void)editFadeArm {
-    [_editFade invalidate]; _editFade = nil;
-    if (_padOff || _editing) { [self editFadeShow]; return; }   // hidden by a controller, or being used: stay fully shown
-    _editFade = [NSTimer scheduledTimerWithTimeInterval:EDIT_FADE_IDLE target:self selector:@selector(editFadeOut) userInfo:nil repeats:NO];
-}
-- (void)editFadeShow {
-    [_editFade invalidate]; _editFade = nil;
-    _editButton.titleLabel.alpha = 1; _editButton.backgroundColor = [UIColor colorWithWhite:0.12 alpha:0.95];
-}
-- (void)editFadeOut {
-    _editFade = nil;
-    if (_padOff || _editing) return;
-    [UIView animateWithDuration:0.4 animations:^{
-        self->_editButton.titleLabel.alpha = EDIT_FADE_ALPHA;
-        self->_editButton.backgroundColor = [UIColor colorWithWhite:0.12 alpha:EDIT_FADE_BG];
-    }];
-}
 - (void)setupEditor {
-    _editButton = [self editorButton:@"Edit controls" action:@selector(toggleEditor) frame:CGRectZero parent:self];
-    _editButton.hidden = _padOff;   // a controller connected before this view existed hides it too, with no flash
-    [self editFadeArm];             // start the idle fade countdown
+    // The editor's floating "Edit controls" button is gone: the gear's settings panel opens it (SettingsPanel.swift → 操控 → 编辑控制 → 打开编辑器 → dm_gamepad_open_editor()).
     _tools = [UIView new]; _tools.backgroundColor = [UIColor colorWithWhite:0 alpha:0.9]; _tools.layer.cornerRadius = 10; [self addSubview:_tools]; _tools.hidden = YES;
     _profileButton=[self editorButton:@"Profile" action:NULL frame:CGRectMake(8,8,192,32) parent:_tools];
     _profileButton.titleLabel.adjustsFontSizeToFitWidth=YES;_profileButton.titleLabel.minimumScaleFactor=0.75;
@@ -968,15 +941,19 @@ static const CGFloat EDIT_FADE_BG = 0.10;           // and its background to thi
     _profileButton.menu=[UIMenu menuWithTitle:@"Control profiles" children:profiles];_profileButton.showsMenuAsPrimaryAction=YES;
     _saveAsButton.menu=[UIMenu menuWithTitle:@"Save a copy to" children:copies];_saveAsButton.showsMenuAsPrimaryAction=YES;
 }
+// The editor has no floating button any more: the settings panel (SettingsPanel.swift, the gear's 操控 → 编辑控制 → 打开编辑器) is its only
+// entry, through dm_gamepad_open_editor() below. toggleEditor stays the single implementation it calls (the two were one code path).
+// The settings panel opens the editor through this (dm_gamepad_open_editor). Unlike the old button there is no toggle: it always enters the
+// editor, and the editor's own Cancel/Save close it.
+- (void)openEditorFromPanel { if (_editing) return; [self toggleEditor]; }
 - (void)toggleEditor {
-    [self editFadeShow]; [_editFade invalidate]; _editFade = nil;   // the button was tapped: show it and stop the fade while the editor is used (finishEdit re-arms the idle timer)
     if (_editing) { _tools.hidden = !_tools.hidden; return; }
     _editWasTap = _tap;
     if (_tap) { _tap=NO; [self loadControls]; [self applyLayout]; }
-    [self reset]; _editing=YES; _controls.hidden=NO; _selected=B_A; _tools.hidden=NO;
-    [_editButton setTitle:@"Show / hide tools" forState:UIControlStateNormal]; [self updateEditor];
+    [self reset]; _editing=YES; _controls.hidden=NO; _selected=B_A; _tools.hidden=NO;   // entering from the panel: the settings panel has already dismissed itself, so the game view is on top
+    [self updateEditor];
 }
-- (void)finishEdit { [self reset]; _editing=NO; if (_editWasTap) { _tap=YES; [self applyLayout]; } _tools.hidden=YES; _controls.hidden=_padOff; _editButton.hidden=_padOff; _menu.hidden=_padOff; [self editFadeArm]; [_editButton setTitle:@"Edit controls" forState:UIControlStateNormal]; [self setNeedsLayout]; }
+- (void)finishEdit { [self reset]; _editing=NO; if (_editWasTap) { _tap=YES; [self applyLayout]; } _tools.hidden=YES; _controls.hidden=_padOff; _menu.hidden=(_menuMode==DmMenuModeOff); [self setNeedsLayout]; }   // the gear stays while a controller is in use: it is the way into the settings panel
 - (void)saveEdit { [_profiles save:_custom layout:self.controlsLayout slot:_profiles.selected]; [self finishEdit]; }
 - (void)cancelEdit { [self loadControls]; [self finishEdit]; }
 - (void)resetAllControls { [_custom removeAllObjects]; [self updateEditor]; }
@@ -1288,9 +1265,7 @@ static void pads_reread(void) {
         self->_padConnected = any;
         self->_padOff = any;
         self->_controls.hidden = any;
-        self->_editButton.hidden = any;
-        self->_menu.hidden = any;   // the touch gamepad and its top-centre menu gear hide while any controller is in use
-        [self editFadeArm];
+        self->_menu.hidden = any && self->_menuMode == DmMenuModeOff;   // the touch gamepad hides while a controller is in use; the top-centre menu gear stays, as the way into the settings panel (edit controls with a controller connected)
         [self updateControlsVisibility];   // also accounts for a connected physical keyboard (recheck the gear against visible/hidden controls)
         [self reset];
     });
@@ -1469,6 +1444,26 @@ UIView *dm_gamepad_view(CGRect frame) { DmGamepad *v = [[DmGamepad alloc] initWi
 void dm_gamepad_arrange(UIView *view, DmLayout layout) { [(DmGamepad *)view arrange:layout]; }
 void dm_gamepad_opmode_changed(void) { [g_view opmodeChanged]; }
 void dm_gamepad_touch_feedback(bool on) { [g_view setTouchFeedback:on]; }
+// The gear's menu 游戏设置 row (GameMenu.swift): present the settings panel (SettingsPanel.swift) over the game. The panel is the way into every
+// setting and into the touch editor; the gear's UIMenu keeps only the mid-game actions.
+void dm_gamepad_present_settings(void) {
+    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ dm_gamepad_present_settings(); }); return; }
+    DmGamepad *v = g_view;
+    if (!v) return;
+    UIViewController *root = v.window.rootViewController;
+    if (!root) return;
+    // Swift's dmIOSPresentSettingsPanel (@_cdecl in SettingsPanel.swift) takes the root view controller as a raw pointer.
+    extern void dm_ios_present_settings_panel(void *root);
+    dm_ios_present_settings_panel((__bridge void *)root);
+}
+// The settings panel's 编辑控制 → 打开编辑器 (SettingsPanel.swift): opens the touch-control editor (the floating Edit controls button is gone).
+// On the main thread; the panel dismisses itself first so the game, and the editor's tool panel, are on top.
+void dm_gamepad_open_editor(void) {
+    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ dm_gamepad_open_editor(); }); return; }
+    DmGamepad *v = g_view;
+    if (!v) return;
+    [v openEditorFromPanel];
+}
 int dm_pad_layout(void) { return g_view ? [g_view padLayout] : 0; }
 bool dm_pad_layout_offered(int layout) { return layout == 0 || layout == 1 || (layout == 2 && dm_opmode() == 0); }
 void dm_pad_layout_set(int layout) { [g_view setPadLayout:layout]; }

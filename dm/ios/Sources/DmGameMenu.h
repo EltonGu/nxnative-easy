@@ -13,6 +13,8 @@ int dm_pad_layout(void);   // DmGamepad.m: 0 = 2D, 1 = 3D, 2 = Tap (DM_GAME_PAD_
 bool dm_pad_layout_offered(int layout);   // Tap only in handheld mode
 void dm_pad_layout_set(int layout);   // releases every touch first, and is saved for the next start
 void dm_gamepad_touch_feedback(bool on);   // DM_TOUCH_HAPTICS
+void dm_gamepad_open_editor(void);   // DmGamepad.m: open the touch-control editor from the settings panel (SettingsPanel.swift 操控 → 编辑控制)
+void dm_gamepad_present_settings(void);   // DmGamepad.m: present the settings panel (SettingsPanel.swift) over the game (the gear menu's 游戏设置 row)
 bool dm_setting_live(const char *env, const char *value);   // front_ios.m: value NULL asks whether the running game takes env at once; otherwise applies it
 #ifdef __cplusplus
 }

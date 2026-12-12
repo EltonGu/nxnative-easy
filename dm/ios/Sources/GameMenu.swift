@@ -70,6 +70,14 @@ private func gameMenuItems() -> [UIMenuElement] {
         upload.subtitle = PrewarmUpload.detail
         items.append(UIMenu(options: .displayInline, children: [upload]))
     }
+    // First, above everything: the settings panel (SettingsPanel.swift), the same four-category panel the Mac shows. It replaces the flat list of
+    // settings the menu used to carry; the menu now keeps the few mid-game actions (screenshot, cheats) beside it.
+    if gameMenuModel != nil {
+        let open = UIAction(title: "游戏设置", image: UIImage(systemName: "gearshape")) { _ in
+            DispatchQueue.main.async { dm_gamepad_present_settings() }
+        }
+        items.insert(UIMenu(options: .displayInline, children: [open]), at: 0)
+    }
     // First, above the layout and the settings: it is the one mid-game action a player reaches for often
     let shot = UIAction(title: GameMenuText.screenshot.text, image: UIImage(systemName: "camera")) { _ in front_screenshot_take() }
     items.insert(UIMenu(options: .displayInline, children: [shot]), at: 0)
