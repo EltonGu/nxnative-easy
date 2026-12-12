@@ -32,10 +32,11 @@ DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	游戏语言		level=basi
 DM_AUDIO_MUTE	toggle	-	0	always	Game	静音
 DM_FULLSCREEN	choice	0=窗口,1=全屏	0	platform:mac	Game	显示模式		level=basic
 DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	窗口失焦时暂停	暂停游戏、画面和音频，直到窗口重新激活。
+DM_PICTURE_FIT	choice	fit=保持比例（黑边）,fill=铺满屏幕（裁剪）	fit	always	Game	画面填充	铺满会裁掉画面边缘，不拉伸；「画面比例」是渲染更高比例的画面本身，与此不同。	level=basic
 DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	自定义视口	在保持画面形状和触控按键位置不变的前提下，缩放并移动横屏画面。
-DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	画面大小	相对于「适应」，横屏下生效。	needs=DM_VIEWPORT_CUSTOM=1
-DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	水平位置	负值左移，正值右移。	needs=DM_VIEWPORT_CUSTOM=1
-DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	垂直位置	负值上移，正值下移。	needs=DM_VIEWPORT_CUSTOM=1
+DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	画面大小	相对于「适应」，横屏下生效。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
+DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	水平位置	负值左移，正值右移。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
+DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	垂直位置	负值上移，正值下移。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
 DM_ROTATION	choice	auto=自动,landscape=横屏,portrait=竖屏	auto	platform:ios	Game	屏幕方向
 DM_SHOW_FPS	toggle	-	build:DM_SHOW_FPS	platform:ios	Game	帧率计数器
 DM_TOUCH_HAPTICS	toggle	-	1	platform:ios	Controls	触控反馈
@@ -52,7 +53,7 @@ DM_SW2	toggle	-	0	always	Controls	Switch 2 手柄	通过蓝牙使用 Joy-Con 2 �
 DM_NETWORK	toggle	lan/off	0	always	Controls	局域网联机	在同一个 Wi-Fi 下寻找其他玩家。有线网络请填写对方地址。开启时系统会请求本地网络权限。若某位玩家没有出现，请手动添加其地址。	level=basic
 DM_MIC	toggle	-	0	mac-mic	Controls	麦克风	让游戏能听到你的麦克风。开启此项启动时，macOS 会请求权限。	level=basic
 DM_MIC_GAIN	range	1:8:0.5	1	mac-mic	Controls	麦克风音量		needs=DM_MIC=1
-DM_SCREEN_ASPECT	choice	auto=匹配屏幕?platform:ios,1.6=MacBook（16:10）?platform:mac,1.43=iPhone Duo 屏幕（1.43:1）,0=16:9（Switch）	auto|0	fixups:SCREEN_ASPECT	Game	画面比例	更高的比例渲染更多像素，可能增加 GPU 时间和发热。
+DM_SCREEN_ASPECT	choice	auto=匹配屏幕?platform:ios,1.6=MacBook（16:10）?platform:mac,1.43=iPhone Duo 屏幕（1.43:1）,0=16:9（Switch）	auto|0	fixups:SCREEN_ASPECT	Game	画面比例	更高的比例渲染更多像素，可能增加 GPU 时间和发热。 与「画面填充」不同：这里渲染更宽的画面本身。
 DM_PRESENT_SNAP	toggle	-	DM_GAME_PRESENT_SNAP	gfxapi:nvn	Performance	帧缓冲	最多增加一帧显示延迟。
 DM_PSO_MTL4	toggle	-	DM_GAME_PSO_MTL4|1	gfxapi:nvn	Performance	Metal 4 管线	保留管线存档；占用更多内存。
 DM_PSO_PREBUILD	toggle	-	1	gfxapi:nvn	Performance	管线预构建	首次启动会为此等待几分钟（仅一次）。	needs=DM_PSO_MTL4=1

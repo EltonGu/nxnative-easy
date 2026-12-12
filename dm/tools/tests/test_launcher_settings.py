@@ -237,7 +237,7 @@ class LauncherSettingsTests(unittest.TestCase):
         for key, lo, default, step in (('SCALE', 0.6, '1.00', 0.05), ('X', -1, '0', 0.25), ('Y', -1, '0', 0.25)):
             row = ios[f'DM_VIEWPORT_{key}']
             self.assertEqual((row['kind'], row['min'], row['max'], row['default'], row['step']), ('range', lo, 1, default, step))
-            self.assertEqual(row['needs'], 'DM_VIEWPORT_CUSTOM=1')
+            self.assertEqual(row['needs'], 'DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit')
 
     def test_defaults_follow_each_platform_host(self):
         # nvn_mtl.m pso4_on: Mac defaults on, iOS follows the profile. nvn_rec.h rec_on: on by default on both iOS and Mac.
@@ -278,13 +278,15 @@ class LauncherSettingsTests(unittest.TestCase):
             listed = settings.build(BOTW, tmp, Path(tmp) / 'control.nacp')
         rows = {s['env']: s for s in listed['settings']}
         self.assertEqual(listed['schema'], 1)
-        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_RUMBLE', 'DM_NETWORK'])
+        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_PICTURE_FIT', 'DM_RUMBLE', 'DM_NETWORK'])
         self.assertEqual((rows['DM_NETWORK']['on'], rows['DM_NETWORK']['off'], rows['DM_NETWORK']['default']), ('lan', 'off', 'off'))
         self.assertEqual(rows['DM_RUMBLE_GAIN']['needs'], 'DM_RUMBLE=1')
         self.assertFalse({'level', 'needs'} & set(rows['DM_METAL_HUD']), 'a row without meta has no optional fields')
 
     def test_meta_is_strict(self):
         self.assertEqual(settings.meta('level=basic; needs=DM_RUMBLE=1', 1), {'level': 'basic', 'needs': 'DM_RUMBLE=1'})
+        # a ',' joins several need conditions (all must hold); ';' stays the meta pair separator
+        self.assertEqual(settings.meta('needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit', 1), {'needs': 'DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit'})
         self.assertEqual(settings.meta('', 1), {})
         for bad, why in [('colour=red', 'unknown meta key'), ('level', 'unknown meta key'), ('level=basic;level=basic', 'twice'),
                          ('level=advanced', 'does not match'), ('needs=DM_RUMBLE', 'does not match'), ('needs=rumble=1', 'does not match')]:
@@ -353,6 +355,7 @@ class LauncherSettingsTests(unittest.TestCase):
         for bad, why in [('DM_X\ttoggle\t-\t0\talways\tGame\tX\t\tlevel=basic\textra\n', 'columns'),
                          ('DM_X\ttoggle\t-\t0\talways\tGame\tX\t\tneeds=DM_NOPE=1\n', 'no row sets'),
                          ('DM_Y\ttoggle\t-\t0\talways\tGame\tY\t\tneeds=DM_X=on\n', 'never takes'),
+                         ('DM_Y\ttoggle\t-\t0\talways\tGame\tY\t\tneeds=DM_X=1,DM_NOPE=1\n', 'no row sets'),
                          ('DM_X\ttoggle\t-\t0\talways\tX\n', 'columns'), ('DM_X\ttoggle\t-\t0\talways\tsecret\tX\n', 'section'),
                          ('DM_Y\tchoice\ta=A?nope,b=B\tb\talways\tGame\tY\n', 'unknown condition'),
                          ('DM_X\ttoggle\ton\t0\talways\tGame\tX\n', 'toggle values'), ('DM_X\ttoggle\t-\t2\talways\tGame\tX\n', 'defaults to 0 or 1')]:

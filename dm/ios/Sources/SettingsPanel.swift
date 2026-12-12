@@ -23,10 +23,14 @@ private func categoryRows(_ cat: PanelCategory, model: LauncherModel) -> [PanelR
     var rows: [PanelRow] = []
     switch cat {
     case PANEL_CAT_DISPLAY:   // 显示
-        // 画面大小 = the viewport size on iOS (DM_VIEWPORT_SCALE, live); keep the panel's name even though the launcher calls it 画面大小 too
-        if let v = s("DM_VIEWPORT_SCALE") { rows.append(.setting(v)) }
-        if let v = s("DM_VIEWPORT_X") { rows.append(.setting(v)) }
-        if let v = s("DM_VIEWPORT_Y") { rows.append(.setting(v)) }
+        // 画面填充: Fit (keep 16:9 with black bars) or Fill (cover the screen, cropping the edges). Listed first: it is the
+        // big choice the viewport rows below refine.
+        if let v = s("DM_PICTURE_FIT") { rows.append(.setting(v)) }
+        // 画面大小 = the viewport size on iOS (DM_VIEWPORT_SCALE, live); keep the panel's name even though the launcher calls it 画面大小 too.
+        // A row whose "needs" is not met right now (Custom viewport off, or Picture fill = Fill) is left out, as the model's visible() does.
+        for env in ["DM_VIEWPORT_SCALE", "DM_VIEWPORT_X", "DM_VIEWPORT_Y"] {
+            if let v = s(env), model.visible(v) { rows.append(.setting(v)) }
+        }
         if let v = s("DM_ROTATION") { rows.append(.setting(v)) }
         if let v = s("DM_SHOW_FPS") { rows.append(.setting(v)) }
         if let v = s("DM_SCREEN_ASPECT") { rows.append(.setting(v)) }

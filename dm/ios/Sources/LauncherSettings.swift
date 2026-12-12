@@ -116,14 +116,19 @@ final class LauncherModel: ObservableObject {
     var sections: [String] {
         settings.reduce(into: []) { if !$0.contains($1.sectionTitle) { $0.append($1.sectionTitle) } }
     }
-    // A row with "needs" is a sub-setting of the row it names: drawn only while that setting has that value, so a
-    // setting that cannot do anything is not offered (an upscaler's detail with the upscaler off, rumble strength
-    // with rumble off). A row naming a setting this game does not have stays drawn, as it has nothing to hide behind
+    // A row with "needs" is a sub-setting of the row(s) it names: drawn only while every named setting has its value
+    // (a "," joins conditions, all must hold), so a setting that cannot do anything is not offered (an upscaler's
+    // detail with the upscaler off, rumble strength with rumble off). A row naming a setting this game does not have
+    // stays drawn, as it has nothing to hide behind
     func visible(_ s: Setting) -> Bool {
-        guard let n = s.needs, let eq = n.firstIndex(of: "=") else { return true }
-        let key = String(n[n.startIndex..<eq]), want = String(n[n.index(after: eq)...])
-        guard let v = values[key] else { return true }
-        return v == want
+        guard let n = s.needs else { return true }
+        for cond in n.split(separator: ",") {
+            guard let eq = cond.firstIndex(of: "=") else { continue }
+            let key = String(cond[cond.startIndex..<eq]), want = String(cond[cond.index(after: eq)...])
+            guard let v = values[key] else { continue }   // names a setting not in this list: this condition cannot hide it
+            if v != want { return false }
+        }
+        return true
     }
     func rows(in section: String) -> [Setting] { settings.filter { $0.sectionTitle == section && visible($0) } }
     // The Mac window: Basic settings first, then Advanced settings, each in the list's sections and order
