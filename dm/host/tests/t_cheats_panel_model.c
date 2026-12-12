@@ -35,6 +35,13 @@ int main(void) {
     CHECK(panel_row_reason(PANEL_PLAT_MAC, PANEL_CAT_DISPLAY, PANEL_ROW_FPS_COUNTER) != NULL, "fps counter reason on Mac");
     CHECK(panel_row_interactive(PANEL_PLAT_IOS, PANEL_CAT_DISPLAY, PANEL_ROW_FPS_COUNTER) == 1, "fps counter interactive on iOS");
 
+    // 画面填充 (Fit/Fill) is a launch-time DM_PICTURE_FIT the launcher sets, not re-read at run time: shown on Mac but not
+    // interactive, with a pointer to the launcher. Interactive on iOS (the panel writes it live).
+    CHECK(panel_row_interactive(PANEL_PLAT_MAC, PANEL_CAT_DISPLAY, PANEL_ROW_PICTURE_FILL) == 0, "picture fill disabled on Mac");
+    CHECK(panel_row_reason(PANEL_PLAT_MAC, PANEL_CAT_DISPLAY, PANEL_ROW_PICTURE_FILL) != NULL, "picture fill reason on Mac");
+    CHECK(panel_row_interactive(PANEL_PLAT_IOS, PANEL_CAT_DISPLAY, PANEL_ROW_PICTURE_FILL) == 1, "picture fill interactive on iOS");
+    CHECK(panel_row_reason(PANEL_PLAT_IOS, PANEL_CAT_DISPLAY, PANEL_ROW_PICTURE_FILL) == NULL, "picture fill no reason on iOS");
+
     // --- 操控 rows: the pad layout is set at launch from the launcher, so shown-but-not-live on Mac; touch/haptics are iPhone-only ---
     CHECK(panel_row_interactive(PANEL_PLAT_MAC, PANEL_CAT_CONTROL, PANEL_ROW_PAD_LAYOUT) == 0, "pad layout disabled on Mac");
     CHECK(panel_row_reason(PANEL_PLAT_MAC, PANEL_CAT_CONTROL, PANEL_ROW_PAD_LAYOUT) != NULL, "pad layout reason on Mac");
@@ -58,6 +65,7 @@ int main(void) {
     CHECK(strcmp(panel_row_name(PANEL_ROW_SCREEN_SIZE), "画面大小") == 0, "row name screen size");
     CHECK(strcmp(panel_row_name(PANEL_ROW_PAD_LAYOUT), "手柄布局") == 0, "row name pad layout");
     CHECK(strcmp(panel_row_name(PANEL_ROW_PREWARM), "预热贡献") == 0, "row name prewarm");
+    CHECK(strcmp(panel_row_name(PANEL_ROW_PICTURE_FILL), "画面填充") == 0, "row name picture fill");
     CHECK(strcmp(panel_row_name(999), "") == 0, "unknown row name empty");
 
     printf("cheats panel model: %d checks, %d failed\n", checks, fails);

@@ -30,6 +30,7 @@ typedef enum {
     PANEL_ROW_HAPTICS = 7,      // 操控: touch feedback / rumble
     PANEL_ROW_PREWARM = 8,      // 贡献: automatic prewarm contribution
     PANEL_ROW_RESOLUTION = 9,   // 金手指: a plain cheat row (representative; the views enumerate dm_cheat* rows)
+    PANEL_ROW_PICTURE_FILL = 10, // 显示: Fit (keep 16:9 with black bars) or Fill (cover the screen, cropping the edges)
 } PanelRow;
 
 static inline int panel_category_count(void) { return 4; }
@@ -56,6 +57,7 @@ static inline const char *panel_row_name(int row) {
         case PANEL_ROW_HAPTICS: return "触控反馈 / 震动";
         case PANEL_ROW_PREWARM: return "预热贡献";
         case PANEL_ROW_RESOLUTION: return "分辨率";
+        case PANEL_ROW_PICTURE_FILL: return "画面填充";
         default: return "";
     }
 }
@@ -89,6 +91,8 @@ static inline const char *panel_row_reason(PanelPlatform plat, int cat, int row)
                 return "Mac 无触感硬件，此项仅在 iPhone 生效";
             case PANEL_ROW_PREWARM:
                 return "预热贡献在打包与启动器设置中管理，请在启动器设置中修改";
+            case PANEL_ROW_PICTURE_FILL:
+                return "画面填充（保持比例 / 铺满屏幕）在启动器设置中修改，重启游戏生效";
         }
     }
     return "此项在此平台不可用";

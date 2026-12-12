@@ -2005,11 +2005,11 @@ static NSTextField *panel_note(NSString *text) {
         [_pageBody.trailingAnchor constraintEqualToAnchor:_pageHost.trailingAnchor],
         [_pageBody.bottomAnchor constraintEqualToAnchor:_pageHost.bottomAnchor]]];
     // the rows this category has, in a fixed order
-    static const int displayRows[] = {PANEL_ROW_SCREEN_SIZE, PANEL_ROW_POSITION, PANEL_ROW_ORIENTATION, PANEL_ROW_FPS_COUNTER};
+    static const int displayRows[] = {PANEL_ROW_PICTURE_FILL, PANEL_ROW_SCREEN_SIZE, PANEL_ROW_POSITION, PANEL_ROW_ORIENTATION, PANEL_ROW_FPS_COUNTER};
     static const int controlRows[] = {PANEL_ROW_PAD_LAYOUT, PANEL_ROW_TOUCH_INPUT, PANEL_ROW_HAPTICS};
     static const int contribRows[] = {PANEL_ROW_PREWARM};
     const int *rows = cat == PANEL_CAT_DISPLAY ? displayRows : cat == PANEL_CAT_CONTROL ? controlRows : contribRows;
-    int nrows = cat == PANEL_CAT_DISPLAY ? 4 : cat == PANEL_CAT_CONTROL ? 3 : 1;
+    int nrows = cat == PANEL_CAT_DISPLAY ? 5 : cat == PANEL_CAT_CONTROL ? 3 : 1;
     for (int i = 0; i < nrows; i++) [_pageStack addArrangedSubview:[self settingsRow:rows[i] inCategory:cat]];
 }
 
