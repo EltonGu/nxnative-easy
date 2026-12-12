@@ -33,6 +33,11 @@ int front_window_covered(void);
 // lays the picture out in that shape instead of 16:9, so a profile with screen_aspect under DM_SCREEN_ASPECT (1920x1344) fills a 1.43:1 screen and touches map onto the picture
 // as drawn. Before the first call the picture is 16:9. Called from the present thread; the front end switches to its main thread and does not block
 void front_picture_shape(int w, int h);
+// The settings panel changed DM_PICTURE_FIT while the game runs: drop the present's cached Fit/Fill choice so the next
+// present re-reads the environment (nvn_mtl.m present_fill_on). Implemented in nvn_mtl.m; a weak no-op default (graphics
+// unit tests, iOS) leaves the choice as it was. Called on the panel's main thread; the present picks it up next frame
+void front_picture_fill_invalidate(void);
+
 // HDR output (DM_HDR=1 or 2; nvn_mtl.m, HDR output). front_layer_hdr: the layer the present wants, 0 SDR (BGRA8Unorm in kCGColorSpaceSRGB, set when the layer is made and
 // whenever it leaves HDR, never left to the format's default or NULL), 1 HDR for both HDR routes (RGBA16Float, wantsExtendedDynamicRangeContent, kCGColorSpaceExtendedLinearSRGB
 // on any screen); change format, colour space and extended range in one CATransaction with actions disabled; never an RGBA16Float layer without a colour space; no EDR metadata.

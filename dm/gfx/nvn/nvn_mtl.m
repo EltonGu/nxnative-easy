@@ -32148,6 +32148,10 @@ static MTLViewport present_viewport(double pw, double ph, double dw, double dh) 
 // the picture covers the whole drawable and its edges are cropped, narrowing the source rectangle r to the drawable's
 // shape about its centre. A 16:9 game on a 16:10 screen loses about 5.5 % at each side and keeps its proportions.
 static int g_present_fill = -1;
+// The settings panel changed DM_PICTURE_FIT while the game runs (front.h front_picture_fill_invalidate, front_mac.m
+// dm_setting_live_mac): forget the cached value so the next present re-reads the environment. Called on the panel's main
+// thread; g_present_fill is a plain int read again on the next present, so a torn read is only a re-check of one of the two values
+void front_picture_fill_invalidate(void) { g_present_fill = -1; }
 static int present_fill_on(void) {
 #if TARGET_OS_IPHONE
     return 0;

@@ -101,13 +101,31 @@ FORCE:
 # lists the headers its source read (-MMD; -MP: a removed header is no error), so an edit rebuilds the objects that include it and the link; the Makefile (CFLAGS, these lines)
 # rebuilds them all. The generated headers come first (order-only: the dependency files name them for the sources that read them). The NSP script builds gen/<id>/dmhost and takes it
 HOST_CFLAGS = $(CFLAGS) -I../gfx/nvn/include -I$(dir $(MSL_H)) -I../third_party/vulkan-headers/include -I$(dir $(GAME_H)) -I$(VPX) -I$(DAV1D)/include -I$(OPUS)/include -I../third_party/stb_vorbis -fobjc-arc -fobjc-arc-exceptions
-HOST_FRAMEWORKS = -framework Cocoa -framework Security -framework WebKit -framework UserNotifications -framework QuartzCore -framework Metal -framework MetalFX -framework GameController -framework CoreBluetooth -framework IOBluetooth -framework CoreHaptics -framework IOKit -framework IOUSBHost -framework AudioToolbox -framework CoreAudio -framework AVFAudio -framework CoreFoundation -framework CoreGraphics -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework ImageIO -framework UniformTypeIdentifiers -framework Foundation -framework Network
+HOST_FRAMEWORKS = -framework Cocoa -framework Security -framework WebKit -framework UserNotifications -framework QuartzCore -framework Metal -framework MetalFX -framework GameController -framework CoreBluetooth -framework IOBluetooth -framework CoreHaptics -framework IOKit -framework IOUSBHost -framework AudioToolbox -framework CoreAudio -framework AVFAudio -framework CoreFoundation -framework CoreGraphics -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework ImageIO -framework UniformTypeIdentifiers -framework Foundation -framework Network -framework SwiftUI
 HOST_SRC = $(SRC) $(GFX)
 ifneq ($(filter ../%,$(filter-out ../gfx/%,$(HOST_SRC))),)
 $(error host sources outside dm/host and dm/gfx need an object rule: $(filter ../%,$(filter-out ../gfx/%,$(HOST_SRC))))
 endif
 OBJ_DIR = gen/$(GAME)/obj
-HOST_OBJ = $(foreach s,$(HOST_SRC),$(if $(filter ../gfx/%,$(s)),$(OBJ_DIR)/gfx/$(s:../gfx/%=%).o,$(OBJ_DIR)/host/$(s).o))   # the line's order: the link lays code out in it
+# The Mac settings panel's Swift (dm/mac/panel/, the settings card SwiftUI shows over the game). All of it is one Swift
+# module — its files reference each other, so it compiles in one swiftc call into a single object, not one per file — added
+# to the host's objects. It needs the profile header DM_* (dm.h → game_profile.h) and dm/host's headers, so it gets the same
+# include paths as HOST_CFLAGS and the same bridging header surface. The object rebuilds when any Swift file or the bridging
+# header changes (a chain change to a .h the panel reads is caught through the bridging header's timestamp).
+# The settings model and row are the iOS launcher's, shared unchanged (dm/ios/Sources): LauncherSettings.swift /
+# LauncherRow.swift compile for macOS too (UIKit-only parts are behind #if canImport(UIKit)).
+IOS_SOURCES = ../ios/Sources
+MAC_PANEL_SWIFT = $(sort $(wildcard ../mac/panel/*.swift)) $(IOS_SOURCES)/LauncherSettings.swift $(IOS_SOURCES)/LauncherRow.swift
+MAC_PANEL_BRIDGE = ../mac/panel/DmMacPanel-Bridging-Header.h
+MAC_PANEL_SWIFT_OBJ = $(OBJ_DIR)/mac/panel.o
+$(MAC_PANEL_SWIFT_OBJ): $(MAC_PANEL_SWIFT) $(MAC_PANEL_BRIDGE) Makefile ../mac/min_os.mk | $(GAME_H) $(MSL_H)
+	@mkdir -p $(dir $@)
+	xcrun -sdk macosx swiftc -parse-as-library -O -wmo -swift-version 5 \
+		-target arm64-apple-macos$(MACOS_MIN) -module-name DmMacPanel \
+		-Xcc -I. -Xcc -I$(dir $(GAME_H)) -Xcc -I../gfx/nvn/include \
+		-import-objc-header $(MAC_PANEL_BRIDGE) \
+		-emit-object -o $@ $(MAC_PANEL_SWIFT)
+HOST_OBJ = $(foreach s,$(HOST_SRC),$(if $(filter ../gfx/%,$(s)),$(OBJ_DIR)/gfx/$(s:../gfx/%=%).o,$(OBJ_DIR)/host/$(s).o)) $(MAC_PANEL_SWIFT_OBJ)   # the line's order: the link lays code out in it
 HOST_BIN = gen/$(GAME)/dmhost
 $(OBJ_DIR)/host/%.o: % Makefile ../mac/min_os.mk | $(GAME_H) $(MSL_H)
 	@mkdir -p $(dir $@)

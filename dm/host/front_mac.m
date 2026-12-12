@@ -28,9 +28,11 @@
 #include "stick_deadzone.h"
 #include "front.h"
 #include "hle.h"
+#include "panel_live.h"   // dm_setting_live_mac / dm_setting_save_mac (the SwiftUI panel's bridge; defined below)
 #include "pad_slots.h"
 #include "input_map.h"
 #include "haptics_apple.h"
+#include "hle_haptics.h"   // dm_haptics_set_enabled (panel_live.h dm_setting_live_mac)
 #include "motion_apple.h"
 #include "motion_pro_mac.h"
 #include "pad_jc1_mac.h"
@@ -234,6 +236,50 @@ static void mute_save_choice(int muted) {
         LOG("front end: sound %s kept as the saved choice; the next start still takes DM_AUDIO_MUTE from env.txt or its launch environment", state);
     else LOG("front end: sound %s kept as the saved choice for the next start", state);
 }
+
+// The SwiftUI settings panel's live-apply bridge (dm/host/panel_live.h; the panel's rows call these). A setting is applied
+// live only where the running game re-reads it every frame / next present; the rest are read once at launch, so the panel
+// shows "重启生效" for them and this returns 0 (only the saved choice, dm_setting_save_mac, takes effect — at the restart).
+int dm_setting_live_mac(const char *env, const char *value) {
+    if (!env) return 0;
+    if (!strcmp(env, "DM_AUDIO_MUTE")) {   // Window › Mute Sound (dm_audio_mute_set): the audio unit reads it every callback
+        int on = value && atoi(value);
+        dm_audio_mute_set(on);
+        return 1;
+    }
+    if (!strcmp(env, "DM_RUMBLE") || !strcmp(env, "DM_TOUCH_HAPTICS")) {   // the rumble sink on / off while the game runs
+        // DM_TOUCH_HAPTICS and DM_RUMBLE share the host's one rumble switch (dm_haptics_set_enabled); a toggle either way
+        if (value && (atoi(value) == 0 || !strcmp(value, "0"))) { dm_haptics_set_enabled(0); return 1; }
+        if (value) { dm_haptics_set_enabled(1); return 1; }
+        return 0;
+    }
+    if (!strcmp(env, "DM_PICTURE_FIT")) {   // Fit / Fill: the present re-reads it after the cache is dropped
+        setenv("DM_PICTURE_FIT", value ? value : "", 1);
+        front_picture_fill_invalidate();    // nvn_mtl.m: the next present re-reads DM_PICTURE_FIT
+        return 1;
+    }
+    return 0;   // read once at launch (frame-rate counter, rumble gain / floor, pad layout, …): saved choice only
+}
+
+// Store the launcher's saved choice launcher.<env> = value, the same key the Mac window's Play and Window › Mute Sound
+// keep (docs/frontends.md, Saved choices): value NULL / "" removes it, so the next start uses the game's default. Reuses
+// mute_save_choice's domain rules: DM_SAVED_CHOICES=0 and a launcher.json that does not list env both skip the write.
+void dm_setting_save_mac(const char *env, const char *value) {
+    if (!env || !*env) return;
+    const char *ignore = getenv("DM_SAVED_CHOICES");
+    if (ignore && !strcmp(ignore, "0")) { LOG("front end: %s saved choice not kept (DM_SAVED_CHOICES=0)", env); return; }
+    CFBundleRef b = CFBundleGetMainBundle(); CFStringRef dom = b ? CFBundleGetIdentifier(b) : NULL;
+    if (!dom || !launcher_lists_env(env)) { LOG("front end: %s kept for this run only (the app's settings do not list it to keep)", env); return; }
+    char key[128]; snprintf(key, sizeof key, "launcher.%s", env);
+    CFStringRef cfkey = CFStringCreateWithCString(NULL, key, kCFStringEncodingUTF8);
+    CFStringRef cfval = (value && *value) ? CFStringCreateWithCString(NULL, value, kCFStringEncodingUTF8) : NULL;
+    CFPreferencesSetAppValue(cfkey, cfval, dom);
+    CFPreferencesAppSynchronize(dom);
+    if (cfkey) CFRelease(cfkey);
+    if (cfval) CFRelease(cfval);
+    LOG("front end: %s=%s kept as the saved choice for the next start", env, (value && *value) ? value : "(default)");
+}
+
 // the launcher's saved choice (dm/mac/launcher.c saved_choices), when the app's settings (Info.plist DMSettings) list this value of DM_HDR: the launcher ignores any other
 static void hdr_save_choice(int mode) {
     CFBundleRef b = CFBundleGetMainBundle(); CFStringRef dom = b ? CFBundleGetIdentifier(b) : NULL; CFTypeRef values = NULL;
@@ -1564,12 +1610,32 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
 - (void)copyBuildID:(NSMenuItem *)it { (void)it; cheats_copy_build_id(); }
 // Open cheats folder: create it when missing, reveal it in Finder
 - (void)openCheatsFolder:(NSMenuItem *)it { (void)it; cheats_open_folder(); }
+// The SwiftUI settings panel (dm/mac/panel/, @_cdecl entry). Lazy: the first call makes the NSHostingView and the SwiftUI
+// runtime starts here, only when the panel is actually opened (never on the game's run path). 1 = handled (toggled by the
+// Swift panel), 0 = not built in / unavailable (fall back to the classic AppKit panel)
+int dm_mac_panel_toggle(void);
+// DM_MAC_PANEL=classic: keep the old AppKit DmCheatsPanel; anything else (unset): the new SwiftUI panel
+static int mac_panel_is_classic(void) {
+    const char *e = getenv("DM_MAC_PANEL");
+    return e && !strcmp(e, "classic");
+}
+// One entry for the two open paths (⌘⇧C Show Cheats Window, the 0 key) and the startup open: the SwiftUI panel unless
+// DM_MAC_PANEL=classic, in which case the classic panel
+static void mac_panel_toggle_all(void) {
+    if (!mac_panel_is_classic() && dm_mac_panel_toggle()) return;   // the SwiftUI panel toggled itself
+    if (!g_cheats_panel) g_cheats_panel = [DmCheatsPanel new];
+    [g_cheats_panel toggle];
+}
+static void mac_panel_show_all(void) {
+    if (!mac_panel_is_classic() && dm_mac_panel_toggle()) return;   // created hidden → toggles it open
+    if (!g_cheats_panel) g_cheats_panel = [DmCheatsPanel new];
+    [g_cheats_panel show];
+}
 // Lazily create the panel on the first Show Cheats Window (it is kept for the process's lifetime) and order it front:
 // orderFront keeps the game the key window
 - (void)showPanel:(NSMenuItem *)it {
     (void)it;
-    if (!g_cheats_panel) g_cheats_panel = [DmCheatsPanel new];   // created here, on the first Show Cheats Window
-    [g_cheats_panel show];
+    mac_panel_show_all();
 }
 @end
 // The Amiibo menu (hle_sdk16.c), rebuilt on every open
@@ -2711,7 +2777,7 @@ void front_run(void (*guest)(void)) {
             [[bar addItemWithTitle:L(@"Amiibo") action:nil keyEquivalent:@""] setSubmenu:am];
         }
         if (getenv("DM_CHEATS_WINDOW") && atoi(getenv("DM_CHEATS_WINDOW")))   // the Cheats panel open from the start (beside the game, not key)
-            dispatch_async(dispatch_get_main_queue(), ^{ [g_cheats_menu showPanel:nil]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ mac_panel_show_all(); });
         [[bar addItemWithTitle:L(@"Window") action:nil keyEquivalent:@""] setSubmenu:wm];
         [wm addItemWithTitle:L(@"Enter Full Screen") action:@selector(toggleFullScreen:) keyEquivalent:@"f"].keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
         NSMenuItem *pause_item = [wm addItemWithTitle:L(@"Pause When Unfocused")
@@ -2791,8 +2857,7 @@ void front_run(void (*guest)(void)) {
             // a modifier is held (⌘ shortcuts already returned above, and a held key's repeat is not a new press)
             if (e.type == NSEventTypeKeyDown && !e.isARepeat && e.keyCode == 29 &&
                 (e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption)) == 0) {
-                if (!g_cheats_panel) g_cheats_panel = [DmCheatsPanel new];
-                [g_cheats_panel toggle];
+                mac_panel_toggle_all();
                 return nil;   // swallowed: 0 never reaches the game
             }
             if (!e.isARepeat) on_key(e, e.type == NSEventTypeKeyDown);
