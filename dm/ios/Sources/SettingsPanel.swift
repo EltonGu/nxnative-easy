@@ -56,21 +56,39 @@ struct SettingsPanelView: View {
     @State private var cat: PanelCategory = PANEL_CAT_CONTROL   // the panel opens on 操控 (the gear is reached for the pad and the editor most often)
     @State private var launch = Date()                    // a tick to redraw after an action changes ephemeral state (prewarm)
 
+    // Below this width the side rail (168 pt) would squeeze the rows on a narrow screen — a phone held upright (DM_ROTATION
+    // = portrait is a launcher choice) — so the categories move to a horizontal bar on top and the rows take the full width.
+    private static let narrowWidth: CGFloat = 560
+
     var body: some View {
         // The panel is one centered card floating on a darker page (games run in landscape, where a full-bleed panel
-        // would leave the right side empty): rounded, stroked, capped at 900 pt, with margins on every side.
-        ZStack {
-            Color(red: 0.06, green: 0.07, blue: 0.08).ignoresSafeArea()
-            HStack(spacing: 0) {
-                rail.frame(width: 168)
-                Divider().overlay(Color(white: 0.22))
-                page
+        // would leave the right side empty): rounded, stroked, capped at 900 pt, with margins on every side. On a narrow
+        // screen (upright) it stacks: a horizontal category bar over the rows, so a fixed rail never chokes the rows.
+        GeometryReader { geo in
+            let narrow = geo.size.width < Self.narrowWidth
+            ZStack {
+                Color(red: 0.06, green: 0.07, blue: 0.08).ignoresSafeArea()
+                Group {
+                    if narrow {
+                        VStack(spacing: 0) {
+                            topBar
+                            Divider().overlay(Color(white: 0.22))
+                            page
+                        }
+                    } else {
+                        HStack(spacing: 0) {
+                            rail.frame(width: 168)
+                            Divider().overlay(Color(white: 0.22))
+                            page
+                        }
+                    }
+                }
+                .background(Color(red: 0.11, green: 0.12, blue: 0.14))
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.22), lineWidth: 1))
+                .frame(maxWidth: narrow ? .infinity : 900, maxHeight: .infinity)
+                .padding(.vertical, narrow ? 16 : 22).padding(.horizontal, narrow ? 16 : 28)
             }
-            .background(Color(red: 0.11, green: 0.12, blue: 0.14))
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.22), lineWidth: 1))
-            .frame(maxWidth: 900, maxHeight: .infinity)
-            .padding(.vertical, 22).padding(.horizontal, 28)
         }
         .preferredColorScheme(.dark)
     }
@@ -94,6 +112,29 @@ struct SettingsPanelView: View {
             Spacer()
         }
         .padding(.horizontal, 14).padding(.top, 20)
+    }
+
+    // Narrow-screen category bar: the title over the four categories, sized to share the width so all four fit without scrolling.
+    private var topBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("游戏设置").font(.title3.weight(.bold))
+            HStack(spacing: 8) {
+                ForEach(categories, id: \.self) { c in
+                    Button { cat = c } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: icon(c)).frame(width: 16)
+                            Text(String(cString: panel_category_name(Int32(c.rawValue))))
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(cat == c ? kAccent.opacity(0.30) : Color(white: 0.10)))
+                        .foregroundStyle(cat == c ? kAccent : Color(white: 0.85))
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
     }
 
     private func icon(_ c: PanelCategory) -> String {
