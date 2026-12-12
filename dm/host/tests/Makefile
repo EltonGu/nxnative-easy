@@ -431,6 +431,11 @@ run: $(B)/t_front_input
 $(B)/t_front_input: t_front_input.c ../front_mac_input.h | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -I.. -o $@ t_front_input.c
 
+# Cheats/settings panel model: the four categories and the per-platform interactive rule (方案 B).
+run: $(B)/t_cheats_panel_model
+$(B)/t_cheats_panel_model: t_cheats_panel_model.c ../cheats_panel_model.h | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -I.. -o $@ t_cheats_panel_model.c
+
 run: $(B)/t_input_map
 $(B)/t_input_map: t_input_map.c ../input_map.h ../dm_input.h | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -I.. -o $@ t_input_map.c

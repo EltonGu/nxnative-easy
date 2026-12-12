@@ -22,6 +22,7 @@
 #include "front_role.h"
 #include "front_mac_present.h"
 #include "front_mac_input.h"
+#include "cheats_panel_model.h"   // the panel's four categories and the per-platform interactive rule (方案 B)
 #import "front_hdr_apple.h"
 #include "dm_input.h"
 #include "stick_deadzone.h"
@@ -1735,6 +1736,13 @@ static DmShotTarget *g_shot_target;
     NSTimer *_refreshTimer;       // ~1 s, scheduled only while the panel is on screen; invalidated when it hides
     BOOL _upOnDeactivate;         // the panel was on screen when the app was deactivated: AppKit brings it back on activation
     BOOL _finding;                // a Find Cheats… scan is running on a background queue: another click does not start a second one
+    int _cat;                     // the selected category (PanelCategory): 显示 / 操控 / 贡献 / 金手指
+    NSMutableArray<NSButton *> *_rail;   // the left rail's category buttons, one per category, tagged with its index
+    NSTextField *_pageTitle;      // the content area's title line, the selected category's name
+    NSView *_pageHost;            // the content area to the right of the rail: holds _cheatPage or the settings page's _pageBody
+    NSView *_cheatPage;           // the whole cheats page (header, safe line, toolbar, rows, details, bottom), the Mac's own logic
+    NSScrollView *_pageBody;      // the settings page's scroll view (the three non-interactive categories), rebuilt per category
+    NSStackView *_pageStack;      // the settings page's rows, inside _pageBody
 }
 
 // A button of the panel's toolbar rows
@@ -1755,28 +1763,103 @@ static NSTextField *panel_note(NSString *text) {
     return l;
 }
 
-// Create the panel, the content view and the fixed layout once (header, safe-mode line, toolbar, scrolled rows, details,
-// bottom buttons); refresh fills the rows afterwards
+// Create the panel, the content view and the fixed layout once: a left rail with the four categories (显示 / 操控 / 贡献 /
+// 金手指) and a content area to its right. The 金手指 category is the whole existing cheats page (header, safe line, toolbar,
+// rows, details, bottom); the other three are a settings page the views rebuild from cheats_panel_model.h, shown but not
+// interactive on the Mac (方案 B: they are set at launch from the launcher). refresh fills the rows afterwards.
 - (void)makePanel {
-    _panel = [[DmCheatsNSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 480, 560)
+    _panel = [[DmCheatsNSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 720, 560)
                                                 styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable
                                                         | NSWindowStyleMaskUtilityWindow
                                                   backing:NSBackingStoreBuffered defer:NO];
-    _panel.title = L(@"Cheats");
+    _panel.title = L(@"Settings");
     _panel.releasedWhenClosed = NO;         // the close button only hides (windowShouldClose)
     _panel.floatingPanel = YES;             // above the game window
     _panel.becomesKeyOnlyIfNeeded = YES;    // a checkbox click never takes the key window: the game keeps keyboard and controllers
     _panel.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;   // shows over the fullscreen game too
     _panel.frameAutosaveName = @"DmCheatsPanel";   // place and size remembered (set after the frame is read back: makePanel's end)
-    _panel.minSize = NSMakeSize(360, 260);
+    _panel.minSize = NSMakeSize(560, 300);
     _panel.delegate = self;
     NSNotificationCenter *nc = NSNotificationCenter.defaultCenter;
     [nc addObserver:self selector:@selector(appResignedActive:) name:NSApplicationDidResignActiveNotification object:NSApp];
     [nc addObserver:self selector:@selector(appBecameActive:) name:NSApplicationDidBecomeActiveNotification object:NSApp];
-    DmCheatsDropView *content = [[DmCheatsDropView alloc] initWithFrame:NSMakeRect(0, 0, 480, 560)];
+    DmCheatsDropView *content = [[DmCheatsDropView alloc] initWithFrame:NSMakeRect(0, 0, 720, 560)];
     [content registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
     _panel.contentView = content;
 
+    // ---- the left rail: one button per category, the panel's look the same on both platforms ----
+    _rail = [NSMutableArray array];
+    NSStackView *rail = [NSStackView new];
+    rail.orientation = NSUserInterfaceLayoutOrientationVertical; rail.alignment = NSLayoutAttributeLeading; rail.spacing = 2;
+    rail.translatesAutoresizingMaskIntoConstraints = NO;
+    for (int c = 0; c < panel_category_count(); c++) {
+        NSButton *b = [NSButton buttonWithTitle:engine_str(panel_category_name(c)) target:self action:@selector(selectCategory:)];
+        b.tag = c;
+        b.bezelStyle = NSBezelStyleRecessed;
+        b.bordered = NO;          // a flat rail item (the selected one is tinted in updateRail)
+        b.alignment = NSTextAlignmentLeft;
+        b.font = [NSFont systemFontOfSize:NSFont.systemFontSize weight:NSFontWeightMedium];
+        [b.widthAnchor constraintEqualToConstant:120].active = YES;
+        [b.heightAnchor constraintEqualToConstant:30].active = YES;
+        [_rail addObject:b];
+        [rail addArrangedSubview:b];
+    }
+    // a vertical hairline between the rail and the content
+    NSBox *sep = [NSBox new];
+    sep.boxType = NSBoxSeparator;
+    sep.translatesAutoresizingMaskIntoConstraints = NO;
+
+    // ---- the content area to the right of the rail: a title line and a page host ----
+    _pageTitle = [NSTextField labelWithString:@""];
+    _pageTitle.font = [NSFont boldSystemFontOfSize:NSFont.systemFontSize + 2];
+    _pageTitle.translatesAutoresizingMaskIntoConstraints = NO;
+    _pageHost = [NSView new];
+    _pageHost.translatesAutoresizingMaskIntoConstraints = NO;
+
+    // the cheats page: the whole existing block (header, safe line, toolbar, rows, details, bottom) live in this view
+    _cheatPage = [NSView new];
+    _cheatPage.translatesAutoresizingMaskIntoConstraints = NO;
+    [_pageHost addSubview:_cheatPage];
+
+    for (NSView *v in @[rail, sep, _pageTitle, _pageHost]) [content addSubview:v];
+    [NSLayoutConstraint activateConstraints:@[
+        [rail.topAnchor constraintEqualToAnchor:content.topAnchor constant:12],
+        [rail.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:8],
+        [sep.topAnchor constraintEqualToAnchor:content.topAnchor constant:12],
+        [sep.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-12],
+        [sep.leadingAnchor constraintEqualToAnchor:rail.trailingAnchor constant:6],
+        [sep.widthAnchor constraintEqualToConstant:1],
+        [_pageTitle.topAnchor constraintEqualToAnchor:content.topAnchor constant:12],
+        [_pageTitle.leadingAnchor constraintEqualToAnchor:_pageHost.leadingAnchor],
+        [_pageTitle.trailingAnchor constraintLessThanOrEqualToAnchor:content.trailingAnchor constant:-10],
+        [_pageHost.topAnchor constraintEqualToAnchor:_pageTitle.bottomAnchor constant:8],
+        [_pageHost.leadingAnchor constraintEqualToAnchor:sep.trailingAnchor constant:8],
+        [_pageHost.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+        [_pageHost.bottomAnchor constraintEqualToAnchor:content.bottomAnchor],
+        // the cheats page fills the page host
+        [_cheatPage.topAnchor constraintEqualToAnchor:_pageHost.topAnchor],
+        [_cheatPage.leadingAnchor constraintEqualToAnchor:_pageHost.leadingAnchor],
+        [_cheatPage.trailingAnchor constraintEqualToAnchor:_pageHost.trailingAnchor],
+        [_cheatPage.bottomAnchor constraintEqualToAnchor:_pageHost.bottomAnchor],
+    ]];
+    [self buildCheatPageIn:_cheatPage];   // the existing controls, moved into the cheats page (the rest of makePanel)
+    _checks = [NSMutableDictionary dictionary];
+    _values = [NSMutableDictionary dictionary];
+    _labels = [NSMutableDictionary dictionary];
+    _rows_sig = @"";
+    _cat = PANEL_CAT_CHEATS;   // 0 opens on the cheats page, as before
+    [self updateRail];
+    [self showPageForCategory:_cat];
+    if (![_panel setFrameUsingName:@"DmCheatsPanel"] && g_win) {   // first use: beside the game window, not the screen's corner
+        NSRect g = g_win.frame, f = _panel.frame;
+        [_panel setFrameOrigin:NSMakePoint(NSMaxX(g) + 8, NSMaxY(g) - f.size.height)];
+    }
+}
+
+// Build the cheats page's controls inside `host` (the block below was makePanel's content before the rail: the header and
+// Copy Build ID, the safe-mode line, the master switch / select-all / deselect-all / search, the scrolled rows, the details
+// line and the bottom buttons), constrained to fill `host`
+- (void)buildCheatPageIn:(NSView *)host {
     _header = [NSTextField labelWithString:@""];
     _header.translatesAutoresizingMaskIntoConstraints = NO;
     _header.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -1838,32 +1921,123 @@ static NSTextField *panel_note(NSString *text) {
     NSStackView *top = [NSStackView stackViewWithViews:@[headerRow, _safeRow, tools]];
     top.orientation = NSUserInterfaceLayoutOrientationVertical; top.alignment = NSLayoutAttributeLeading; top.spacing = 6;
     top.translatesAutoresizingMaskIntoConstraints = NO;
-    for (NSView *v in @[top, _scroll, _details, bottom]) [content addSubview:v];
+    for (NSView *v in @[top, _scroll, _details, bottom]) [host addSubview:v];
     [NSLayoutConstraint activateConstraints:@[
-        [top.topAnchor constraintEqualToAnchor:content.topAnchor constant:10],
-        [top.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:8],
-        [top.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-8],
+        [top.topAnchor constraintEqualToAnchor:host.topAnchor constant:0],
+        [top.leadingAnchor constraintEqualToAnchor:host.leadingAnchor constant:0],
+        [top.trailingAnchor constraintEqualToAnchor:host.trailingAnchor constant:-8],
         [headerRow.trailingAnchor constraintEqualToAnchor:top.trailingAnchor],
         [tools.trailingAnchor constraintEqualToAnchor:top.trailingAnchor],
         [_scroll.topAnchor constraintEqualToAnchor:top.bottomAnchor constant:8],
-        [_scroll.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
-        [_scroll.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+        [_scroll.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],
+        [_scroll.trailingAnchor constraintEqualToAnchor:host.trailingAnchor],
         [_scroll.bottomAnchor constraintEqualToAnchor:_details.topAnchor constant:-6],
-        [_details.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:8],
-        [_details.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-8],
+        [_details.leadingAnchor constraintEqualToAnchor:host.leadingAnchor constant:0],
+        [_details.trailingAnchor constraintEqualToAnchor:host.trailingAnchor constant:-8],
         [_details.bottomAnchor constraintEqualToAnchor:bottom.topAnchor constant:-6],
-        [bottom.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:8],
-        [bottom.trailingAnchor constraintLessThanOrEqualToAnchor:content.trailingAnchor constant:-8],
-        [bottom.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-8],
+        [bottom.leadingAnchor constraintEqualToAnchor:host.leadingAnchor constant:0],
+        [bottom.trailingAnchor constraintLessThanOrEqualToAnchor:host.trailingAnchor constant:-8],
+        [bottom.bottomAnchor constraintEqualToAnchor:host.bottomAnchor constant:-8],
     ]];
-    _checks = [NSMutableDictionary dictionary];
-    _values = [NSMutableDictionary dictionary];
-    _labels = [NSMutableDictionary dictionary];
-    _rows_sig = @"";
-    if (![_panel setFrameUsingName:@"DmCheatsPanel"] && g_win) {   // first use: beside the game window, not the screen's corner
-        NSRect g = g_win.frame, f = _panel.frame;
-        [_panel setFrameOrigin:NSMakePoint(NSMaxX(g) + 8, NSMaxY(g) - f.size.height)];
+}   // end buildCheatPageIn: the cheats page's controls and their constraints inside `host`
+
+// The rail: tint the selected category's button, plain the others
+- (void)updateRail {
+    for (int c = 0; c < (int)_rail.count; c++) {
+        NSButton *b = _rail[c];
+        b.contentTintColor = (c == _cat) ? NSColor.controlAccentColor : NSColor.secondaryLabelColor;
     }
+}
+
+// A rail click: switch category
+- (void)selectCategory:(NSButton *)b { _cat = (int)b.tag; [self updateRail]; [self showPageForCategory:_cat]; }
+
+// Show the page for a category: the cheats page for 金手指, the settings page (rebuilt) for the other three. Only the cheats
+// page is interactive on the Mac; the settings page lists its rows from cheats_panel_model.h, each shown with the reason it
+// is set elsewhere (方案 B).
+- (void)showPageForCategory:(int)cat {
+    _pageTitle.stringValue = engine_str(panel_category_name(cat));
+    if (cat == PANEL_CAT_CHEATS) {
+        [_pageBody removeFromSuperview]; _pageBody = nil; _pageStack = nil;
+        if (_cheatPage.superview != _pageHost) { [_cheatPage removeFromSuperview]; [_pageHost addSubview:_cheatPage];
+            [NSLayoutConstraint activateConstraints:@[
+                [_cheatPage.topAnchor constraintEqualToAnchor:_pageHost.topAnchor],
+                [_cheatPage.leadingAnchor constraintEqualToAnchor:_pageHost.leadingAnchor],
+                [_cheatPage.trailingAnchor constraintEqualToAnchor:_pageHost.trailingAnchor],
+                [_cheatPage.bottomAnchor constraintEqualToAnchor:_pageHost.bottomAnchor]]]; }
+        [self refresh];
+    } else {
+        [_cheatPage removeFromSuperview];
+        [self buildSettingsPage:cat];
+    }
+}
+
+// The settings rows of a non-cheats category: each a title line, the current-inapplicable mark, and the reason line. None
+// is a live control on the Mac (they are launch-time settings: the launcher owns them), so each row is a disabled label with
+// a pointer, exactly what cheats_panel_model.h says. Only the rows the category has are shown.
+- (void)buildSettingsPage:(int)cat {
+    [_pageBody removeFromSuperview];
+    _pageBody = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+    _pageBody.hasVerticalScroller = YES; _pageBody.autohidesScrollers = YES;
+    _pageBody.drawsBackground = NO;
+    _pageBody.translatesAutoresizingMaskIntoConstraints = NO;
+    DmCheatsDocView *doc = [DmCheatsDocView new]; doc.translatesAutoresizingMaskIntoConstraints = NO;
+    _pageBody.documentView = doc;
+    _pageStack = [NSStackView new];
+    _pageStack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    _pageStack.alignment = NSLayoutAttributeLeading;
+    _pageStack.spacing = 12; _pageStack.edgeInsets = NSEdgeInsetsMake(4, 0, 12, 8);
+    _pageStack.translatesAutoresizingMaskIntoConstraints = NO;
+    [doc addSubview:_pageStack];
+    [NSLayoutConstraint activateConstraints:@[
+        [_pageStack.topAnchor constraintEqualToAnchor:doc.topAnchor],
+        [_pageStack.leadingAnchor constraintEqualToAnchor:doc.leadingAnchor],
+        [_pageStack.trailingAnchor constraintEqualToAnchor:doc.trailingAnchor],
+        [doc.leadingAnchor constraintEqualToAnchor:_pageBody.contentView.leadingAnchor],
+        [doc.widthAnchor constraintEqualToAnchor:_pageBody.contentView.widthAnchor],
+        [doc.topAnchor constraintEqualToAnchor:_pageBody.contentView.topAnchor],
+        [doc.bottomAnchor constraintEqualToAnchor:_pageStack.bottomAnchor],
+    ]];
+    [_pageHost addSubview:_pageBody];
+    [NSLayoutConstraint activateConstraints:@[
+        [_pageBody.topAnchor constraintEqualToAnchor:_pageHost.topAnchor],
+        [_pageBody.leadingAnchor constraintEqualToAnchor:_pageHost.leadingAnchor],
+        [_pageBody.trailingAnchor constraintEqualToAnchor:_pageHost.trailingAnchor],
+        [_pageBody.bottomAnchor constraintEqualToAnchor:_pageHost.bottomAnchor]]];
+    // the rows this category has, in a fixed order
+    static const int displayRows[] = {PANEL_ROW_SCREEN_SIZE, PANEL_ROW_POSITION, PANEL_ROW_ORIENTATION, PANEL_ROW_FPS_COUNTER};
+    static const int controlRows[] = {PANEL_ROW_PAD_LAYOUT, PANEL_ROW_TOUCH_INPUT, PANEL_ROW_HAPTICS};
+    static const int contribRows[] = {PANEL_ROW_PREWARM};
+    const int *rows = cat == PANEL_CAT_DISPLAY ? displayRows : cat == PANEL_CAT_CONTROL ? controlRows : contribRows;
+    int nrows = cat == PANEL_CAT_DISPLAY ? 4 : cat == PANEL_CAT_CONTROL ? 3 : 1;
+    for (int i = 0; i < nrows; i++) [_pageStack addArrangedSubview:[self settingsRow:rows[i] inCategory:cat]];
+}
+
+// One settings row: its name (a disabled-looking label), a small mark when it is set elsewhere, and the reason as a
+// secondary line. Interactive rows would carry a control, but on the Mac none of these categories is interactive.
+- (NSView *)settingsRow:(int)row inCategory:(int)cat {
+    BOOL live = panel_row_interactive(PANEL_PLAT_MAC, cat, row);
+    NSString *name = engine_str(panel_row_name(row));
+    NSTextField *title = [NSTextField labelWithString:name];
+    title.font = [NSFont systemFontOfSize:NSFont.systemFontSize weight:NSFontWeightMedium];
+    NSMutableArray<NSView *> *lines = [NSMutableArray array];
+    if (!live) {
+        NSTextField *mark = [NSTextField labelWithString:L(@"(启动器设置)")];
+        mark.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+        mark.textColor = NSColor.secondaryLabelColor;
+        [lines addObject:panel_hrow(@[title, mark])];
+        const char *why = panel_row_reason(PANEL_PLAT_MAC, cat, row);
+        NSTextField *r = [NSTextField wrappingLabelWithString:engine_str(why)];
+        r.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+        r.textColor = NSColor.secondaryLabelColor;
+        [r.widthAnchor constraintLessThanOrEqualToConstant:420].active = YES;
+        [lines addObject:r];
+    } else {
+        [lines addObject:title];
+    }
+    NSStackView *col = [NSStackView stackViewWithViews:lines];
+    col.orientation = NSUserInterfaceLayoutOrientationVertical; col.alignment = NSLayoutAttributeLeading; col.spacing = 2;
+    return col;
 }
 
 // The panel became key: keep it only while one of its fields is being edited (a click elsewhere, Full Keyboard Access
@@ -2307,6 +2481,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
 // did not. Nothing happens while the panel is not on screen — it fills itself in show
 - (void)refresh {
     if (!_panel || !_panel.isVisible) return;
+    if (_cat != PANEL_CAT_CHEATS) return;   // a settings page is showing: the cheats controls are detached, nothing to refresh
     [self fillHeader];
     [self updateSelectButtons];
     _openFolder.enabled = ({ const char *d = dm_cheats_dir_path(); d && *d; });
