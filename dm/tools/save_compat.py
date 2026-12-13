@@ -40,14 +40,20 @@ def content_identity(root):
     return digest.hexdigest()
 
 
-def manifest(title, version, patched, romfs_root, aoc=None, programs=()):
+def manifest(title, version, patched, romfs_root, aoc=None, programs=(), allow_empty=False):
     modules = {}
     for p in sorted(Path(patched).glob('*.fixups.tsv')):
-        match = re.search(r'^# BUILD_ID\s+([0-9a-fA-F]{32,64})\s*$', p.read_text(), re.M)
-        if not match:
+        if p.name.startswith('._'):
+            continue   # an AppleDouble sidecar (arm32 transcode outputs carry some): not a module, and no build ID header
+        text = p.read_text(errors='replace')
+        match = re.search(r'^# BUILD_ID\s+([0-9a-fA-F]{32,64})\s*$', text, re.M)
+        if match:
+            modules[p.name.split('.fixups.tsv')[0]] = match[1].lower()
+        elif allow_empty:
+            continue   # an ARM32 module (arm32_xlate) has no original AArch64 NSO build ID: not part of the save-compatible identity; when allow_empty the whole set may be empty
+        else:
             raise ValueError(f'Missing original build ID: {p.name}')
-        modules[p.name.split('.fixups.tsv')[0]] = match[1].lower()
-    if not modules or not re.fullmatch(r'[0-9a-fA-F]{16}', title) or not version:
+    if (not modules and not allow_empty) or not re.fullmatch(r'[0-9a-fA-F]{16}', title) or not version:
         raise ValueError('Missing game identity for save continuity')
     content = {'format': 1, 'title': title.upper(), 'version': version,
                'modules': modules, 'romfs': content_identity(romfs_root),
@@ -59,7 +65,7 @@ def manifest(title, version, patched, romfs_root, aoc=None, programs=()):
             if index in seen or not 1 <= index <= 15 or int(title,16) & 15:
                 raise ValueError('Invalid program index for save continuity')
             seen.add(index)
-            children.append({'index':index,'content':manifest(f'{int(title,16)+index:016X}',version,code,files)})
+            children.append({'index':index,'content':manifest(f'{int(title,16)+index:016X}',version,code,files,allow_empty=allow_empty)})
         content['programs']=children
     content['identity'] = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return content

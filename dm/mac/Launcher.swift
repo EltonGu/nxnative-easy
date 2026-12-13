@@ -201,7 +201,12 @@ public func dmMacMicrophoneConsent() -> Int32 {
     let hidden = ProcessInfo.processInfo.environment["DM_LAUNCHER"] == "0" || ((UserDefaults.standard.object(forKey: "window.show") as? Bool) == false && !NSEvent.modifierFlags.contains(.option))
     let quickPlay = ProcessInfo.processInfo.environment["NXE_QUICK_PLAY"] == "1"
     if (hidden || file.settings.isEmpty) && !CloudSaveModel.hasFolder && !quickPlay {
-        return CloudSaveModel.headlessPreflight() ? 2 : 0
+        // In the launcher's own process a headless start must still bring up the host: 2 = no window (launcher.c applies the saved choices and starts the host), as upstream's
+        // dm_mac_launcher returns for DM_LAUNCHER=0/--no-launcher. 0 is the player quitting the settings window and would exit without a game. Only a failed save-continuity
+        // preflight with a folder configured blocks the game (cloud_saves.m refuses the launch), which keeps the 0 there.
+        let preflight = CloudSaveModel.headlessPreflight()
+        if !preflight { fputs("[RED] save continuity: preflight failed, not starting the game\n", stderr) }
+        return preflight ? 2 : 0
     }
     let model = LauncherModel(file.settings)
     let app = NSApplication.shared, launcher = Launcher(model)

@@ -793,6 +793,10 @@ def pick_nsps(fam, have, versions):
     return out
 
 
+def picked_nsp_bytes(picks):   # count each archive once, not each distinct size
+    return sum(p.stat().st_size for p in {p for base, update in picks.values() for p in (base, update) if p is not None})
+
+
 def extract_bytes(picks, clones):
     """What the extraction writes, estimated from the NSPs' sizes. Later versions clone the base game's RomFS when the base is extracted alone and the volume supports clones:
     then each NSP counts once (by path: two NSPs can have the same size). Otherwise every version is a full copy of the base game with its update"""

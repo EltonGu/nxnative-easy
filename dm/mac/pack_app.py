@@ -596,7 +596,18 @@ def pack(a):
 
     step('save continuity content identity')
     save_programs=[(n,pmods[0].parent,prom) for n,prom,_,_,pmods,_,_,_ in programs]
-    (dm / 'save-compat.json').write_text(json.dumps(save_compat.manifest(a.title_id, a.version or '1.0', a.patched, a.romfs, a.aoc, save_programs), sort_keys=True) + '\n')
+    def _has_a64_identity(directory):
+        for f in sorted(Path(directory).glob('*.fixups.tsv')):
+            if f.name.startswith('._'): continue
+            text = f.read_text()
+            if re.search(r'^# ARCH\s+32\s*$', text, re.M): continue
+            if re.search(r'^# BUILD_ID\s+[0-9a-fA-F]{32,64}\s*$', text, re.M): return True
+        return False
+    # Every title packs an identity, ARM32-only ones too: Easy's cloud_saves.m (headless preflight + DM_SAVE) needs NXE_SAVE_COMPAT with a valid title and identity or it refuses
+    # to start the game ("Rebuild this game once to enable save continuity"). An ARM32 build (arm32_xlate) has no original AArch64 NSO build ID to hash into `modules`, so allow an
+    # empty module set there; the RomFS/DLC content and version still identify the save, and the host loads the ARM32 modules from the pack regardless.
+    (dm / 'save-compat.json').write_text(json.dumps(save_compat.manifest(a.title_id, a.version or '1.0', a.patched, a.romfs, a.aoc, save_programs,
+                                                                           allow_empty=not _has_a64_identity(a.patched)), sort_keys=True) + '\n')
     copy(mods, dm, clone['mods'])
     if tables: copy(tables, dm, False)
     if runtime:

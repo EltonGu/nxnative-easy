@@ -84,34 +84,18 @@ static NSString *romfs_locate(NSString *prog) {   // prog: a game of several pro
 
 // Add-on content (DLC): each DLC's RomFS image at <dir>/<index>.img (or a legacy <index>/ folder). Like the game files, Documents/aoc comes before <App>/aoc.
 // A DM_AOC_DIR that is already set (env.txt, the launch environment) wins. The host mounts and counts the DLC from DM_AOC_DIR (hle_fs.c, hle_misc.c)
-static void aoc_locate(void) {
-    if (getenv("DM_AOC_DIR")) return;
-    NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
-    NSString *external = [doc stringByAppendingPathComponent:@"aoc"];
-    NSString *bundled = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"aoc"];
-    BOOL preferBundled = [NSBundle.mainBundle.infoDictionary[@"DMPreferBundledRomFS"] boolValue];
-    // A complete update uses its own content together. Selecting it never deletes older external DLC.
-    for (NSString *d in (preferBundled ? @[bundled, external] : @[external, bundled])) {
-        BOOL dir = NO;
-        if (![fm fileExistsAtPath:d isDirectory:&dir] || !dir) continue;
-        setenv("DM_AOC_DIR", d.fileSystemRepresentation, 0);
-        fprintf(stderr, "boot: DLC from %s\n", d.fileSystemRepresentation);
-        return;
-    }
-}
-
 // Shader libraries (dm/gfx/nvn/nvn_mtl.m, DM_MSL_DIR): a lightweight split build can leave the NVN game's
 // library out of the app and have it copied into Documents beside the game files (Documents/msl/b-<chain>,
 // folder or .img), preferring that over <App>/msl so a large library need not be inside the IPA. DM_MSL_DIR
 // is the base folder nvn_mtl.m appends "b-<chain>" (and reads "b-<chain>.img") to, exactly what a full build
 // passes (<App>/msl). A base counts when it holds a b-* entry; this avoids depending on DMSH_CHAIN here. An
-// already-set DM_MSL_DIR (env.txt, the launch environment) wins, as for DM_AOC_DIR.
+// already-set DM_MSL_DIR (env.txt, the launch environment) wins, as for DM_AOC_DIR. (Placed before aoc_locate
+// and the boot prerequisites so the iOS startup tests, which excerpt this range, compile the helpers they use.)
 static BOOL msl_base_has_library(NSString *base) {
     for (NSString *n in [NSFileManager.defaultManager contentsOfDirectoryAtPath:base error:nil]) {
         BOOL dir = NO;
         if ([n hasPrefix:@"b-"] && ([n.pathExtension isEqualToString:@"img"] ||
-            [NSFileManager.defaultManager fileExistsAtPath:[base stringByAppendingPathComponent:n] isDirectory:&dir] && dir))
+            ([NSFileManager.defaultManager fileExistsAtPath:[base stringByAppendingPathComponent:n] isDirectory:&dir] && dir)))
             return YES;
     }
     return NO;
@@ -130,6 +114,24 @@ static void msl_locate(void) {
     }
     setenv("DM_MSL_DIR", bundled.fileSystemRepresentation, 0);   // neither present: the app's path, so nvn_mtl.m reports it as before
 }
+
+static void aoc_locate(void) {
+    if (getenv("DM_AOC_DIR")) return;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *external = [doc stringByAppendingPathComponent:@"aoc"];
+    NSString *bundled = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"aoc"];
+    BOOL preferBundled = [NSBundle.mainBundle.infoDictionary[@"DMPreferBundledRomFS"] boolValue];
+    // A complete update uses its own content together. Selecting it never deletes older external DLC.
+    for (NSString *d in (preferBundled ? @[bundled, external] : @[external, bundled])) {
+        BOOL dir = NO;
+        if (![fm fileExistsAtPath:d isDirectory:&dir] || !dir) continue;
+        setenv("DM_AOC_DIR", d.fileSystemRepresentation, 0);
+        fprintf(stderr, "boot: DLC from %s\n", d.fileSystemRepresentation);
+        return;
+    }
+}
+
 
 // Boot prerequisites (done before UIApplicationMain): directories / environment variables / log -- the host's early load reads these
 // Why a slim build found no usable game files: the verdict on Documents/romfs.img (the first of romfs_document_images), in the log and for the screen (front_ios_boot_message). NULL when the build has no romfs.id
@@ -161,43 +163,10 @@ static void romfs_identity_report(NSString *doc) {
     fprintf(stderr, "[RED] boot: %s\n", g_boot_message);
 }
 
-static NSString *program_env(void);
-// The cheats a build shipped (<App>/cheats, stage_resources.sh) into Documents/cheats (writable, so <build>.enabled and
-// <build>.values persist and the Files app can edit them), then DM_CHEATS. Copies a bundled file only when Documents has
-// none of that name, so a player's edited copy is never overwritten. DM_CHEATS points at Documents/cheats whenever that
-// folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files; only when both are
-// absent does it stay unset.
-static void cheats_boot(NSString *res, NSString *doc) {
+// Environment switches and the RomFS overlay, applied before the launcher or the host starts. Kept in its own function so it also
+// compiles and runs on its own (the iOS startup tests excerpt it): a code variant's settings and RomFS overlay, the env files, the packed mod folders.
+static bool boot_switches(NSString *doc, NSString *res) {
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
-    NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
-    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
-    for (NSString *f in files) {   // copy files (not a stray folder) only when Documents has none of that name
-        BOOL dir = NO;
-        if ([fm fileExistsAtPath:[bundleCheats stringByAppendingPathComponent:f] isDirectory:&dir] && dir) continue;
-        NSString *to = [dest stringByAppendingPathComponent:f];
-        if ([fm fileExistsAtPath:to]) continue;
-        [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
-        [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
-    }
-    if (files.count || [fm fileExistsAtPath:dest])
-        setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
-}
-static int boot_env(void) {
-    NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
-    NSString *res = NSBundle.mainBundle.resourcePath;
-    for (NSString *d in @[@"save", @"temp"]) [fm createDirectoryAtPath:[doc stringByAppendingPathComponent:d] withIntermediateDirectories:YES attributes:nil error:nil];
-    // Keep game files, scratch data and local save-backups out of device backups (Documents is backed up by default; a RomFS is many GB and APFS clones inside save-backups upload un-deduplicated). Live saves, logs and the pipeline list stay in the backup
-    for (NSString *d in [@[@"romfs", @"aoc", @"temp", @"save-backups"] arrayByAddingObjectsFromArray:[romfs_document_images(doc) valueForKey:@"lastPathComponent"]]) {
-        NSURL *u = [NSURL fileURLWithPath:[doc stringByAppendingPathComponent:d]]; NSError *e = nil;
-        if ([fm fileExistsAtPath:u.path] && ![u setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:&e]) fprintf(stderr, "boot: %s could not be excluded from backup: %s\n", d.UTF8String, e.localizedDescription.UTF8String);
-    }
-    // Log: the host only writes to stderr; redirect it to Documents/log.txt (the previous one is kept as log.prev.txt), retrieve it from the Files app when something goes wrong
-    NSString *log = [doc stringByAppendingPathComponent:@"log.txt"], *prev = [doc stringByAppendingPathComponent:@"log.prev.txt"];
-    [fm removeItemAtPath:prev error:nil]; [fm moveItemAtPath:log toPath:prev error:nil];
-    if (freopen(log.fileSystemRepresentation, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
-    dm_session_events_init(doc.fileSystemRepresentation, NULL, 1);   // before program_env so a missing variant or RomFS writes boot_failed
     // A code variant's settings and RomFS overlay travel with its embedded executable (build_ipa.sh DM_IOS_VARIANT → dm/variant). Load them together before the launcher or the host starts.
     NSString *variant = [res stringByAppendingPathComponent:@"dm/variant"];
     NSString *variantEnv = [variant stringByAppendingPathComponent:@"env.txt"];
@@ -209,7 +178,7 @@ static int boot_env(void) {
         if (!variantText.length || ![fm fileExistsAtPath:variantRom isDirectory:&directory] || !directory) {
             snprintf(g_boot_message, sizeof g_boot_message, "This app's game variant is missing its settings or game data. Rebuild the app.");
             fprintf(stderr, "[RED] boot: %s\n", g_boot_message);
-            dm_session_events_end_boot_failed(); return 0;
+            return false;
         }
     }
     // Environment switch files (for on-device diagnostics: a sideloaded app cannot be given environment variables from outside): one KEY=VALUE per line, # starts a comment; Documents/env.txt takes precedence over dm/env.txt in the bundle (put there by build_ipa.sh's DM_ENV_FILE)
@@ -257,6 +226,48 @@ static int boot_env(void) {
     if (overlay.count) setenv("DM_ROMFS_OVERLAY", [overlay componentsJoinedByString:@":"].fileSystemRepresentation, 1);
     setenv("DM_ENV_FILE_KEYS", [from_file componentsJoinedByString:@" "].UTF8String, 1);   // the launcher keeps what an env file set (LauncherSettings.swift)
     setenv("DM_ENV_LAUNCH_KEYS", [from_launch componentsJoinedByString:@" "].UTF8String, 1);   // and what the launch environment set (docs/frontends.md, Saved choices)
+    return true;
+}
+
+static NSString *program_env(void);
+
+// The cheats a build shipped (<App>/cheats, stage_resources.sh) into Documents/cheats (writable, so <build>.enabled and
+// <build>.values persist and the Files app can edit them), then DM_CHEATS. Copies a bundled file only when Documents has
+// none of that name, so a player's edited copy is never overwritten. DM_CHEATS points at Documents/cheats whenever that
+// folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files; only when both are
+// absent does it stay unset.
+static void cheats_boot(NSString *res, NSString *doc) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
+    NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
+    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
+    for (NSString *f in files) {   // copy files (not a stray folder) only when Documents has none of that name
+        BOOL dir = NO;
+        if ([fm fileExistsAtPath:[bundleCheats stringByAppendingPathComponent:f] isDirectory:&dir] && dir) continue;
+        NSString *to = [dest stringByAppendingPathComponent:f];
+        if ([fm fileExistsAtPath:to]) continue;
+        [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
+        [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
+    }
+    if (files.count || [fm fileExistsAtPath:dest])
+        setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
+}
+static int boot_env(void) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
+    NSString *res = NSBundle.mainBundle.resourcePath;
+    for (NSString *d in @[@"save", @"temp"]) [fm createDirectoryAtPath:[doc stringByAppendingPathComponent:d] withIntermediateDirectories:YES attributes:nil error:nil];
+    // Keep game files, scratch data and local save-backups out of device backups (Documents is backed up by default; a RomFS is many GB and APFS clones inside save-backups upload un-deduplicated). Live saves, logs and the pipeline list stay in the backup
+    for (NSString *d in [@[@"romfs", @"aoc", @"temp", @"save-backups"] arrayByAddingObjectsFromArray:[romfs_document_images(doc) valueForKey:@"lastPathComponent"]]) {
+        NSURL *u = [NSURL fileURLWithPath:[doc stringByAppendingPathComponent:d]]; NSError *e = nil;
+        if ([fm fileExistsAtPath:u.path] && ![u setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:&e]) fprintf(stderr, "boot: %s could not be excluded from backup: %s\n", d.UTF8String, e.localizedDescription.UTF8String);
+    }
+    // Log: the host only writes to stderr; redirect it to Documents/log.txt (the previous one is kept as log.prev.txt), retrieve it from the Files app when something goes wrong
+    NSString *log = [doc stringByAppendingPathComponent:@"log.txt"], *prev = [doc stringByAppendingPathComponent:@"log.prev.txt"];
+    [fm removeItemAtPath:prev error:nil]; [fm moveItemAtPath:log toPath:prev error:nil];
+    if (freopen(log.fileSystemRepresentation, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
+    dm_session_events_init(doc.fileSystemRepresentation, NULL, 1);   // before program_env so a missing variant or RomFS writes boot_failed
+    if (!boot_switches(doc, res)) { dm_session_events_end_boot_failed(); return 0; }   // a code variant's settings and RomFS overlay, the env files and the packed mod folders
     front_hud_env();   // DM_METAL_HUD from the launch environment or an env file
     // On the M4 iPad Air, setting MTL_HUD_ENABLED at Play was too late. Apply the saved choice before UIApplicationMain (GitHub issue #840).
     const char *ignore_saved = getenv("DM_SAVED_CHOICES");
