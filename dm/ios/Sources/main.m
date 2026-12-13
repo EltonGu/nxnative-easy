@@ -285,6 +285,11 @@ static int boot_env(void) {
     NSString *lang = [NSBundle.mainBundle objectForInfoDictionaryKey:@"DMLanguage"];
     if (!getenv("DM_LANG") && [lang isKindOfClass:NSString.class] && lang.length) setenv("DM_LANG", lang.UTF8String, 0);
     fprintf(stderr, "boot: game language %s\n", getenv("DM_LANG") ?: "en-US");
+    // The author sign-off's expected digest (Info.plist DMCreditDigest, stamped by build_ipa.sh from dm/tools/dm_credit.py):
+    // DmCredit.swift's check compares the text it decodes against it, so a bundle whose credit was edited at the byte level
+    // is detected and resets to the built-in text. setenv only if not already set (an env.txt may override for diagnosis).
+    NSString *credit_digest = [NSBundle.mainBundle objectForInfoDictionaryKey:@"DMCreditDigest"];
+    if (credit_digest.length) setenv("DM_CREDIT_EXPECT_DIGEST", credit_digest.UTF8String, 0);
     NSString *dm = program_env();
     if (!dm) { romfs_identity_report(doc); fprintf(stderr, "boot: game files not found (Documents/romfs.img, Documents/romfs or <App>/romfs)\n"); dm_session_events_end_boot_failed(); return 0; }
     setenv("DM_SAVE", [doc stringByAppendingPathComponent:@"save"].fileSystemRepresentation, 0);

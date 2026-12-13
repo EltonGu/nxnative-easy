@@ -183,6 +183,9 @@ struct SettingsPanelView: View {
             VStack(spacing: 0) {
                 Divider().overlay(Color(white: 0.20))
                 HStack {
+                    // Sign-off at the foot of the game's settings panel: an independent copy of the launcher's credit
+                    // line, so a build that wipes the launch screen's credit still carries the author here.
+                    DmCreditLine()
                     Spacer()
                     Button("完成") { dismiss() }
                         .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
@@ -233,6 +236,30 @@ struct SettingsPanelView: View {
 }
 
 private let kAccent = Color(red: 0.94, green: 0.43, blue: 0.20)   // the launcher panel's orange (#F06E32)
+
+// The author sign-off at the foot of the game's settings panel. Same wording as the launcher's credit line
+// (dm/ios/Sources/Launcher.swift): "更多优质作品上闲鱼找" then the clickable "咔哒一下" link. An independent copy here so a
+// build that loses the launch screen's line still carries the author. ViewThatFits keeps one line where the footer is wide,
+// folding to "更多优质作品 · 咔哒一下" on a narrow landscape phone.
+struct DmCreditLine: View {
+    var body: some View {
+        // The text and link come from DmCredit.swift (obfuscated + digest-checked), so this copy carries the sign-off
+        // without a plain literal the binary could have had edited out; the same source the launcher and Mac panel read.
+        let c = dmCreditVerify(log: { fputs($0, stderr) })
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                Text(c.text).foregroundStyle(.secondary)
+                Link(c.link, destination: c.url)
+            }
+            HStack(spacing: 4) {
+                Text(dmCreditShortText()).foregroundStyle(.secondary)
+                Link(c.link, destination: c.url)
+            }
+        }
+        .font(.footnote)
+        .multilineTextAlignment(.center)
+    }
+}
 
 // The 金手指 page: the same list the old UIMenu's 金手指 submenu showed (GameMenu.cheatRows), as toggles on a page.
 private struct CheatsPanelContent: View {

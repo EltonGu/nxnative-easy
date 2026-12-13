@@ -469,7 +469,7 @@ class PackReuse(unittest.TestCase):
             if arc: self.assertIn('-fobjc-arc', o)
             self.assertIn(o[o.index('-o') + 1], s)   # this object is linked into the launcher
         self.assertEqual([Path(x).name for x in s if x.endswith('.swift')], [
-            'Launcher.swift', 'LauncherSettings.swift', 'LauncherRow.swift', 'CloudSavePanel.swift',
+            'Launcher.swift', 'LauncherSettings.swift', 'LauncherRow.swift', 'CloudSavePanel.swift', 'DmCredit.swift',
         ])
 
     def test_selected_file_modes_and_file_additions_and_removals_invalidate(self):

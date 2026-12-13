@@ -9,6 +9,30 @@ import SwiftUI
 
 private let kAccent = Color(red: 0.94, green: 0.43, blue: 0.20)   // the launcher panel's orange (#F06E32), as on iOS
 
+// The author sign-off shown at the foot of the game's settings panel. Same wording as the launcher's credit line
+// (dm/mac/Launcher.swift, dm/ios/Sources/Launcher.swift): "更多优质作品上闲鱼找" then the clickable "咔哒一下" link. A second,
+// independent copy here so a build that loses the launcher's line still carries the author. ViewThatFits keeps it on one
+// line where the footer is wide enough and folds to two short lines ("更多优质作品 · 咔哒一下" reads as one) on a narrow one.
+struct DmCreditLine: View {
+    var body: some View {
+        // The text and link come from DmCredit.swift (obfuscated + digest-checked), so this copy carries the sign-off
+        // without a plain literal the binary could have had edited out; the same source the launcher and iOS panel read.
+        let c = dmCreditVerify(log: { fputs($0, stderr) })
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                Text(c.text).foregroundStyle(.secondary)
+                Link(c.link, destination: c.url)
+            }
+            HStack(spacing: 4) {
+                Text(dmCreditShortText()).foregroundStyle(.secondary)
+                Link(c.link, destination: c.url)
+            }
+        }
+        .font(.footnote)
+        .multilineTextAlignment(.center)
+    }
+}
+
 // One editable row on the Mac panel: either a launcher Setting with a commit-on-change control, or a tap action.
 private enum MacPanelRow {
     case setting(Setting)
@@ -122,6 +146,9 @@ struct MacSettingsPanelView: View {
             VStack(spacing: 0) {
                 Divider().overlay(Color(white: 0.20))
                 HStack {
+                    // Sign-off at the foot of the game's settings panel: one more place the author lives, so a copy
+                    // that wipes the launcher's credit line still leaves this one. Kept small and quiet over the game.
+                    DmCreditLine()
                     Spacer()
                     Button("完成") { onDone() }
                         .buttonStyle(.borderedProminent).tint(kAccent)

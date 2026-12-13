@@ -31,14 +31,17 @@ struct LauncherView: View {
                     Text("版本 \(info("CFBundleShortVersionString") ?? "1.0")").foregroundStyle(.secondary)
                     // 署名行（版本下方）：更多优质作品上闲鱼找咔哒一下，其中「咔哒一下」是可点击超链接，其余为普通文字。
                     // Mac 窗口较宽，可单行；宽度收窄时 ViewThatFits 折成两行居中（与 iOS 一致，方案 B）。
+                    // The text and hover link come from DmCredit.swift (obfuscated + digest-checked, one shared source): the
+                    // sign-off is not a plain literal a binary edit can replace, and an edited build still shows the author.
+                    let creditNow = dmCreditVerify(log: { fputs($0, stderr) })
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 0) {
-                            Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
-                            Link("咔哒一下", destination: URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!)
+                            Text(creditNow.text).foregroundStyle(.secondary)
+                            Link(creditNow.link, destination: creditNow.url)
                         }
                         VStack(spacing: 2) {
-                            Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
-                            Link("咔哒一下", destination: URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!)
+                            Text(creditNow.text).foregroundStyle(.secondary)
+                            Link(creditNow.link, destination: creditNow.url)
                         }
                     }
                     .font(.footnote)

@@ -297,6 +297,10 @@ int main(int argc, char **argv) {
     char name[256] = "nxnative", id[64] = "", marker[512] = "", lang[32] = "";
     if (!info_string("CFBundleName", name, sizeof name)) snprintf(name, sizeof name, "nxnative");
     info_string("DMRomfsMarker", marker, sizeof marker); info_string("DMLanguage", lang, sizeof lang);
+    // The author sign-off's expected digest (Info.plist DMCreditDigest, stamped by pack_app.py from dm/tools/dm_credit.py):
+    // DmCredit.swift's check compares the text it decodes against it, so a bundle whose credit was byte-edited is caught and
+    // resets to the built-in text. Only if not already set (a launch environment or env.txt may override for diagnosis).
+    { char credit_digest[80]; if (info_string("DMCreditDigest", credit_digest, sizeof credit_digest) && !getenv("DM_CREDIT_EXPECT_DIGEST")) setenv("DM_CREDIT_EXPECT_DIGEST", credit_digest, 0); }
     if (!info_string("DMTitleID", id, sizeof id) || strchr(id, '/')) { alert(name, "This app has no title ID in its Info.plist (DMTitleID): pack it again with build_ipa_from_nsp.py --platform mac-app."); return 1; }
     struct stat st;
     nested_asset(romfs, sizeof romfs, contents, "GameData", "romfs.img");

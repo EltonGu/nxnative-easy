@@ -2482,6 +2482,11 @@ def build_mac_host(repo, out, env, logs, g):
     if not any(f' -o gen/{g.id}/dmhost ' in l for l in cmd): raise BuildError(f'make -n gave no link line for the Mac host: {dry.stderr.strip()[-500:]}')
     kf, tp = out.with_name(out.name + '.key'), repo / 'dm/third_party'
     srcs = [p for d in HOST_DIRS for p in sorted((repo / d).iterdir()) if p.is_file() and p.suffix in ('.c', '.m', '.h', '.S', '.inc')]
+    # The SwiftUI settings panel is linked into the host too (dm/host/Makefile MAC_PANEL_SWIFT: dm/mac/panel/*.swift plus the
+    # iOS launcher's model/rows). It is not under HOST_DIRS and not .c/.m/.h, so add it to the reuse key explicitly; else an edit
+    # to the panel (e.g. its credit line) leaves the cached host "reused (inputs unchanged)" and the change never ships.
+    srcs += [p for p in sorted((repo / 'dm/mac/panel').glob('*.swift'))
+             if p.is_file()] + [p for p in (repo / 'dm/ios/Sources/LauncherSettings.swift', repo / 'dm/ios/Sources/LauncherRow.swift', repo / 'dm/ios/Sources/DmCredit.swift') if p.is_file()]
     common = fingerprint(cmd, ('files', [host / f'gen/{g.id}/game_profile.h', host / 'gen/msl-macosx/host_msl_gen.h', host / 'gen/arm32_bridges_gen.h', host / 'gen/vpx/libvpx.a', host / 'gen/dav1d/libdav1d.a', host / 'gen/opus/libopus.a', tp / 'stb_vorbis/stb_vorbis.c']),
                          ('tree', tp / 'vulkan-headers/include'), ('tree', tp / 'libvpx/vpx'), ('tree', tp / 'dav1d/include'), ('tree', tp / 'opus/include'), ('cmd', ['clang', '--version']), ('cmd', ['xcrun', '--show-sdk-build-version']), env=env)
     key = fingerprint(common, ('files', srcs))

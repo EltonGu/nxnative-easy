@@ -167,6 +167,13 @@ if [ "$GFXAPI" = none ] && [ "${PN:-0}" = 0 ] && [ -n "${PROGRAMS_TSV:-}" ]; the
   settings_gfx=$(awk -F '\t' '$6 == "nvn" { print $6; exit }' "$PROGRAMS_TSV")
 fi
 L=$(GFXAPI="${settings_gfx:-$GFXAPI}" "${DM_PYTHON:-python3}" "$DM/games/settings.py" "$GAME" "$PATCHED" "$VNACP" $TD/launcher.json ${XP[@]+"${XP[@]}"}) || die "launcher settings (dm/games/settings.py)"; t "launcher: $L"
+# Author sign-off stamped into the launcher settings (inert extra key: the launcher reads only its known settings keys).
+python3 - "$TD/launcher.json" "$("${DM_PYTHON:-python3}" "$DM/tools/dm_credit.py" full)" <<'PY' || die "launcher credit"
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d['CREDIT'] = sys.argv[2]
+open(p, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
+PY
 # The game's control data, which the host answers control-property queries from (hle_fs.c control_read: fs::GetCacheStorageMax); main.m names it in DM_CONTROL_NACP
 if [ -f "$VNACP" ]; then cp "$VNACP" $TD/control.nacp || die "copy $VNACP"; else t "[RED] no control data at $VNACP: fs::GetCacheStorageMax fails in the app"; fi
 }
@@ -179,6 +186,14 @@ if [ -n "${PROGRAMS_TSV:-}" ]; then
 else TD=Gen/dm; program_tables; LJ=Gen/dm/launcher.json; fi
 # One identity for the application and every program sharing its save container.
 python3 "$DM/tools/save_compat.py" --title "$GAME" --version "$DM_APP_VERSION" --patched "$PATCHED" --romfs "$ROMFS" --aoc "$AOC" ${PROGRAMS_TSV:+--programs "$PROGRAMS_TSV"} --output Gen/dm/save-compat.json || die "save continuity content identity"
+# Author sign-off stamped into the save-compat manifest (an inert extra key beside the game identity; the host reads only
+# title/identity/version, so it never affects save matching): one more file a stripper would have to know to erase.
+python3 - Gen/dm/save-compat.json "$("${DM_PYTHON:-python3}" "$DM/tools/dm_credit.py" full)" <<'PY' || die "save-compat credit"
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d['CREDIT'] = sys.argv[2]
+open(p, 'w', encoding='utf-8').write(json.dumps(d, sort_keys=True) + '\n')
+PY
 # The pipeline archive made offline (dm/gfx/tools/pso_offline.py): the base of every shader pair and a pipeline per compute shader of the shader map, compiled here by metal-tt for each GPU architecture in DM_PSO_GPUS (comma-separated:
 # g18p = A19 / A19 Pro; another family's device has its own architecture, applegpu_g19p = the family after the A19 (its archive compiles with the current toolchain); none = no archive), so the device
 # does not build them on its first start (Breath of the Wild: 15,767 bases, 7-8 minutes on an iPhone 17 Pro Max).
@@ -267,6 +282,11 @@ fi
 COMMIT=$(git -C "$DM" rev-parse --short=12 HEAD 2> /dev/null) && { [ -z "$(git -C "$DM" status --porcelain --untracked-files=no 2> /dev/null)" ] || COMMIT=$COMMIT+dirty; } || { [ -f "$DM/../.nxnative-commit" ] && COMMIT=$(tr -d ' \t\r\n' < "$DM/../.nxnative-commit"); }
 [ -z "${COMMIT:-}" ] || { plutil -replace DMCommit -string "$COMMIT" -- Gen/Info.plist || die "DMCommit"; t "source: $COMMIT"; }
 case "$MSLDIR" in b-*) plutil -replace DMChain -string "${MSLDIR#b-}" -- Gen/Info.plist || die "DMChain";; esac
+# Author sign-off in the bundle's Info.plist too (same link as the in-app credit lines): a quiet copy a stripper must know to erase.
+plutil -replace NSHumanReadableCopyright -string "$("${DM_PYTHON:-python3}" "$DM/tools/dm_credit.py" full)" -- Gen/Info.plist || die "NSHumanReadableCopyright"
+# The digest DmCredit.swift's check compares the decoded credit against; main.m reads DMCreditDigest into DM_CREDIT_EXPECT_DIGEST,
+# so a bundle whose credit bytes were edited is caught and reset to the built-in text. Stamped from the same one source (dm_credit.py).
+plutil -replace DMCreditDigest -string "$("${DM_PYTHON:-python3}" "$DM/tools/dm_credit.py" sha256)" -- Gen/Info.plist || die "DMCreditDigest"
 # DM_METAL_CAPTURE=1: a development build that may write GPU frame captures (MetalCaptureEnabled; the host's DM_GPU_CAPTURE switch writes them to Documents/gpu_captures)
 if [ "${DM_METAL_CAPTURE:-0}" = 1 ]; then plutil -replace MetalCaptureEnabled -bool true -- Gen/Info.plist || die "MetalCaptureEnabled"; t "Metal frame capture: enabled (DM_METAL_CAPTURE=1)"; fi
 RP=; if [ -n "${PROGRAMS_TSV:-}" ]; then   # a game of several programs: each program's files, which the Xcode build phase copies under p<index> as the IPA has them (stage_resources.sh)

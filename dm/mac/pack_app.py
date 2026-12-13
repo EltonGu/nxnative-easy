@@ -25,6 +25,7 @@ import romfs as rfs
 import save_compat
 import shader_lib
 import vol_space   # the space a build may write, with what APFS frees on demand
+import dm_credit   # the author sign-off's one plaintext source (CREDIT_FULL) and its digest, shared with build_ipa.sh
 MODULE_FILES = ('*.patched.bin', '*.bin', '*.tr.idx', '*.fixups.tsv', '*.gates.tsv', '*.cuts.tsv', '*.obs.tsv', '*.changed.tsv', '*.exefs.tsv', 'nro.tsv')   # what the host reads from the module folder: Easy's ARM64 (*.patched.bin) plus upstream's *.bin/ARM32 tables; build_ipa.sh copies the same tables but changed.tsv (the iPhone's cheats never write code)
 ARM32_MODULE_EXTS = ('bin', 'tr.bin', 'tr.idx', 'fixups.tsv')   # arm32_xlate outputs required by loader.c map_image32
 MSL_FILES = ('*.metallib', '*.json', '*.tsv')   # what the host reads from msl/ (not the Mac build's .metal sources or _b_build.json); an NVN game's b-<chain> goes in as one file of them (shader_lib.py)
@@ -96,7 +97,7 @@ def min_os(host):   # the host's deployment target (LC_BUILD_VERSION minos): the
 
 
 def swift_sources():   # the settings window, with the iOS launcher's model and rows, and our cloud-save panel
-    return [HERE / 'Launcher.swift', HERE.parent / 'ios/Sources/LauncherSettings.swift', HERE.parent / 'ios/Sources/LauncherRow.swift', HERE.parent / 'ios/Sources/CloudSavePanel.swift']
+    return [HERE / 'Launcher.swift', HERE.parent / 'ios/Sources/LauncherSettings.swift', HERE.parent / 'ios/Sources/LauncherRow.swift', HERE.parent / 'ios/Sources/CloudSavePanel.swift', HERE.parent / 'ios/Sources/DmCredit.swift']
 
 
 def launcher_sources():   # the units the launcher compiles (with the headers and tools it reads from this tree) and the Swift settings window; the reuse key takes this list, so a file cannot drop out of it while the build still uses it
@@ -168,7 +169,10 @@ def info_plist(a, minos, icon):
          'NSBluetoothAlwaysUsageDescription': 'Connect Switch 2 Joy-Con and Pro Controllers over Bluetooth.',
          'NSLocalNetworkUsageDescription': 'Finds other players on this Wi-Fi for local play.',
          'NSBonjourServices': ['_http._tcp'],   # lan_discovery.m: HTTP discovery on Wi-Fi (dm_lan_peers.h)
-         'LSApplicationCategoryType': a.category or 'public.app-category.games', 'LSSupportsGameMode': False, 'DMTitleID': a.title_id.upper(), 'DMRomfsMarker': a.marker or '', 'DMLanguage': a.lang or 'en-US', 'DMEasySaveContinuity': 2}
+         'LSApplicationCategoryType': a.category or 'public.app-category.games', 'LSSupportsGameMode': False, 'DMTitleID': a.title_id.upper(), 'DMRomfsMarker': a.marker or '', 'DMLanguage': a.lang or 'en-US', 'DMEasySaveContinuity': 2, 'DMCreditDigest': dm_credit.sha256_of_full(),
+         # Author sign-off carried in the bundle's Info.plist too (a quiet copy beside the in-app credit lines, so a build
+         # that strips the visible credit still names the author here; Get Info / Finder show it). Same link as the UI signs.
+         'NSHumanReadableCopyright': dm_credit.CREDIT_FULL}
     if icon: p['CFBundleIconFile'] = 'AppIcon'
     if a.settings:
         listed = json.loads(Path(a.settings).read_text(encoding='utf-8'))['settings']
@@ -606,8 +610,13 @@ def pack(a):
     # Every title packs an identity, ARM32-only ones too: Easy's cloud_saves.m (headless preflight + DM_SAVE) needs NXE_SAVE_COMPAT with a valid title and identity or it refuses
     # to start the game ("Rebuild this game once to enable save continuity"). An ARM32 build (arm32_xlate) has no original AArch64 NSO build ID to hash into `modules`, so allow an
     # empty module set there; the RomFS/DLC content and version still identify the save, and the host loads the ARM32 modules from the pack regardless.
-    (dm / 'save-compat.json').write_text(json.dumps(save_compat.manifest(a.title_id, a.version or '1.0', a.patched, a.romfs, a.aoc, save_programs,
-                                                                           allow_empty=not _has_a64_identity(a.patched)), sort_keys=True) + '\n')
+    _sc = save_compat.manifest(a.title_id, a.version or '1.0', a.patched, a.romfs, a.aoc, save_programs,
+                               allow_empty=not _has_a64_identity(a.patched))
+    # Author sign-off also stamped into the save-compat manifest: an inert extra key beside the game identity, so the bundle
+    # names its author in one more file a stripper would have to know to erase (the manifest is otherwise identity data and
+    # reads as noise). Called CREDIT and kept out of content identity, so it never affects save matching.
+    _sc['CREDIT'] = dm_credit.CREDIT_FULL
+    (dm / 'save-compat.json').write_text(json.dumps(_sc, sort_keys=True) + '\n')
     copy(mods, dm, clone['mods'])
     if tables: copy(tables, dm, False)
     if runtime:
@@ -616,7 +625,12 @@ def pack(a):
     if pairs: shutil.copyfile(pairs, dm / 'pso_pairs.tsv')   # the split's copy, for a profile without the table
     if fonts: copy(fonts, dm / 'font', False)
     if a.env_file: shutil.copyfile(a.env_file, dm / 'env.txt')
-    if a.settings: shutil.copyfile(a.settings, dm / 'launcher.json')
+    if a.settings:
+        # Copy the game's launcher settings, then stamp the author sign-off as an inert extra key (CREDIT). The launcher
+        # model reads only its known keys, so this never changes a setting; it is one more file that names the author.
+        _lj = json.loads(Path(a.settings).read_text(encoding='utf-8'))
+        _lj['CREDIT'] = dm_credit.CREDIT_FULL
+        (dm / 'launcher.json').write_text(json.dumps(_lj, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     if a.control_nacp: shutil.copyfile(a.control_nacp, res / 'control.nacp')
     msl_name = a.msl_name or shader_lib.name_of(msl)
     old_app = out if out.is_dir() else None

@@ -122,9 +122,10 @@ OBJ_DIR = gen/$(GAME)/obj
 # include paths as HOST_CFLAGS and the same bridging header surface. The object rebuilds when any Swift file or the bridging
 # header changes (a chain change to a .h the panel reads is caught through the bridging header's timestamp).
 # The settings model and row are the iOS launcher's, shared unchanged (dm/ios/Sources): LauncherSettings.swift /
-# LauncherRow.swift compile for macOS too (UIKit-only parts are behind #if canImport(UIKit)).
+# LauncherRow.swift compile for macOS too (UIKit-only parts are behind #if canImport(UIKit)). DmCredit.swift carries the
+# author sign-off the panel's foot shows (obfuscated + digest-checked), the same source the launcher reads.
 IOS_SOURCES = ../ios/Sources
-MAC_PANEL_SWIFT = $(sort $(wildcard ../mac/panel/*.swift)) $(IOS_SOURCES)/LauncherSettings.swift $(IOS_SOURCES)/LauncherRow.swift
+MAC_PANEL_SWIFT = $(sort $(wildcard ../mac/panel/*.swift)) $(IOS_SOURCES)/LauncherSettings.swift $(IOS_SOURCES)/LauncherRow.swift $(IOS_SOURCES)/DmCredit.swift
 MAC_PANEL_BRIDGE = ../mac/panel/DmMacPanel-Bridging-Header.h
 MAC_PANEL_SWIFT_OBJ = $(OBJ_DIR)/mac/panel.o
 $(MAC_PANEL_SWIFT_OBJ): $(MAC_PANEL_SWIFT) $(MAC_PANEL_BRIDGE) Makefile ../mac/min_os.mk | $(GAME_H) $(MSL_H)

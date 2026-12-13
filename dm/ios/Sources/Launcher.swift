@@ -58,16 +58,19 @@ private struct LauncherView: View {
 
     // 署名行（版本下方）：更多优质作品上闲鱼找咔哒一下，其中「咔哒一下」是可点击超链接，其余为普通文字。
     // 侧栏只有 1/3 屏宽（见 body），14 字在 iPhone 上放不下一行；ViewThatFits 优先单行，放不下则折成两行居中（方案 B）。
+    // The text and the link come from DmCredit.swift (obfuscated + digest-checked, the same source every copy reads), so
+    // the sign-off is not a plain literal a binary edit can replace; a build whose text was edited still shows the author.
     private var credit: some View {
-        let url = URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!
+        let c = dmCreditVerify(log: { fputs($0, stderr) })
+        let text = c.text, link = c.link, url = c.url
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) {
-                Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
-                Link("咔哒一下", destination: url)
+                Text(text).foregroundStyle(.secondary)
+                Link(link, destination: url)
             }
             VStack(spacing: 2) {
-                Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
-                Link("咔哒一下", destination: url)
+                Text(text).foregroundStyle(.secondary)
+                Link(link, destination: url)
             }
         }
         .font(.footnote)
