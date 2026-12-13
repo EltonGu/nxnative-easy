@@ -47,6 +47,182 @@
       "caption": ""
     },
     {
+      "id": "0100EBE002B3E000",
+      "name": "ACA NEOGEO METAL SLUG",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100EBE002B3E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010086300486E000",
+      "name": "ACA NEOGEO METAL SLUG 2",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010086300486E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BA8001DC6000",
+      "name": "ACA NEOGEO METAL SLUG 3",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100BA8001DC6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009CE00AFAE000",
+      "name": "ACA NEOGEO METAL SLUG 4",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01009CE00AFAE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01004C000AFDC000",
+      "name": "ACA NEOGEO METAL SLUG 5",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01004C000AFDC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01008FD004DB6000",
+      "name": "ACA NEOGEO METAL SLUG X",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01008FD004DB6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100B97002B44000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2000",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100B97002B44000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010048200AFC2000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2001",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010048200AFC2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100CFD00AFDE000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2002",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100CFD00AFDE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100EF100AFE6000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2003",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100EF100AFE6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100EB2001DCC000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '94",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100EB2001DCC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009DC001DB6000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '95",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01009DC001DB6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01006F0004FB4000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '96",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01006F0004FB4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100170008728000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '97",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100170008728000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100B42001DB4000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '98",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100B42001DB4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100583001DCA000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '99",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100583001DCA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007C50132C8000",
       "name": "Ace Angler: Fishing Spirits",
       "versions": [
@@ -124,6 +300,17 @@
       "caption": ""
     },
     {
+      "id": "01007FB013B10000",
+      "name": "Alba",
+      "versions": [
+        "1.2.3"
+      ],
+      "notes": "dm/games/01007FB013B10000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010075D00E8BA000",
       "name": "Alien: Isolation",
       "versions": [
@@ -157,6 +344,17 @@
       "caption": ""
     },
     {
+      "id": "04006F8002326000",
+      "name": "Animal Crossing: New Horizons – Nintendo Switch 2 Edition",
+      "versions": [
+        "3.0.3"
+      ],
+      "notes": "dm/games/04006F8002326000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010020D01AD24000",
       "name": "ANIMAL WELL",
       "versions": [
@@ -165,6 +363,17 @@
       "notes": "dm/games/010020D01AD24000/README.md",
       "console": "switch1",
       "artwork": "docs/images/animal-well.png",
+      "caption": ""
+    },
+    {
+      "id": "0100CB9018F5A000",
+      "name": "Another Code: Recollection",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100CB9018F5A000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -196,6 +405,17 @@
         "1.0.1"
       ],
       "notes": "dm/games/010020D01B890000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100EE601A408000",
+      "name": "Arcade Archives TETRIS THE ABSOLUTE THE GRAND MASTER 2 PLUS",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100EE601A408000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -300,6 +520,17 @@
       "caption": ""
     },
     {
+      "id": "0100A4C023B34000",
+      "name": "Atelier Ryza 3: Alchemist of the End & the Secret Key DX",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0100A4C023B34000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100199023B2E000",
       "name": "Atelier Ryza: Ever Darkness & the Secret Hideout DX",
       "versions": [
@@ -374,6 +605,17 @@
       "notes": "dm/games/010086A022444000/README.md",
       "console": "switch1",
       "artwork": "docs/images/ball-x-pit.jpg",
+      "caption": ""
+    },
+    {
+      "id": "0100A4E00F670000",
+      "name": "Barony",
+      "versions": [
+        "4.3.2"
+      ],
+      "notes": "dm/games/0100A4E00F670000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -685,6 +927,17 @@
       "caption": ""
     },
     {
+      "id": "0400DC401FCE6000",
+      "name": "Bravely Default Flying Fairy HD Remaster",
+      "versions": [
+        "?"
+      ],
+      "notes": "dm/games/0400DC401FCE6000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01006DC010326000",
       "name": "BRAVELY DEFAULT Ⅱ",
       "versions": [
@@ -839,6 +1092,17 @@
       "caption": ""
     },
     {
+      "id": "010088501B8F2000",
+      "name": "Cat Quest III",
+      "versions": [
+        "1.4.7"
+      ],
+      "notes": "dm/games/010088501B8F2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01002B30028F6000",
       "name": "Celeste",
       "versions": [
@@ -922,6 +1186,28 @@
         "1.0.15"
       ],
       "notes": "dm/games/0100F9F00C696000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01003D90058FC000",
+      "name": "CrossCode",
+      "versions": [
+        "1.0.19"
+      ],
+      "notes": "dm/games/01003D90058FC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100CEA007D08000",
+      "name": "Crypt of the NecroDancer",
+      "versions": [
+        "4.2.1-b5668"
+      ],
+      "notes": "dm/games/0100CEA007D08000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1103,6 +1389,17 @@
       "caption": ""
     },
     {
+      "id": "01009CC00C97C000",
+      "name": "DEAD OR ALIVE Xtreme 3 Scarlet",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/01009CC00C97C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100B31015AF8000",
       "name": "Death's Door",
       "versions": [
@@ -1224,6 +1521,17 @@
       "caption": ""
     },
     {
+      "id": "01006C5015E84000",
+      "name": "Disco Elysium - The Final Cut",
+      "versions": [
+        "1.0.13"
+      ],
+      "notes": "dm/games/01006C5015E84000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01008BA02525A000",
       "name": "Dispatch",
       "versions": [
@@ -1318,6 +1626,28 @@
         "1.15"
       ],
       "notes": "dm/games/0100B1A00D8CE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01005D001AE48000",
+      "name": "Double Dragon Gaiden: Rise of the Dragons",
+      "versions": [
+        "1.0.15"
+      ],
+      "notes": "dm/games/01005D001AE48000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C0E00F0AC000",
+      "name": "Double Dragon & Kunio-kun: Retro Brawler Bundle",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100C0E00F0AC000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1521,6 +1851,17 @@
       "caption": ""
     },
     {
+      "id": "010079701C15C000",
+      "name": "Eigengrau",
+      "versions": [
+        "1.3.4"
+      ],
+      "notes": "dm/games/010079701C15C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0400F5802371E000",
       "name": "ELDEN RING Tarnished Edition",
       "versions": [
@@ -1576,6 +1917,17 @@
       "caption": ""
     },
     {
+      "id": "0100755017EE0000",
+      "name": "FANTASY LIFE i: The Girl Who Steals Time",
+      "versions": [
+        "2.1.2"
+      ],
+      "notes": "dm/games/0100755017EE0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100D440269E8000",
       "name": "Farming Simulator 26: Nintendo Switch Edition",
       "versions": [
@@ -1615,6 +1967,17 @@
         "1.4.1"
       ],
       "notes": "dm/games/010023301E41C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01008D900B984000",
+      "name": "FEZ",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/01008D900B984000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1773,6 +2136,17 @@
       "console": "switch1",
       "artwork": "docs/images/fire-emblem-three-houses.jpg",
       "caption": "60 fps with 1.2.0"
+    },
+    {
+      "id": "010071F0143EA000",
+      "name": "Fire Emblem Warriors: Three Hopes",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010071F0143EA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "0100073011382000",
@@ -1985,6 +2359,17 @@
       "caption": ""
     },
     {
+      "id": "010037C022390000",
+      "name": "Hitman: Absolution",
+      "versions": [
+        "1.4_107768"
+      ],
+      "notes": "dm/games/010037C022390000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100F7E00C70E000",
       "name": "Hogwarts Legacy",
       "versions": [
@@ -2095,12 +2480,34 @@
       "caption": ""
     },
     {
+      "id": "01009F20086A0000",
+      "name": "Ikaruga",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/01009F20086A0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01004A600EC0A000",
       "name": "Immortals Fenyx Rising",
       "versions": [
         "1.3.4"
       ],
       "notes": "dm/games/01004A600EC0A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100B36008F90000",
+      "name": "INAZUMA ELEVEN: Victory Road",
+      "versions": [
+        "7.3.0"
+      ],
+      "notes": "dm/games/0100B36008F90000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2123,6 +2530,39 @@
         "1.2.88"
       ],
       "notes": "dm/games/010057D00B612000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100522014E10000",
+      "name": "Islanders",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100522014E10000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100522020894000",
+      "name": "ISLANDERS: New Shores",
+      "versions": [
+        "1.0.7"
+      ],
+      "notes": "dm/games/0100522020894000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01008E700CAAC000",
+      "name": "Istanbul: Digital Edition",
+      "versions": [
+        "1.2.6"
+      ],
+      "notes": "dm/games/01008E700CAAC000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2173,12 +2613,34 @@
       "caption": ""
     },
     {
+      "id": "0100F2900B3E2000",
+      "name": "Killer Queen Black",
+      "versions": [
+        "1.67"
+      ],
+      "notes": "dm/games/0100F2900B3E2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010090C022978000",
       "name": "KINGDOM HEARTS - HD 1.5+2.5 ReMIX -",
       "versions": [
         "1.0.0"
       ],
       "notes": "dm/games/010090C022978000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100204021538000",
+      "name": "King of Tokyo",
+      "versions": [
+        "1.1.5"
+      ],
+      "notes": "dm/games/0100204021538000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2572,6 +3034,17 @@
       "caption": ""
     },
     {
+      "id": "010069301E220000",
+      "name": "MARVEL vs. CAPCOM Fighting Collection: Arcade Classics",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/010069301E220000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01002D4007AE0000",
       "name": "Mega Man Legacy Collection",
       "versions": [
@@ -2897,6 +3370,17 @@
         "1.0.2"
       ],
       "notes": "dm/games/0100B9201406A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100EA80032EA000",
+      "name": "New Super Mario Bros. U Deluxe",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100EA80032EA000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3375,6 +3859,17 @@
       "caption": ""
     },
     {
+      "id": "0100F4C009322000",
+      "name": "Pikmin 3 Deluxe",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/0100F4C009322000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100B7C00933A000",
       "name": "Pikmin 4",
       "versions": [
@@ -3617,6 +4112,17 @@
       "caption": ""
     },
     {
+      "id": "0100210019428000",
+      "name": "Prince of Persia: The Lost Crown",
+      "versions": [
+        "1.4.2"
+      ],
+      "notes": "dm/games/0100210019428000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007A3009184000",
       "name": "Princess Peach: Showtime!",
       "versions": [
@@ -3737,6 +4243,17 @@
       "notes": "dm/games/010032E00E6E2000/README.md",
       "console": "switch1",
       "artwork": "docs/images/return-of-the-obra-dinn.png",
+      "caption": ""
+    },
+    {
+      "id": "010021101831E000",
+      "name": "Return to Monkey Island",
+      "versions": [
+        "1.1.1a"
+      ],
+      "notes": "dm/games/010021101831E000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -3955,6 +4472,17 @@
         "1.0.4"
       ],
       "notes": "dm/games/0100E000191B4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010051D00E3A4000",
+      "name": "Rune Factory 4 Special",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/010051D00E3A4000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4754,6 +5282,17 @@
       "caption": ""
     },
     {
+      "id": "01009B90006DC000",
+      "name": "Super Mario Maker 2",
+      "versions": [
+        "3.0.3"
+      ],
+      "notes": "dm/games/01009B90006DC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100000000010000",
       "name": "Super Mario Odyssey",
       "versions": [
@@ -4864,6 +5403,17 @@
       "caption": ""
     },
     {
+      "id": "01006B0016AD6000",
+      "name": "Taiko no Tatsujin: Rhythm Festival",
+      "versions": [
+        "7.0.0"
+      ],
+      "notes": "dm/games/01006B0016AD6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100346017304000",
       "name": "Taiko Risshiden V DX",
       "versions": [
@@ -4920,6 +5470,17 @@
       "caption": ""
     },
     {
+      "id": "0100B05026436000",
+      "name": "TetherGeist",
+      "versions": [
+        "1.0.8"
+      ],
+      "notes": "dm/games/0100B05026436000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100DE501433A000",
       "name": "Tetris® Effect: Connected",
       "versions": [
@@ -4960,6 +5521,17 @@
       ],
       "notes": "dm/games/01009BC00C38A000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400A71024D16000",
+      "name": "The Elder Scrolls IV: Oblivion Remastered",
+      "versions": [
+        "0.1"
+      ],
+      "notes": "dm/games/0400A71024D16000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -5151,6 +5723,17 @@
       "caption": ""
     },
     {
+      "id": "01009F301D746000",
+      "name": "The Rise of the Golden Idol",
+      "versions": [
+        "1.5.0"
+      ],
+      "notes": "dm/games/01009F301D746000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01008D9022462000",
       "name": "The Rogue Prince of Persia",
       "versions": [
@@ -5267,6 +5850,17 @@
         "1.10.0"
       ],
       "notes": "dm/games/010081D01E246000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100DD300CF3A000",
+      "name": "Timespinner",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100DD300CF3A000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -5443,6 +6037,17 @@
         "1.0.14"
       ],
       "notes": "dm/games/010031200E044000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100FCF002A58000",
+      "name": "Ultimate Chicken Horse",
+      "versions": [
+        "1.13.13.765"
+      ],
+      "notes": "dm/games/0100FCF002A58000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
