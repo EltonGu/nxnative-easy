@@ -62,16 +62,15 @@ private struct LauncherView: View {
         let url = URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) {
-                Text("更多优质作品上闲鱼找")
+                Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
                 Link("咔哒一下", destination: url)
             }
             VStack(spacing: 2) {
-                Text("更多优质作品上闲鱼找")
+                Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
                 Link("咔哒一下", destination: url)
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
     }
 

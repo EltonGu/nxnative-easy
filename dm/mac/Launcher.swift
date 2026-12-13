@@ -33,16 +33,15 @@ struct LauncherView: View {
                     // Mac 窗口较宽，可单行；宽度收窄时 ViewThatFits 折成两行居中（与 iOS 一致，方案 B）。
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 0) {
-                            Text("更多优质作品上闲鱼找")
+                            Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
                             Link("咔哒一下", destination: URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!)
                         }
                         VStack(spacing: 2) {
-                            Text("更多优质作品上闲鱼找")
+                            Text("更多优质作品上闲鱼找").foregroundStyle(.secondary)
                             Link("咔哒一下", destination: URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!)
                         }
                     }
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 }
                 Spacer()
