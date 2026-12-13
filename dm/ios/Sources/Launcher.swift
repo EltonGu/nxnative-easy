@@ -51,8 +51,28 @@ private struct LauncherView: View {
                 .font(.title.weight(.bold)).multilineTextAlignment(.center)
             Text("版本 \((info("CFBundleShortVersionString") as? String) ?? "")")
                 .font(.callout).foregroundStyle(.secondary)
+            credit
             playButton
         }
+    }
+
+    // 署名行（版本下方）：更多优质作品上闲鱼找咔哒一下，其中「咔哒一下」是可点击超链接，其余为普通文字。
+    // 侧栏只有 1/3 屏宽（见 body），14 字在 iPhone 上放不下一行；ViewThatFits 优先单行，放不下则折成两行居中（方案 B）。
+    private var credit: some View {
+        let url = URL(string: "https://m.tb.cn/h.juAB5PX?tk=qYjB6OTO8gA")!
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                Text("更多优质作品上闲鱼找")
+                Link("咔哒一下", destination: url)
+            }
+            VStack(spacing: 2) {
+                Text("更多优质作品上闲鱼找")
+                Link("咔哒一下", destination: url)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
     }
 
     private var settingsList: some View {
