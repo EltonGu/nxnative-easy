@@ -188,7 +188,7 @@ class State:
         if self.slots:
             for _, v in self.slots.values():
                 if v[0] == 's': live.add(v[1])
-        if self.flags and self.flags[1][0] == 's': live.add(self.flags[1][1])
+        if self.flags and self.flags[0] != 'nzcv' and self.flags[1][0] == 's': live.add(self.flags[1][1])
         self.cons = {r: c for r, c in self.cons.items() if r in live and c != _default(r)}
 
 def _image(bs, op):
@@ -416,14 +416,26 @@ def _cond(cond: str, imm: int, w: int, taken: bool):
             'gt': (lambda x: s(x) > si, None), 'le': (lambda x: s(x) <= si, None),
             'ge': (lambda x: s(x) >= si, None), 'lt': (lambda x: s(x) < si, None)}.get(cond)
 
+def _nzcv(flags: int, cond: str, taken: bool):
+    """True when a b.cond edge (cond, taken) can be taken under the constant flags (a ccmp / ccmn's nzcv immediate), False when that edge is impossible. N = bit 3,
+    Z = bit 2, C = bit 1, V = bit 0 (the nzcv immediate's layout). Sound to prune only: True means 'not ruled out'."""
+    n, z, c, v = flags >> 3 & 1, flags >> 2 & 1, flags >> 1 & 1, flags & 1
+    cond = {'cs': 'hs', 'cc': 'lo'}.get(cond) or cond
+    r = {'eq': z == 1, 'ne': z == 0, 'hs': c == 1, 'lo': c == 0, 'mi': n == 1, 'pl': n == 0, 'vs': v == 1, 'vc': v == 0,
+         'hi': c == 1 and z == 0, 'ls': c == 0 or z == 1, 'ge': n == v, 'lt': n != v, 'gt': z == 0 and n == v, 'le': z == 1 or n != v,
+         'al': True, 'nv': False}.get(cond)
+    if r is None: return True
+    return r if taken else not r
+
 class Unsupported(Exception): pass
 
 class Ins:
     """An instruction with what the analysis reads of it decoded once: Capstone builds its operand objects again at every access"""
-    __slots__ = ('p', 'address', 'mnemonic', 'op_str', 'operands', 'update_flags', 'writeback', '_writes', '_reads', '_control')
+    __slots__ = ('p', 'address', 'mnemonic', 'op_str', 'operands', 'update_flags', 'writeback', 'cc', '_writes', '_reads', '_control')
     def __init__(self, p):
         self.p, self.address, self.mnemonic, self.op_str = p, p.address, p.mnemonic, p.op_str
         self.operands, self.update_flags, self.writeback = p.operands, p.update_flags, p.writeback
+        self.cc = p.cc   # the ARM condition an edge picks (ccmp / ccmp / b.cond): capstone's ARM64_CC value, 1 = eq
         self._writes = self._reads = self._control = None
     def reg_name(self, r): return self.p.reg_name(r)
     def _access(self):
@@ -1197,6 +1209,16 @@ class Function:
         fall = [(nxt, st)] if nxt is not None else []
         if m in TRAPS or m in RETS: return []
         if m == 'b': return [(self.at[ops[0].imm], st)] if ops[0].imm in self.at else []
+        if m in ('ccmp', 'ccmn') and ops and ops[0].type == ARM64_OP_REG and len(ops) >= 3 and ops[1].type == ARM64_OP_IMM:
+            # ccmp / ccmn Wn, #imm, #nzcv, cond: when cond holds the flags are those of a cmp / cmn Wn, #imm; when it fails they are the literal nzcv immediate.
+            # One state keeps both readings as ('ccmp', v, imm, w, n, nzcv): flag_edge narrows v only on an edge the nzcv reading rules out (so every such
+            # path came from the cmp reading), and does not narrow it where the nzcv reading also applies. A join that differs only in this pair of readings
+            # stays one state, so the bound is not lost at a merge (WORLD OF FINAL FANTASY MAXIMA main+0x46077c: cmp w18,#0; ccmp w13,#0xd,#2,ne; b.hi).
+            r = _reg(p, ops[0])
+            if r not in (None, 'zr'):
+                v = self.val(st, r); imm = _imm(ops[1]); w = r[1]
+                st.flags = ('ccmp', v, imm if m == 'ccmp' else (-imm & _mask(w)), w, r[0], ops[2].imm & 0xF)
+                return fall
         if m.startswith('b.') and m[2:] in CONDS:
             out = []
             for taken, dest in ((True, self.at.get(ops[0].imm)), (False, nxt)):
@@ -1234,6 +1256,19 @@ class Function:
         return fall
 
     def flag_edge(self, st, cond, taken):
+        kind = st.flags[0]
+        if kind == 'nzcv':   # a ccmp / ccmn's own condition failed: the flags are the literal nzcv immediate, so an edge it rules out cannot be taken
+            return _nzcv(st.flags[1], cond, taken)
+        if kind == 'ccmp':
+            # Two readings of a ccmp / ccmn: the cmp of its operand (its condition held) or the literal nzcv (it failed). The edge exists if either reading allows it.
+            # Narrow the operand only when the nzcv reading rules the edge out, so every path on it came from the cmp reading and holds the compare's range.
+            _, v, imm, w, n, nz = st.flags
+            c = _cond(cond, imm, w, taken)
+            if not _nzcv(nz, cond, taken):
+                if c is None: return True
+                if c[1] is not None and c[1][0] > c[1][1]: return False
+                return _refine(st, v, n, ('cmp', cond, imm, w, taken), c[1])
+            return True   # the nzcv reading allows this edge: no bound can be placed on v here
         kind, v, imm, w, n = st.flags
         if kind == 'tst':
             if cond not in ('eq', 'ne'): return True

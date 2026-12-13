@@ -25,6 +25,7 @@ def bcond(cond, at, to): return 0x54000000 | (((to - at) >> 2) & 0x7ffff) << 5 |
 def tbnz(r, bit, at, to): return 0x37000000 | (bit & 31) << 19 | (((to - at) >> 2) & 0x3fff) << 5 | r
 def tbz(r, bit, at, to): return tbnz(r, bit, at, to) & ~0x01000000
 def cbz(r, at, to): return 0x34000000 | (((to - at) >> 2) & 0x7ffff) << 5 | r
+def ccmp_imm(n, imm, nzcv, cond): return 0x7a400800 | (imm & 0x1f) << 16 | (cond & 0xf) << 12 | (nzcv & 0xf) | (n & 0x1f) << 5   # ccmp wN, #imm, #nzcv, cond (cond field: eq=0, ne=1, hi=8, ls=9)
 def and_w(d, s, k): return 0x12000000 | (k - 1) << 10 | s << 5 | d       # and wD, wS, #(2^k - 1)
 def and_x(d, s, k): return 0x92400000 | (k - 1) << 10 | s << 5 | d       # and xD, xS, #(2^k - 1)
 def zext(d, s): return 0x92407c00 | s << 5 | d                            # and xD, xS, #0xffffffff
@@ -780,6 +781,21 @@ class Bounds(Solver):
 
 class FoundOnTheCorpus(Solver):
     """Forms the comparison with the recognizers on every supported game's modules brought out"""
+    def test_ccmp_guard_bounds_the_index(self):
+        # WORLD OF FINAL FANTASY MAXIMA main+0x46077c: for (w13 = 0; (w14 >> w13) & 1; ++w13) { ... } with the dispatch inside, its index bounded by
+        # cmp w18,#0; ccmp w13,#0xd,#2,ne; b.hi; mov w18,w13; ldrsw x18,[x17,x18,lsl #2]; add x18,x18,x17; br x18. The ccmp's condition (ne) holds when
+        # the previous cmp set NE (the bit is set); when it fails the flags are the immediate #2 (C=1, Z=0), so b.hi is taken and the br is not reached, and
+        # the index on any path to the br is w13 <= 0xd: a 14-entry table.
+        t = [64 + 4 * i for i in range(14)]; self.table(t)
+        cmp_zero = cmp_w(18, 0)                     # cmp w18, #0
+        ccmp_hi = ccmp_imm(13, 0xd, 2, 1)           # ccmp w13, #0xd, #2, ne (cond field: ne = 1)
+        w = [ADRP(17, 0, self.TABLE), ADDI(17, 17, 0), ldr_w(14), ldr_w(13), movz(16, 1),
+             cmp_zero, ccmp_hi, bcond(HI, 28, 52), mov_w(18, 13), ldrsw(18, 17, 18), ADDR(18, 18, 17), BR(18)] + [RET] * 24
+        self.assertEqual(self.site(w), t)
+        # Without the ccmp (a bare cmp w18,#0; b.hi) the index is unbounded: mis-widening the bit value must not invent a bound
+        w2 = list(w); w2[6] = NOP
+        self.assertIsNone(self.site(w2))
+
     def test_index_loaded_from_a_byte_table(self):
         # OCTOPATH TRAVELER subsdk0+0x1a7210 (a movie middleware): ldrb w10,[x9,x10]; cmp w10,#0xa; b.hi; ldrsw x10,[x11,x10,lsl #2]: the loaded byte is the index
         t = [44 + 4 * i for i in range(11)]; self.table(t)
