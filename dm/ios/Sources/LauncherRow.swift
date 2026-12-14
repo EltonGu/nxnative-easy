@@ -9,6 +9,11 @@ extension LauncherModel {
 struct SettingRow: View {
     let s: Setting
     @ObservedObject var m: LauncherModel
+    var onChoose: ((Setting, String) -> Void)? = nil
+
+    private func choose(_ value: String) {
+        if let onChoose { onChoose(s, value) } else { m.values[s.env] = value }
+    }
 
     private var locked: Bool { m.fixed.contains(s.env) }
     private var note: String {
@@ -17,7 +22,7 @@ struct SettingRow: View {
     }
     private var rangeValue: Binding<Double> {
         Binding(get: { Double(m.values[s.env] ?? s.def) ?? s.max ?? 1 },
-                set: { m.values[s.env] = String(format: "%.2f", $0) })
+                set: { choose(String(format: "%.2f", $0)) })
     }
     private var percentage: String { m.rangeLabel(s, rangeValue.wrappedValue) }
 
@@ -37,7 +42,7 @@ struct SettingRow: View {
                 HStack(alignment: .firstTextBaseline) {
                     settingLabel
                     Spacer(minLength: 8)
-                    Picker("", selection: m.binding(s)) {
+                    Picker("", selection: Binding(get: { m.values[s.env] ?? s.def }, set: { choose($0) })) {
                         ForEach(offeredOptions(s, current: m.values[s.env]), id: \.[0]) { Text($0[1]).tag($0[0]) }
                     }
                     .labelsHidden()
@@ -55,7 +60,7 @@ struct SettingRow: View {
                         .accessibilityValue(percentage)
                 }
             default:
-                Toggle(isOn: Binding(get: { (m.values[s.env] ?? s.def) == s.onValue }, set: { m.values[s.env] = $0 ? s.onValue : s.offValue })) {
+                Toggle(isOn: Binding(get: { (m.values[s.env] ?? s.def) == s.onValue }, set: { choose($0 ? s.onValue : s.offValue) })) {
                     settingLabel
                 }
             }

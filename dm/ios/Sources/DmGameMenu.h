@@ -25,7 +25,9 @@ bool dm_pad_custom_changed(void);   // any touch customization differs from defa
 void dm_pad_custom_reset(void);   // restores all touch customizations to defaults
 void dm_gamepad_touch_feedback(bool on);   // DM_TOUCH_HAPTICS
 void dm_gamepad_open_editor(void);   // DmGamepad.m: open the touch-control editor from the settings panel (SettingsPanel.swift 操控 → 编辑控制)
-void dm_gamepad_present_settings(void);   // DmGamepad.m: present the settings panel (SettingsPanel.swift) over the game (the gear menu's 游戏设置 row)
+void dm_gamepad_present_settings(void);   // DmGamepad.m: present the settings panel (SettingsPanel.swift) over the game
+void dm_gamepad_settings_panel_will_open(void);   // DmGamepad.m: keep the gear visible for the panel's lifetime
+void dm_gamepad_settings_panel_did_close(void);   // SettingsPanel.swift: restore the gear button's idle fade after 完成
 bool dm_setting_live(const char *env, const char *value);   // front_ios.m: value NULL asks whether the running game takes env at once; otherwise applies it
 #ifdef __cplusplus
 }

@@ -222,15 +222,16 @@ int dm_opmode(void);   // hle_oe.c: 0 = handheld
 - (void)arrange:(DmLayout)layout;
 - (BOOL)menuTakes:(CGPoint)p;
 - (void)menuOpen:(BOOL)open;
+- (void)settingsPanelDidClose;
 - (BOOL)menuRevealedBy:(UIEvent *)e;
 @end
-// The menu button: a UIButton whose menu is the in-game menu (UIKit draws it and takes the touches while it is open). Its hit circle is larger than the drawn one, and a key nearer
+// The gear button opens the unified settings panel. Its hit circle is larger than the drawn one, and a key nearer
 // to the touch wins (− / + sit beside it), so it asks the pad
 @interface DmMenuButton : UIButton
 @end
 @implementation DmMenuButton
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)e { DmGamepad *pad = (DmGamepad *)self.superview; return ![pad menuRevealedBy:e] && [pad menuTakes:[self convertPoint:p toView:pad]]; }
-// Keep the gear visible while its menu is presented (UIControl's context menu delegate methods).
+// Keep the gear visible while its long-press context menu is presented.
 - (void)contextMenuInteraction:(UIContextMenuInteraction *)i willDisplayMenuForConfiguration:(UIContextMenuConfiguration *)c animator:(id<UIContextMenuInteractionAnimating>)a {
     [super contextMenuInteraction:i willDisplayMenuForConfiguration:c animator:a]; [(DmGamepad *)self.superview menuOpen:YES];
 }
@@ -251,7 +252,7 @@ static int cp_handle_key(GCKeyCode code, BOOL pressed);   // Controller applet p
     NSMapTable<UITouch *, NSNumber *> *_faceOf;    // which keys each touch on the diamond currently holds
     CAShapeLayer *_key[B_N]; CATextLayer *_label[B_N];   // one layer per key
     CAShapeLayer *_ring, *_knob;                   // the left stick (the right one is not drawn)
-    DmMenuButton *_menu;                           // opens the in-game menu (GameMenu.swift)
+    DmMenuButton *_menu;                           // opens the unified in-game settings panel
     DmMenuMode _menuMode;                          // DM_MENU_BUTTON: dim (25% idle), fade (0% until touch), off (hidden)
     BOOL _menuIsOpen, _menuDragging;               // keep the gear visible while it or its menu is in use
     NSTimeInterval _menuRevealedAt;                // timestamp of the touch event that revealed an auto-hidden gear: that touch does not open it
@@ -344,13 +345,19 @@ static BOOL parseMenuPosition(NSString *value, CGPoint *out) {
             _menuPosition = savedPos;
             _menuMoved = YES;
         }
-        _menu.menu = CFBridgingRelease(dm_game_menu()); _menu.showsMenuAsPrimaryAction = YES;
+        __weak DmGamepad *weakSelf = self;
+        // The gear opens the unified panel directly; its pan recognizer still owns dragging.
+        [_menu addAction:[UIAction actionWithHandler:^(UIAction *a) {
+            (void)a;
+            DmGamepad *pad = weakSelf;
+            if (!pad) return;
+            [pad reset]; kbd_reset();
+            dm_gamepad_present_settings();
+        }] forControlEvents:UIControlEventTouchUpInside];
         UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(dragMenu:)];
         pan.maximumNumberOfTouches = 1;
         [_menu addGestureRecognizer:pan];
-        __weak DmGamepad *weakSelf = self;
         [_menu addAction:[UIAction actionWithHandler:^(UIAction *a) { (void)a; [weakSelf showMenu]; }] forControlEvents:UIControlEventTouchDown];
-        [_menu addAction:[UIAction actionWithHandler:^(UIAction *a) { (void)a; [weakSelf reset]; kbd_reset(); }] forControlEvents:UIControlEventMenuActionTriggered];   // the menu opens: release every key and touch first
         [self addSubview:_menu];
         const char *menuMode = getenv("DM_MENU_BUTTON");
         if (menuMode && !strcmp(menuMode, "off")) _menuMode = DmMenuModeOff;
@@ -429,6 +436,7 @@ static BOOL parseMenuPosition(NSString *value, CGPoint *out) {
 }
 - (BOOL)menuRevealedBy:(UIEvent *)e { return e && _menuRevealedAt > 0 && e.timestamp == _menuRevealedAt; }
 - (void)menuOpen:(BOOL)open { _menuIsOpen = open; if (open) kbd_reset(); [self showMenu]; }
+- (void)settingsPanelDidClose { _menuIsOpen = NO; [self showMenu]; }
 - (void)setTouchFeedback:(BOOL)on {
     if (!on) { _touchFeedback = nil; return; }
     if (!_touchFeedback) { _touchFeedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight]; [_touchFeedback prepare]; }
@@ -1464,8 +1472,15 @@ UIView *dm_gamepad_view(CGRect frame) { DmGamepad *v = [[DmGamepad alloc] initWi
 void dm_gamepad_arrange(UIView *view, DmLayout layout) { [(DmGamepad *)view arrange:layout]; }
 void dm_gamepad_opmode_changed(void) { [g_view opmodeChanged]; }
 void dm_gamepad_touch_feedback(bool on) { [g_view setTouchFeedback:on]; }
-// The gear's menu 游戏设置 row (GameMenu.swift): present the settings panel (SettingsPanel.swift) over the game. The panel is the way into every
-// setting and into the touch editor; the gear's UIMenu keeps only the mid-game actions.
+// Present the unified settings panel (SettingsPanel.swift) over the game when the player taps the gear.
+void dm_gamepad_settings_panel_did_close(void) {
+    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ dm_gamepad_settings_panel_did_close(); }); return; }
+    [g_view settingsPanelDidClose];
+}
+void dm_gamepad_settings_panel_will_open(void) {
+    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ dm_gamepad_settings_panel_will_open(); }); return; }
+    [g_view menuOpen:YES];
+}
 void dm_gamepad_present_settings(void) {
     if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ dm_gamepad_present_settings(); }); return; }
     DmGamepad *v = g_view;
