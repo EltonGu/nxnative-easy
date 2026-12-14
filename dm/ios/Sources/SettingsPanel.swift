@@ -11,6 +11,7 @@ import UIKit
 
 // One entry on the settings panel: a title, an optional subtitle, and either a live control (a Setting from the launcher) or a tap action.
 private enum PanelRow {
+    case layout
     case setting(Setting)                 // a choice / range / toggle from the launcher's settings
     case group([Setting])                  // a row that shows several sub-settings (e.g. 画面大小: viewport size + position)
     case action(title: String, note: String, button: String, run: () -> Void)   // a button row (编辑控制 → 打开编辑器)
@@ -19,27 +20,24 @@ private enum PanelRow {
 // The four categories, in the order cheats_panel_model.h gives them, with the rows this panel draws for each. A setting the game does not have
 // (its launcher.json lacks the env) is simply absent: the row list is filtered against the model, so a game without HDM/resolution shows fewer rows.
 private func categoryRows(_ cat: PanelCategory, model: LauncherModel) -> [PanelRow] {
-    func s(_ env: String) -> Setting? { model.settings.first { $0.env == env } }
     var rows: [PanelRow] = []
     switch cat {
     case PANEL_CAT_DISPLAY:   // 显示
-        // 画面填充: Fit (keep 16:9 with black bars) or Fill (cover the screen, cropping the edges). Listed first: it is the
-        // big choice the viewport rows below refine.
-        if let v = s("DM_PICTURE_FIT") { rows.append(.setting(v)) }
-        // 画面大小 = the viewport size on iOS (DM_VIEWPORT_SCALE, live); keep the panel's name even though the launcher calls it 画面大小 too.
-        // A row whose "needs" is not met right now (Custom viewport off, or Picture fill = Fill) is left out, as the model's visible() does.
-        for env in ["DM_VIEWPORT_SCALE", "DM_VIEWPORT_X", "DM_VIEWPORT_Y"] {
-            if let v = s(env), model.visible(v) { rows.append(.setting(v)) }
+        // Match GameMenu.swift: show every currently visible setting the running game can apply immediately.
+        for section in model.sections {
+            guard section == "Game" else { continue }
+            for setting in model.rows(in: section) where dm_setting_live(setting.env, nil) && (setting.kind == "choice" || setting.kind == "toggle" || setting.kind == "range") {
+                rows.append(.setting(setting))
+            }
         }
-        if let v = s("DM_ROTATION") { rows.append(.setting(v)) }
-        if let v = s("DM_SHOW_FPS") { rows.append(.setting(v)) }
-        if let v = s("DM_SCREEN_ASPECT") { rows.append(.setting(v)) }
     case PANEL_CAT_CONTROL:   // 操控
+        rows.append(.layout)
         // 手柄布局 is a launcher choice handled by the gamepad (dm_pad_layout); the touch editor is the panel's own 编辑控制 row
         rows.append(.action(title: "编辑控制", note: "拖动、缩放、透明度与预设，游戏内实时编辑", button: "打开编辑器", run: { dm_gamepad_open_editor() }))
-        for env in ["DM_TOUCH_HAPTICS", "DM_MENU_BUTTON", "DM_RUMBLE", "DM_RUMBLE_GAIN", "DM_RUMBLE_MIN", "DM_PAD_PRESS_TO_JOIN",
-                    "DM_STICK_DEADZONE_L", "DM_STICK_DEADZONE_R", "DM_SW2", "DM_NETWORK", "DM_MIC", "DM_MIC_GAIN"] {
-            if let v = s(env) { rows.append(.setting(v)) }
+        for section in model.sections {
+            for setting in model.rows(in: section) where section == "Controls" && dm_setting_live(setting.env, nil) {
+                rows.append(.setting(setting))
+            }
         }
     case PANEL_CAT_CONTRIBUTE:   // 贡献
         if PrewarmUpload.available {
@@ -55,9 +53,12 @@ private func categoryRows(_ cat: PanelCategory, model: LauncherModel) -> [PanelR
 struct SettingsPanelView: View {
     @ObservedObject var m: LauncherModel
     let categories: [PanelCategory]
+    let onClose: () -> Void
     let onOpenEditor: () -> Void
+    let onScreenshot: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var cat: PanelCategory = PANEL_CAT_CONTROL   // the panel opens on 操控 (the gear is reached for the pad and the editor most often)
+    @State private var layout = Int(dm_pad_layout())
     @State private var launch = Date()                    // a tick to redraw after an action changes ephemeral state (prewarm)
 
     // Below this width the side rail (168 pt) would squeeze the rows on a narrow screen — a phone held upright (DM_ROTATION
@@ -187,7 +188,9 @@ struct SettingsPanelView: View {
                     // line, so a build that wipes the launch screen's credit still carries the author here.
                     DmCreditLine()
                     Spacer()
-                    Button("完成") { dismiss() }
+                    Button(action: onScreenshot) { Label(GameMenuText.screenshot.text, systemImage: "camera") }
+                        .buttonStyle(.bordered)
+                    Button("完成") { onClose(); dismiss() }
                         .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
                 }
                 .frame(maxWidth: 700)
@@ -209,11 +212,33 @@ struct SettingsPanelView: View {
 
     @ViewBuilder private func panelRow(_ row: PanelRow) -> some View {
         switch row {
+        case .layout:
+            HStack {
+                Text(GameMenuText.controllerLayout.text)
+                Spacer()
+                Picker("", selection: Binding(get: { layout }, set: { value in
+                    guard dm_pad_layout_offered(Int32(value)) else { return }
+                    dm_pad_layout_set(Int32(value)); layout = Int(dm_pad_layout())
+                })) {
+                    ForEach((0..<3).filter { dm_pad_layout_offered(Int32($0)) }, id: \.self) { value in
+                        Text(["2D", "3D", GameMenuText.tap.text][value]).tag(value)
+                    }
+                }.labelsHidden().pickerStyle(.menu)
+            }.padding(.horizontal, 16).padding(.vertical, 8)
         case .setting(let s):
-            SettingRow(s: s, m: m).padding(.horizontal, 16).padding(.vertical, 8)
+            SettingRow(s: s, m: m, onChoose: { setting, value in
+                m.choose(setting, value)
+                _ = dm_setting_live(setting.env, m.values[setting.env] ?? setting.def)
+                layout = Int(dm_pad_layout())
+            }).padding(.horizontal, 16).padding(.vertical, 8)
         case .group(let list):
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(list) { SettingRow(s: $0, m: m) }
+                ForEach(list) { setting in
+                    SettingRow(s: setting, m: m, onChoose: { chosen, value in
+                        m.choose(chosen, value)
+                        _ = dm_setting_live(chosen.env, m.values[chosen.env] ?? chosen.def)
+                    })
+                }
             }.padding(.horizontal, 16).padding(.vertical, 8)
         case .action(let title, let note, let button, let run):
             // Title and note on top, the button on its own line, trailing: a phone's panel column is too narrow for a
@@ -324,14 +349,24 @@ private struct CheatsPanelContent: View {
 // Present the panel over whatever view controller is on top (the game's). Called from DmGamepad.m's showMenu path (dm_gamepad_present_settings);
 // the panel dismisses itself with 完成, and 打开编辑器 dismisses it first so the editor's tool panel is not behind it.
 @MainActor func presentSettingsPanel(from root: UIViewController) {
-    guard let model = gameMenuModel else { return }
-    var parent = root
-    while let p = parent.presentedViewController { parent = p }
+    // Do not stack panels or cover an editor / alert that already owns presentation.
+    guard root.presentedViewController == nil, !root.isBeingDismissed else { return }
+    let model = gameMenuModel ?? LauncherModel([])
+    let parent = root
+    dm_gamepad_settings_panel_will_open()
     var cats: [PanelCategory] = []
     for c in 0..<panel_category_count() { cats.append(PanelCategory(rawValue: UInt32(c))) }
-    let view = SettingsPanelView(m: model, categories: cats, onOpenEditor: {
+    let view = SettingsPanelView(m: model, categories: cats, onClose: { dm_gamepad_settings_panel_did_close() }, onOpenEditor: {
         // dismiss the panel first, so the game (and the editor's tool panel) is on top, then open the editor
-        parent.dismiss(animated: true) { dm_gamepad_open_editor() }
+        parent.dismiss(animated: true) {
+            dm_gamepad_settings_panel_did_close()
+            dm_gamepad_open_editor()
+        }
+    }, onScreenshot: {
+        parent.dismiss(animated: true) {
+            dm_gamepad_settings_panel_did_close()
+            front_screenshot_take()
+        }
     })
     let h = DmHostingController(rootView: view)
     h.modalPresentationStyle = .fullScreen
