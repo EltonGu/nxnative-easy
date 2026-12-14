@@ -72,7 +72,7 @@ struct SettingsPanelView: View {
         GeometryReader { geo in
             let narrow = geo.size.width < Self.narrowWidth
             ZStack {
-                Color(red: 0.06, green: 0.07, blue: 0.08).ignoresSafeArea()
+                SettingsBackdrop().ignoresSafeArea()
                 Group {
                     if narrow {
                         VStack(spacing: 0) {
@@ -88,9 +88,8 @@ struct SettingsPanelView: View {
                         }
                     }
                 }
-                .background(Color(red: 0.11, green: 0.12, blue: 0.14))
+                .background(SettingsGlassCard(radius: 18))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.22), lineWidth: 1))
                 .frame(maxWidth: narrow ? .infinity : 900, maxHeight: .infinity)
                 .padding(.vertical, narrow ? 16 : 22).padding(.horizontal, narrow ? 16 : 28)
             }
@@ -110,9 +109,11 @@ struct SettingsPanelView: View {
                         Spacer()
                     }
                     .padding(.horizontal, 12).padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(cat == c ? kAccent.opacity(0.30) : .clear))
-                    .foregroundStyle(cat == c ? kAccent : Color(white: 0.85))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(cat == c ? kAccent.opacity(0.20) : .clear))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(cat == c ? Color(red: 1, green: 0.77, blue: 0.58) : .clear).allowsHitTesting(false))
+                    .foregroundStyle(cat == c ? Color(red: 1, green: 0.77, blue: 0.58) : Color(white: 0.85))
                 }.buttonStyle(.plain)
+                .accessibilityAddTraits(cat == c ? .isSelected : [])
             }
             Spacer()
         }
@@ -133,9 +134,11 @@ struct SettingsPanelView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(cat == c ? kAccent.opacity(0.30) : Color(white: 0.10)))
-                        .foregroundStyle(cat == c ? kAccent : Color(white: 0.85))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(cat == c ? kAccent.opacity(0.20) : Color(white: 0.10)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(cat == c ? Color(red: 1, green: 0.77, blue: 0.58) : .clear).allowsHitTesting(false))
+                        .foregroundStyle(cat == c ? Color(red: 1, green: 0.77, blue: 0.58) : Color(white: 0.85))
                     }.buttonStyle(.plain)
+                    .accessibilityAddTraits(cat == c ? .isSelected : [])
                 }
             }
         }
@@ -175,7 +178,7 @@ struct SettingsPanelView: View {
                     }
                 }
                 .frame(maxWidth: 680, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.15, green: 0.16, blue: 0.18)))
+                .background(SettingsGlassCard())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
             }

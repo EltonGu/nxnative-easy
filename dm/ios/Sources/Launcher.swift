@@ -25,6 +25,7 @@ private struct LauncherView: View {
                 }
                 .padding(16)
         }
+        .background(SettingsBackdrop(cover: appIcon().map { Image(uiImage: $0) }).ignoresSafeArea())
         .preferredColorScheme(.dark)
         .task {
             while !Task.isCancelled {
@@ -84,6 +85,7 @@ private struct LauncherView: View {
                 if !rows.isEmpty {
                     Section(Setting.displaySection(section)) {
                         ForEach(rows) { SettingRow(s: $0, m: m) }
+                            .listRowBackground(SettingsGlassCard(radius: 0))
                     }
                 }
             }
@@ -104,6 +106,7 @@ private struct LauncherView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
         .contentMargins(.horizontal, 12, for: .scrollContent)
     }
 

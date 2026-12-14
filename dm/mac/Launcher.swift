@@ -77,6 +77,7 @@ struct LauncherView: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
             .onScrollGeometryChange(for: CGFloat.self) {
                 $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom - $0.containerSize.height
             } action: { _, extraHeight in
@@ -86,11 +87,13 @@ struct LauncherView: View {
                 Toggle("启动时显示此窗口", isOn: $show).toggleStyle(.checkbox)
                 Spacer()
                 Button("退出") { done(false) }
-                Button(cloud.status == "conflict" || cloud.status == "error" || cloud.status == "waiting" ? "玩本地存档" : "开始游戏") { cloud.start { done(true) } }.keyboardShortcut(.defaultAction).disabled(!cloud.ready || cloud.busy || cloud.blocked)
+                Button(cloud.status == "conflict" || cloud.status == "error" || cloud.status == "waiting" ? "玩本地存档" : "开始游戏") { cloud.start { done(true) } }.tint(.orange).keyboardShortcut(.defaultAction).disabled(!cloud.ready || cloud.busy || cloud.blocked)
             }
             .padding(20)
         }
         .frame(minWidth: 520, idealWidth: 560)
+        .background(SettingsBackdrop(cover: NSApp.applicationIconImage.map { Image(nsImage: $0) }))
+        .preferredColorScheme(.dark)
         // The pre-game save check runs from the window root (shared with iOS), so
         // it does not depend on the CloudSavePanel being laid out in the Form.
         .cloudSaveRefresh(cloud)
@@ -104,6 +107,7 @@ struct LauncherView: View {
             if !rows.isEmpty {
                 Section(Setting.displaySection(section)) {
                     ForEach(rows) { SettingRow(s: $0, m: m) }
+                    .listRowBackground(SettingsGlassCard(radius: 0))
                 }
             }
         }

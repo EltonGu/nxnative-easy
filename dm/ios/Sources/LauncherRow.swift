@@ -2,6 +2,50 @@
 // A row whose setting is fixed by an env file or by the launch environment is shown but disabled.
 import SwiftUI
 
+// The two launchers and both in-game panels already compile this file.
+// Keep decoration behind the native controls so it never changes their tint or hit area.
+struct SettingsBackdrop: View {
+    var cover: Image? = nil
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            let span = max(size.width, size.height)
+            ZStack {
+                Color(red: 0.085, green: 0.087, blue: 0.105)
+                if !reduceTransparency, let cover {
+                    cover.resizable().scaledToFill()
+                        .frame(width: size.width, height: size.height).clipped()
+                        .blur(radius: 26, opaque: true)
+                        .overlay(Color.black.opacity(0.64))
+                } else if !reduceTransparency {
+                    RadialGradient(colors: [Color.orange.opacity(0.17), .clear],
+                                   center: UnitPoint(x: 0.32, y: 0.14), startRadius: 0, endRadius: span * 0.61)
+                    RadialGradient(colors: [.clear, .black.opacity(0.46)],
+                                   center: .center, startRadius: span * 0.16, endRadius: span * 0.72)
+                }
+            }
+            .frame(width: size.width, height: size.height).clipped()
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+struct SettingsGlassCard: View {
+    var radius: CGFloat = 12
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(Color(red: 0.16, green: 0.16, blue: 0.18).opacity(reduceTransparency ? 1 : 0.58))
+            .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.06), .white.opacity(0.01)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(shape.strokeBorder(.white.opacity(0.13), lineWidth: 0.8))
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 extension LauncherModel {
     func binding(_ s: Setting) -> Binding<String> { Binding(get: { self.values[s.env] ?? s.def }, set: { self.values[s.env] = $0 }) }
 }
