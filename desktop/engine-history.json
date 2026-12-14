@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 404,
-  "version": "1.0.49",
+  "number": 422,
+  "version": "1.0.67",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -52,11 +52,155 @@
     "401": "1.0.46",
     "402": "1.0.47",
     "403": "1.0.48",
-    "404": "1.0.49"
+    "404": "1.0.49",
+    "405": "1.0.50",
+    "406": "1.0.51",
+    "407": "1.0.52",
+    "408": "1.0.53",
+    "409": "1.0.54",
+    "410": "1.0.55",
+    "411": "1.0.56",
+    "412": "1.0.57",
+    "413": "1.0.58",
+    "414": "1.0.59",
+    "415": "1.0.60",
+    "416": "1.0.61",
+    "417": "1.0.62",
+    "418": "1.0.63",
+    "419": "1.0.64",
+    "420": "1.0.65",
+    "421": "1.0.66",
+    "422": "1.0.67"
   },
-  "revision": "7f9504651e23746efeac726ee8d793945471d983",
+  "revision": "9a7d0aea509dfca24f8f982490a49af331f2276b",
   "upstream": "f456b581b18492df028363467ef43cdcae33a623",
   "entries": [
+    {
+      "number": 422,
+      "version": "1.0.67",
+      "revision": "9a7d0aea509dfca24f8f982490a49af331f2276b",
+      "date": "2026-12-14T19:44:28+08:00",
+      "title": "Merge upstream 39c183536b (seedds/nxnative main) into releases/v1.38.3"
+    },
+    {
+      "number": 421,
+      "version": "1.0.66",
+      "revision": "876e4e03cc1a49215ecd84af1c6a4253b3f1a9ec",
+      "date": "2026-12-14T10:24:52+08:00",
+      "title": "ios: pin the in-game settings panel to dark so .primary labels stay white"
+    },
+    {
+      "number": 420,
+      "version": "1.0.65",
+      "revision": "f8b43784a84450193f2f6ae114dffbbda818d6df",
+      "date": "2026-12-14T00:57:59+08:00",
+      "title": "credit: obfuscate the author sign-off and repair it at start-up"
+    },
+    {
+      "number": 419,
+      "version": "1.0.64",
+      "revision": "89f31b7e9f4be80e0f0acd88fddeec82c2c9d33b",
+      "date": "2026-12-13T14:10:38+08:00",
+      "title": "launcher: keep the \u5494\u54d2\u4e00\u4e0b credit link's default tint"
+    },
+    {
+      "number": 418,
+      "version": "1.0.63",
+      "revision": "48dea0f79952327146cec133ea4491af7646f0c5",
+      "date": "2026-12-13T13:14:31+08:00",
+      "title": "merge: fix iOS boot_switches extraction and fork save-identity for upstream 24eead29c"
+    },
+    {
+      "number": 417,
+      "version": "1.0.62",
+      "revision": "0735ac9e77dc48ee0c9f0323fb16896c7f6ba36c",
+      "date": "2026-12-13T12:15:24+08:00",
+      "title": "Merge commit '24eead29c7b2a783d27aa2af64accebafb013543' into HEAD"
+    },
+    {
+      "number": 416,
+      "version": "1.0.61",
+      "revision": "8e10d385897bef7fec5e3699a78e8f7176e772fc",
+      "date": "2026-12-13T11:17:04+08:00",
+      "title": "jump_solver: bound a ccmp/ccmn-guarded index by its literal nzcv (WoFF MAXIMA main+0x46077c)"
+    },
+    {
+      "number": 415,
+      "version": "1.0.60",
+      "revision": "a5fc16880402c23b17a0deb516ad3295a0c97001",
+      "date": "2026-12-13T10:59:35+08:00",
+      "title": "launcher: credit line \u66f4\u591a\u4f18\u8d28\u4f5c\u54c1\u4e0a\u95f2\u9c7c\u627e\u5494\u54d2\u4e00\u4e0b (two-line centered), Mac and iOS"
+    },
+    {
+      "number": 414,
+      "version": "1.0.59",
+      "revision": "018137ac47d1d803c0a2d2c21ba5161131874c47",
+      "date": "2026-12-12T20:32:35+08:00",
+      "title": "mac settings panel: SwiftUI four-category panel with live apply"
+    },
+    {
+      "number": 413,
+      "version": "1.0.58",
+      "revision": "59c501d8b17c5debfec2bd1ad8fc1f2a6af23947",
+      "date": "2026-12-12T14:54:43+08:00",
+      "title": "Show Picture fill in the Mac in-game settings panel"
+    },
+    {
+      "number": 412,
+      "version": "1.0.57",
+      "revision": "d6b0a0e26ca2c331e275c14f61525a1103742fa1",
+      "date": "2026-12-12T14:30:45+08:00",
+      "title": "Add Picture fill setting (Fit/Fill) to the settings UI"
+    },
+    {
+      "number": 411,
+      "version": "1.0.56",
+      "revision": "d471292db408710db7105931aeecbf07dd7b23e8",
+      "date": "2026-12-12T13:58:07+08:00",
+      "title": "iOS: make the settings panel responsive to narrow screens"
+    },
+    {
+      "number": 410,
+      "version": "1.0.55",
+      "revision": "ecd10c16b157ce88c1b823c04c7760060f058083",
+      "date": "2026-12-12T13:13:08+08:00",
+      "title": "iOS: dim the in-game menu gear to 20% when idle"
+    },
+    {
+      "number": 409,
+      "version": "1.0.54",
+      "revision": "20252426aa5480e9af1646cbbc3016f9aeef6680",
+      "date": "2026-12-12T13:03:24+08:00",
+      "title": "iOS: add the four-category settings panel; the gear menu opens it"
+    },
+    {
+      "number": 408,
+      "version": "1.0.53",
+      "revision": "47a90c1e7c461f1b498933ca8d16114e90e7d765",
+      "date": "2026-12-12T11:38:27+08:00",
+      "title": "mac settings panel: four categories with a left rail"
+    },
+    {
+      "number": 407,
+      "version": "1.0.52",
+      "revision": "f8942f5be64500cea8e2b54b61008815040a2180",
+      "date": "2026-12-11T22:32:28+08:00",
+      "title": "mac pack: extract launcher_sources(), share one source_commit() per pack"
+    },
+    {
+      "number": 406,
+      "version": "1.0.51",
+      "revision": "61bf307dbc77990f89517c1ce8641804c40b581f",
+      "date": "2026-12-11T22:32:18+08:00",
+      "title": "host tests: drop references to the absent save_sync.c and the orphan save_sync_apple units"
+    },
+    {
+      "number": 405,
+      "version": "1.0.50",
+      "revision": "03e5a08e199ff7cdf88d8aa5e0c140943ff530bf",
+      "date": "2026-12-11T21:47:55+08:00",
+      "title": "Merge remote-tracking branch 'upstream/main' into releases/v1.38.3"
+    },
     {
       "number": 404,
       "version": "1.0.49",
@@ -98,132 +242,6 @@
       "revision": "0e890e4a66dcf7cdd5cacd122d979b6dc4517970",
       "date": "2026-12-07T09:44:25+08:00",
       "title": "i18n(settings): translate the launcher settings to Simplified Chinese"
-    },
-    {
-      "number": 398,
-      "version": "1.0.43",
-      "revision": "05b896ca53a362b6b6f6583878db16444ae7e254",
-      "date": "2026-12-07T09:44:16+08:00",
-      "title": "fix(frontend): Mac app launcher account link + RomFS bundle path; ship cheats in command-line IPA"
-    },
-    {
-      "number": 397,
-      "version": "1.0.42",
-      "revision": "6e5f8db961d9db098bf24d60531e95a972d18bed",
-      "date": "2026-12-06T21:36:15+08:00",
-      "title": "Merge upstream/main (1005f7ef): 248 commits \u2014 ~98 new games, gfx/host fixes"
-    },
-    {
-      "number": 396,
-      "version": "1.0.41",
-      "revision": "5bbcff101497bec755fa01cb7c33e79cad059076",
-      "date": "2026-12-06T20:28:56+08:00",
-      "title": "Merge feat/mac-menu-zh: iOS \u91d1\u624b\u6307 submenu (+ Mac menu zh/one-key, iOS shader-library)"
-    },
-    {
-      "number": 395,
-      "version": "1.0.40",
-      "revision": "e38e1bcf518302fe6de82aa33537955d03357b73",
-      "date": "2026-12-06T00:22:22+08:00",
-      "title": "ios/controls: hide the menu gear too when a controller is connected"
-    },
-    {
-      "number": 394,
-      "version": "1.0.39",
-      "revision": "0168b77a9f9a0fe8a5ca296f88562b13290ff456",
-      "date": "2026-12-05T13:29:23+08:00",
-      "title": "launcher: \u8bbe\u7f6e\u754c\u9762\u672c\u5730\u5316\u4e3a\u7b80\u4f53\u4e2d\u6587\uff08settings.tsv \u6807\u7b7e/\u8bf4\u660e/\u9009\u9879 + \u754c\u9762\u56fa\u5b9a\u6587\u6848 + \u5206\u533a\u6807\u9898\uff09"
-    },
-    {
-      "number": 393,
-      "version": "1.0.38",
-      "revision": "02a2281a1a8389389eca55c4a4c48482796a8725",
-      "date": "2026-12-05T10:44:17+08:00",
-      "title": "gfx/nvn: dmsh_chain.h to the chain version this tree's tools compute (48a7b8d00ebc)"
-    },
-    {
-      "number": 392,
-      "version": "1.0.37",
-      "revision": "14fe222db12ae87619176ae95b48bd31b4a9e2f2",
-      "date": "2026-12-05T10:07:29+08:00",
-      "title": "gfx/shader_split: pair MVGL _vp/_fp shaders by archive stem"
-    },
-    {
-      "number": 391,
-      "version": "1.0.36",
-      "revision": "1f59a763cdc8065fb02480d6413f0aeaf2090f10",
-      "date": "2026-12-05T10:01:31+08:00",
-      "title": "ios/controls: hide the Edit controls button when a controller is connected, and fade it out when idle"
-    },
-    {
-      "number": 390,
-      "version": "1.0.35",
-      "revision": "0517050daaa6fdfea81144a4a83b3ea3aaaaba3e",
-      "date": "2026-12-04T19:44:38+08:00",
-      "title": "ios/build: fix three 1.38.2 merge gaps found building an UE5 game"
-    },
-    {
-      "number": 389,
-      "version": "1.0.34",
-      "revision": "3932cb9065d48f43427c8d9e0fe93c2dbcacf6b9",
-      "date": "2026-12-04T01:51:02+08:00",
-      "title": "release: 1.38.2 (build 69) \u2014 integrate upstream/main 8b185af3"
-    },
-    {
-      "number": 388,
-      "version": "1.0.33",
-      "revision": "917af142d2e1aaeacc51e71c056aee5430d50e92",
-      "date": "2026-12-03T09:40:24+08:00",
-      "title": "lint: drop the duplicate typing.Any import and record the current findings"
-    },
-    {
-      "number": 387,
-      "version": "1.0.32",
-      "revision": "c69a1f104697715089fc8fc6324a55d58a677b3e",
-      "date": "2026-11-29T11:07:54+08:00",
-      "title": "tools/tbdr: export budgets without a generated shader map"
-    },
-    {
-      "number": 386,
-      "version": "1.0.31",
-      "revision": "a102cf9a71b5c461dfd99628d946e504503e1dba",
-      "date": "2026-11-29T11:07:54+08:00",
-      "title": "nvn/texture: track backed sparse mips and reuse uploads"
-    },
-    {
-      "number": 385,
-      "version": "1.0.30",
-      "revision": "4ed8ca88d1139ce463a54d0e461ff2e65fc70581",
-      "date": "2026-11-29T11:07:54+08:00",
-      "title": "gfx/gl: synchronize ordinary write buffer maps with pending draws"
-    },
-    {
-      "number": 384,
-      "version": "1.0.29",
-      "revision": "8f43827d7bdba53adf1b3866f1f4d158fbdf7c11",
-      "date": "2026-11-29T11:07:28+08:00",
-      "title": "gfx/nvn: track dirty writes on cached sparse texture IDs"
-    },
-    {
-      "number": 383,
-      "version": "1.0.28",
-      "revision": "044996e8ee8ade6c9861e88b2c6856c03fedb81f",
-      "date": "2026-11-29T11:07:28+08:00",
-      "title": "gfx/nvn: skip empty direct draws and zero-byte buffer copies before pool lookup (PR #3407)"
-    },
-    {
-      "number": 382,
-      "version": "1.0.27",
-      "revision": "edb33c872e65c7d69dbc69f85854be02400fb4bb",
-      "date": "2026-11-29T11:07:28+08:00",
-      "title": "host/fs: normalize overlay directory suffix once"
-    },
-    {
-      "number": 381,
-      "version": "1.0.26",
-      "revision": "4bba0de24ab4e5d8cfd0007bbb468b589b8e5c5f",
-      "date": "2026-11-29T11:07:28+08:00",
-      "title": "nvn: validate a sync when installing a new queue fence"
     }
   ],
   "sources": {
@@ -896,6 +914,29 @@
     "506f20c597c10aa14c80600068df043956148c34": 403,
     "7f9504651e23746efeac726ee8d793945471d983": 404,
     "110e3093b0d115e7102fd69a79eda024fef799c7": 404,
-    "9d58a43770bb60ca2b76d537a47974366bd8c6de": 404
+    "9d58a43770bb60ca2b76d537a47974366bd8c6de": 404,
+    "29d9ddbeeebed747ddff7a38e59360c8e7fea842": 404,
+    "03e5a08e199ff7cdf88d8aa5e0c140943ff530bf": 405,
+    "8c39143f1a1442c901d20b4481104ebce424a118": 405,
+    "61bf307dbc77990f89517c1ce8641804c40b581f": 406,
+    "f8942f5be64500cea8e2b54b61008815040a2180": 407,
+    "59aed38f7098944c42bbae82abc370154c6257b3": 407,
+    "47a90c1e7c461f1b498933ca8d16114e90e7d765": 408,
+    "20252426aa5480e9af1646cbbc3016f9aeef6680": 409,
+    "ecd10c16b157ce88c1b823c04c7760060f058083": 410,
+    "d471292db408710db7105931aeecbf07dd7b23e8": 411,
+    "d6b0a0e26ca2c331e275c14f61525a1103742fa1": 412,
+    "59c501d8b17c5debfec2bd1ad8fc1f2a6af23947": 413,
+    "018137ac47d1d803c0a2d2c21ba5161131874c47": 414,
+    "a5fc16880402c23b17a0deb516ad3295a0c97001": 415,
+    "8e10d385897bef7fec5e3699a78e8f7176e772fc": 416,
+    "0735ac9e77dc48ee0c9f0323fb16896c7f6ba36c": 417,
+    "e0ebdc3d59b8b09530c12c688644fdeeb1b09dea": 417,
+    "48dea0f79952327146cec133ea4491af7646f0c5": 418,
+    "89f31b7e9f4be80e0f0acd88fddeec82c2c9d33b": 419,
+    "f8b43784a84450193f2f6ae114dffbbda818d6df": 420,
+    "876e4e03cc1a49215ecd84af1c6a4253b3f1a9ec": 421,
+    "9a7d0aea509dfca24f8f982490a49af331f2276b": 422,
+    "6ee8a94af1b79d6d73b1efd62f5f7b5489f8d64b": 422
   }
 }
