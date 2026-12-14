@@ -1213,6 +1213,39 @@
       "caption": ""
     },
     {
+      "id": "0100582010AE0000",
+      "name": "Crysis 2 Remastered",
+      "versions": [
+        "1.3.0"
+      ],
+      "notes": "dm/games/0100582010AE0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100CD3010AE2000",
+      "name": "Crysis 3 Remastered",
+      "versions": [
+        "1.3.0"
+      ],
+      "notes": "dm/games/0100CD3010AE2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E66010ADE000",
+      "name": "Crysis Remastered",
+      "versions": [
+        "1.8.0"
+      ],
+      "notes": "dm/games/0100E66010ADE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01000500296CA000",
       "name": "Cubic Cosmos",
       "versions": [
@@ -2083,6 +2116,17 @@
       "caption": ""
     },
     {
+      "id": "040093D0233B0000",
+      "name": "FINAL FANTASY VII REMAKE INTERGRADE",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/040093D0233B0000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100EB100AB42000",
       "name": "FINAL FANTASY XII THE ZODIAC AGE",
       "versions": [
@@ -2691,6 +2735,17 @@
       "caption": ""
     },
     {
+      "id": "01006B601380E000",
+      "name": "Kirby’s Return to Dream Land Deluxe",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01006B601380E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007E3006DDA000",
       "name": "Kirby Star Allies",
       "versions": [
@@ -2730,6 +2785,17 @@
         "1.2"
       ],
       "notes": "dm/games/0100830004FB6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100FB700D224000",
+      "name": "Layton's Mystery Journey: Katrielle and the Millionaires' Conspiracy – Deluxe Edition",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100FB700D224000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2867,6 +2933,17 @@
       "caption": ""
     },
     {
+      "id": "010048701995E000",
+      "name": "Luigi's Mansion 2 HD",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010048701995E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100DCA0064A6000",
       "name": "Luigi's Mansion 3",
       "versions": [
@@ -2876,6 +2953,28 @@
       "console": "switch1",
       "artwork": "docs/images/luigis-mansion-3.jpg",
       "caption": "60 fps with 1.4.0"
+    },
+    {
+      "id": "0100DCD01E9EE000",
+      "name": "LUNAR Remastered Collection",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100DCD01E9EE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01002AA026586000",
+      "name": "Maid of Salvation",
+      "versions": [
+        "1.1.3"
+      ],
+      "notes": "dm/games/01002AA026586000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "0100748009A28000",
@@ -3056,6 +3155,17 @@
       "caption": ""
     },
     {
+      "id": "0100D0B01C4F4000",
+      "name": "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version",
+      "versions": [
+        "1.4.4"
+      ],
+      "notes": "dm/games/0100D0B01C4F4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010099801C4FA000",
       "name": "METAL GEAR SOLID: Peace Walker - Master Collection Version",
       "versions": [
@@ -3107,6 +3217,17 @@
       ],
       "notes": "dm/games/010019A01E2F2000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "040019A01E2F2001",
+      "name": "Metroid Prime 4: Beyond – Nintendo Switch 2 Edition",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/040019A01E2F2001/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -3375,6 +3496,39 @@
       "caption": ""
     },
     {
+      "id": "010043B013C5C000",
+      "name": "NEO: The World Ends with You",
+      "versions": [
+        "1.03"
+      ],
+      "notes": "dm/games/010043B013C5C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01001D301B83A000",
+      "name": "Neva",
+      "versions": [
+        "1.3.4"
+      ],
+      "notes": "dm/games/01001D301B83A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F4300BF2C000",
+      "name": "New Pokémon Snap",
+      "versions": [
+        "2.0.1"
+      ],
+      "notes": "dm/games/0100F4300BF2C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100EA80032EA000",
       "name": "New Super Mario Bros. U Deluxe",
       "versions": [
@@ -3474,6 +3628,17 @@
       "caption": ""
     },
     {
+      "id": "0100E5600D446000",
+      "name": "Ni no Kuni Wrath of the White Witch",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100E5600D446000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100C9A00ECE6000",
       "name": "Nintendo 64 – Nintendo Classics",
       "versions": [
@@ -3525,6 +3690,17 @@
       ],
       "notes": "dm/games/04008E001F098000/README.md",
       "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100AD10185F8000",
+      "name": "Nintendo World Championships: NES Edition",
+      "versions": [
+        "1.1.1"
+      ],
+      "notes": "dm/games/0100AD10185F8000/README.md",
+      "console": "switch1",
       "artwork": null,
       "caption": ""
     },
@@ -3848,12 +4024,133 @@
       "caption": ""
     },
     {
+      "id": "0100BA0003EEA000",
+      "name": "Picross S",
+      "versions": [
+        "1.6.1"
+      ],
+      "notes": "dm/games/0100BA0003EEA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100D7B01AE58000",
+      "name": "Picross S+",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100D7B01AE58000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C9600A88E000",
+      "name": "Picross S2",
+      "versions": [
+        "1.5.2"
+      ],
+      "notes": "dm/games/0100C9600A88E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C250115DC000",
+      "name": "Picross S4",
+      "versions": [
+        "1.4.1"
+      ],
+      "notes": "dm/games/0100C250115DC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100AC30133EC000",
+      "name": "Picross S5",
+      "versions": [
+        "1.3.1"
+      ],
+      "notes": "dm/games/0100AC30133EC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010025901432A000",
+      "name": "Picross S6",
+      "versions": [
+        "1.3.1"
+      ],
+      "notes": "dm/games/010025901432A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009B2016104000",
+      "name": "Picross S7",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/01009B2016104000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01002CE017D26000",
+      "name": "Picross S8",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01002CE017D26000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010021A0197BA000",
+      "name": "Picross S9",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010021A0197BA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01009AD023F90000",
       "name": "PICROSS S CAPCOM CLASSICS edition",
       "versions": [
         "1.0.3"
       ],
       "notes": "dm/games/01009AD023F90000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010089701567A000",
+      "name": "Picross S GENESIS & Master System edition",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/010089701567A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100122023706000",
+      "name": "PICROSS S SNK CLASSICS ＆ NEOGEO edition",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100122023706000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3878,6 +4175,17 @@
       "notes": "dm/games/0100B7C00933A000/README.md",
       "console": "switch1",
       "artwork": "docs/images/pikmin-4.jpg",
+      "caption": ""
+    },
+    {
+      "id": "0400B7C00933A000",
+      "name": "Pikmin 4 – Nintendo Switch 2 Edition",
+      "versions": [
+        "2.0.0"
+      ],
+      "notes": "dm/games/0400B7C00933A000/README.md",
+      "console": "switch2",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -4895,6 +5203,17 @@
       "caption": ""
     },
     {
+      "id": "010042B015582000",
+      "name": "Spelunker HD Deluxe",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010042B015582000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007EC013ABC000",
       "name": "Spelunky 2",
       "versions": [
@@ -5082,6 +5401,17 @@
       "caption": ""
     },
     {
+      "id": "01007200201C8000",
+      "name": "Stella of The End",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01007200201C8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0400341027E14000",
       "name": "Stellar Blade Complete Edition",
       "versions": [
@@ -5187,6 +5517,17 @@
         "1.0.2"
       ],
       "notes": "dm/games/0100D3D02477A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100273013ECA000",
+      "name": "Summer Pockets REFLECTION BLUE",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100273013ECA000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -5465,6 +5806,17 @@
         "2.1.1"
       ],
       "notes": "dm/games/01005CF01E784000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E46006708000",
+      "name": "Terraria",
+      "versions": [
+        "4.6.0"
+      ],
+      "notes": "dm/games/0100E46006708000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -6345,6 +6697,17 @@
         "1.2"
       ],
       "notes": "dm/games/01009040091E0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010072000BD32000",
+      "name": "WORLD OF FINAL FANTASY MAXIMA",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/010072000BD32000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
