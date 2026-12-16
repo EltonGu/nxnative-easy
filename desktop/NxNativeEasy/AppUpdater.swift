@@ -58,13 +58,13 @@ import Foundation
         checking=true;defer {checking=false}
         do {
             // Follow the published release, not an unreleased main commit.
-            let listingData=try await fetch("https://api.github.com/repos/nalancer08/nxnative-easy/releases/latest")
+            let listingData=try await fetch("https://api.github.com/repos/EltonGu/nxnative-easy/releases/latest")
             guard let listing=(try JSONSerialization.jsonObject(with:listingData)) as? [String:Any],
                   listing["draft"] as? Bool==false,listing["prerelease"] as? Bool==false,
                   let tag=listing["tag_name"] as? String,tag.range(of:"^v[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$",options:.regularExpression) != nil else {throw URLError(.cannotParseResponse)}
-            let reference=try JSONDecoder().decode(RepositoryReference.self,from:await fetch("https://api.github.com/repos/nalancer08/nxnative-easy/git/ref/tags/"+tag))
+            let reference=try JSONDecoder().decode(RepositoryReference.self,from:await fetch("https://api.github.com/repos/EltonGu/nxnative-easy/git/ref/tags/"+tag))
             let sha=try reference.commitSHA()
-            let release=try JSONDecoder().decode(UpdateRelease.self,from:await fetch("https://raw.githubusercontent.com/nalancer08/nxnative-easy/\(sha)/desktop/release.json"))
+            let release=try JSONDecoder().decode(UpdateRelease.self,from:await fetch("https://raw.githubusercontent.com/EltonGu/nxnative-easy/\(sha)/desktop/release.json"))
             try release.validate();guard tag=="v"+release.version else{throw URLError(.cannotParseResponse)};checkedAt=Date()
             let current=installedBuild ?? Int(Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "0") ?? 0
             if release.isNewer(than:current) {

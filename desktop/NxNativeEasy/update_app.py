@@ -72,7 +72,7 @@ def extract(archive,destination,revision):
 
 
 def download(revision,path):
-    request=urllib.request.Request('https://codeload.github.com/nalancer08/nxnative-easy/zip/'+revision,
+    request=urllib.request.Request('https://codeload.github.com/EltonGu/nxnative-easy/zip/'+revision,
                                    headers={'User-Agent':'nxnative-Easy-Updater'})
     emit('download')
     with urllib.request.urlopen(request,timeout=45) as response,path.open('wb') as output:
@@ -100,7 +100,7 @@ def release_revision(version):
     # /commits/<tag> includes patches and can exceed the metadata limit after a
     # large engine merge. Git refs/tag objects contain only the identity needed.
     if not isinstance(version,str) or not re.fullmatch(r'\d+\.\d+\.\d+',version):raise ValueError('Invalid release version.')
-    obj=manifest_url('https://api.github.com/repos/nalancer08/nxnative-easy/git/ref/tags/v'+version).get('object',{})
+    obj=manifest_url('https://api.github.com/repos/EltonGu/nxnative-easy/git/ref/tags/v'+version).get('object',{})
     seen=set()
     for _ in range(5):
         if not isinstance(obj,dict):raise ValueError('Invalid release tag object.')
@@ -109,7 +109,7 @@ def release_revision(version):
         if obj.get('type')=='commit':return sha
         if obj.get('type')!='tag' or sha in seen:raise ValueError('Invalid release tag chain.')
         seen.add(sha)
-        obj=manifest_url('https://api.github.com/repos/nalancer08/nxnative-easy/git/tags/'+sha).get('object',{})
+        obj=manifest_url('https://api.github.com/repos/EltonGu/nxnative-easy/git/tags/'+sha).get('object',{})
     raise ValueError('Release tag chain is too deep.')
 
 
@@ -318,11 +318,11 @@ def update_lock(cache, target, wait=0):
 
 
 def portable_update(revision,build,target,cache):
-    release=manifest_url('https://raw.githubusercontent.com/nalancer08/nxnative-easy/'+revision+'/desktop/release.json')
+    release=manifest_url('https://raw.githubusercontent.com/EltonGu/nxnative-easy/'+revision+'/desktop/release.json')
     if release['build']!=build:raise ValueError('Release metadata changed.')
     version=release['version']
     if not re.fullmatch(r'\d+\.\d+\.\d+',version):raise ValueError('Invalid release version.')
-    base='https://github.com/nalancer08/nxnative-easy/releases/download/v'+version+'/'
+    base='https://github.com/EltonGu/nxnative-easy/releases/download/v'+version+'/'
     checks=urllib.request.urlopen(base+'SHA256SUMS',timeout=30).read(16385)
     if len(checks)>16384:raise ValueError('Invalid release checksums.')
     expected=next((line.split()[0] for line in checks.decode('ascii').splitlines() if line.split()[-1:] == ['nxnative-Easy-macOS-arm64.zip']),None)
