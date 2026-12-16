@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 422,
-  "version": "1.0.67",
+  "number": 425,
+  "version": "1.0.70",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -70,11 +70,35 @@
     "419": "1.0.64",
     "420": "1.0.65",
     "421": "1.0.66",
-    "422": "1.0.67"
+    "422": "1.0.67",
+    "423": "1.0.68",
+    "424": "1.0.69",
+    "425": "1.0.70"
   },
-  "revision": "9a7d0aea509dfca24f8f982490a49af331f2276b",
-  "upstream": "f456b581b18492df028363467ef43cdcae33a623",
+  "revision": "7df64473c259ef8959fee96ba68c31bfa4d36215",
+  "upstream": "39c183536b3e58aeb1727deb107f32efe5810c06",
   "entries": [
+    {
+      "number": 425,
+      "version": "1.0.70",
+      "revision": "7df64473c259ef8959fee96ba68c31bfa4d36215",
+      "date": "2026-12-15T08:49:18+08:00",
+      "title": "games/woff: restore the 1.0.1 cheat-bake patches.py (CUTS for main 5767fd44...)"
+    },
+    {
+      "number": 424,
+      "version": "1.0.69",
+      "revision": "68b18d7f57aa755c696a6d251e30396812096a48",
+      "date": "2026-12-15T06:39:01+08:00",
+      "title": "Style built-game launchers with cover art and in-game panels with graphite glass"
+    },
+    {
+      "number": 423,
+      "version": "1.0.68",
+      "revision": "158eba94c1c9dcc27904542b8b31b3285633e4ec",
+      "date": "2026-12-15T06:31:21+08:00",
+      "title": "Open iOS in-game settings directly from the gear and retain live menu actions"
+    },
     {
       "number": 422,
       "version": "1.0.67",
@@ -221,27 +245,6 @@
       "revision": "99d97772f277e2d89702efa3f39dd5f06594f740",
       "date": "2026-12-09T19:42:42+08:00",
       "title": "Merge remote-tracking branch 'upstream/main' into releases/v1.38.3"
-    },
-    {
-      "number": 401,
-      "version": "1.0.46",
-      "revision": "963342111333e8b6a2b58041ea774b5e3009570e",
-      "date": "2026-12-08T15:38:54+08:00",
-      "title": "ios/controls: fade the Edit controls button by touches on the button, not the whole screen"
-    },
-    {
-      "number": 400,
-      "version": "1.0.45",
-      "revision": "269801d03c0815b376d1f85870218db21fe7a110",
-      "date": "2026-12-07T21:57:55+08:00",
-      "title": "mac cheats: ship the game's cheats in the Mac app and seed them on launch"
-    },
-    {
-      "number": 399,
-      "version": "1.0.44",
-      "revision": "0e890e4a66dcf7cdd5cacd122d979b6dc4517970",
-      "date": "2026-12-07T09:44:25+08:00",
-      "title": "i18n(settings): translate the launcher settings to Simplified Chinese"
     }
   ],
   "sources": {
@@ -937,6 +940,11 @@
     "f8b43784a84450193f2f6ae114dffbbda818d6df": 420,
     "876e4e03cc1a49215ecd84af1c6a4253b3f1a9ec": 421,
     "9a7d0aea509dfca24f8f982490a49af331f2276b": 422,
-    "6ee8a94af1b79d6d73b1efd62f5f7b5489f8d64b": 422
+    "6ee8a94af1b79d6d73b1efd62f5f7b5489f8d64b": 422,
+    "72bce616c0082df3af37909cfdc09dd1343d23b2": 422,
+    "23f7a9cab70972027090b5d32b0c8012b700ea69": 422,
+    "158eba94c1c9dcc27904542b8b31b3285633e4ec": 423,
+    "68b18d7f57aa755c696a6d251e30396812096a48": 424,
+    "7df64473c259ef8959fee96ba68c31bfa4d36215": 425
   }
 }
