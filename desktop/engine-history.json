@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 425,
-  "version": "1.0.70",
+  "number": 426,
+  "version": "1.0.71",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -73,11 +73,19 @@
     "422": "1.0.67",
     "423": "1.0.68",
     "424": "1.0.69",
-    "425": "1.0.70"
+    "425": "1.0.70",
+    "426": "1.0.71"
   },
-  "revision": "7df64473c259ef8959fee96ba68c31bfa4d36215",
-  "upstream": "39c183536b3e58aeb1727deb107f32efe5810c06",
+  "revision": "11116db6f61a31e0ac392d75b1536b6ad79d2712",
+  "upstream": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
   "entries": [
+    {
+      "number": 426,
+      "version": "1.0.71",
+      "revision": "11116db6f61a31e0ac392d75b1536b6ad79d2712",
+      "date": "2026-12-17T09:04:59+08:00",
+      "title": "Merge upstream f7e37e30ad into Easy for 1.38.4"
+    },
     {
       "number": 425,
       "version": "1.0.70",
@@ -238,13 +246,6 @@
       "revision": "506f20c597c10aa14c80600068df043956148c34",
       "date": "2026-12-11T18:46:41+08:00",
       "title": "uepak: accept larger untagged control sections (Layton UE5/SDK21); build_ipa: portable cheats glob; AGENTS: delivery rules"
-    },
-    {
-      "number": 402,
-      "version": "1.0.47",
-      "revision": "99d97772f277e2d89702efa3f39dd5f06594f740",
-      "date": "2026-12-09T19:42:42+08:00",
-      "title": "Merge remote-tracking branch 'upstream/main' into releases/v1.38.3"
     }
   ],
   "sources": {
@@ -945,6 +946,9 @@
     "23f7a9cab70972027090b5d32b0c8012b700ea69": 422,
     "158eba94c1c9dcc27904542b8b31b3285633e4ec": 423,
     "68b18d7f57aa755c696a6d251e30396812096a48": 424,
-    "7df64473c259ef8959fee96ba68c31bfa4d36215": 425
+    "7df64473c259ef8959fee96ba68c31bfa4d36215": 425,
+    "bfa7c030845239088167692da79d5994fc67f8bf": 425,
+    "6dbcaaeb5a41bae77dcbfbf3a4a3ec657d71d14d": 425,
+    "11116db6f61a31e0ac392d75b1536b6ad79d2712": 426
   }
 }

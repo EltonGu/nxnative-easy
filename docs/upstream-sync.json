@@ -2,7 +2,7 @@
   "schema": 1,
   "repository": "seedds/nxnative",
   "baseline": "ecbeae164c0b419d1ba1031248fe1402050a3eb0",
-  "reviewed_head": "39c183536b3e58aeb1727deb107f32efe5810c06",
+  "reviewed_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
   "integrated": [
     {
       "upstream_sha": "4639c5114cbb8a8f250645941fa3a25c1ba08cc6",
@@ -21,16 +21,18 @@
       "title": "Make repeated IPA and Mac app builds incremental (#279)"
     }
   ],
-  "note": "Original main integrated through 2026-12-14 (upstream 39c183536b, 168 commits since f456b581). Easy immutable cloud saves (cloud_saves), guarded game exports, 628-profile product catalog and bilingual UI preserved; upstream save_sync is not compiled (Easy save_archive.c); the simplified Mac launcher (dm/mac/launcher.c, Launcher.swift) is kept.",
-  "integrated_head": "39c183536b3e58aeb1727deb107f32efe5810c06",
+  "note": "Integrated upstream f7e37e30ad on 2026-12-17 (161 commits since 39c183536b). Preserved Easy launchers, controls, updater, identities, guarded exports and immutable cloud saves. The bilingual catalog contains 659 applications.",
+  "integrated_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
   "latest_full_integration": {
-    "from_fork": "f8a045a7fd8b44a8a252869b19ef37a879891a3f",
-    "previous_integrated_head": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
-    "upstream_head": "f456b581b18492df028363467ef43cdcae33a623",
-    "commit_count": 509,
-    "catalog_games": 538,
-    "switch1": 494,
-    "switch2": 44
+    "from_fork": "6dbcaaeb5a41bae77dcbfbf3a4a3ec657d71d14d",
+    "previous_integrated_head": "39c183536b3e58aeb1727deb107f32efe5810c06",
+    "upstream_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
+    "commit_count": 161,
+    "catalog_games": 659,
+    "switch1": 601,
+    "switch2": 58,
+    "translation_chain": "c59c1f994e00",
+    "review": "docs/upstream-reviews/2026-12-17.md"
   },
   "latest_incremental_integration": {
     "upstream_head": "8334fdfb50a9900d8a5fc950d099fde46d85135f",
@@ -1146,6 +1148,280 @@
       "catalog_profiles": 155,
       "internal_program_profiles": 2,
       "additional_review": "Two later timestamp/exact-report fixes imported after local validation uncovered an independent Metal prebuild-cache crash. Shader chain unchanged."
+    },
+    {
+      "from_fork": "f8a045a7fd8b44a8a252869b19ef37a879891a3f",
+      "previous_integrated_head": "8b185af37f2bd8d030f57c26d8fd0b95e40c5625",
+      "upstream_head": "f456b581b18492df028363467ef43cdcae33a623",
+      "commit_count": 509,
+      "catalog_games": 538,
+      "switch1": 494,
+      "switch2": 44
+    },
+    {
+      "from_fork": "6dbcaaeb5a41bae77dcbfbf3a4a3ec657d71d14d",
+      "previous_integrated_head": "39c183536b3e58aeb1727deb107f32efe5810c06",
+      "upstream_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
+      "commit_count": 161,
+      "catalog_games": 659,
+      "switch1": 601,
+      "switch2": 58,
+      "translation_chain": "c59c1f994e00",
+      "review": "docs/upstream-reviews/2026-12-17.md",
+      "added_games": [
+        {
+          "id": "010000C013C42000",
+          "name": "Ken Follett's The Pillars of the Earth",
+          "versions": [
+            "1.2.13170"
+          ]
+        },
+        {
+          "id": "0100011005D92000",
+          "name": "Batman - The Telltale Series",
+          "versions": [
+            "1.0.4"
+          ]
+        },
+        {
+          "id": "01001DD020796000",
+          "name": "The Expanse: A Telltale Series - Deluxe Edition",
+          "versions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "id": "01003B200B372000",
+          "name": "Hyper Light Drifter - Special Edition",
+          "versions": [
+            "1.3.1"
+          ]
+        },
+        {
+          "id": "01003EF007ABA000",
+          "name": "Minecraft: Story Mode - Season Two",
+          "versions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "id": "010044700DEB0000",
+          "name": "Assassin’s Creed The Rebel Collection",
+          "versions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "id": "010060F00AA70000",
+          "name": "The Walking Dead: The Final Season",
+          "versions": [
+            "1.0.3"
+          ]
+        },
+        {
+          "id": "0100623017A58000",
+          "name": "Alan Wake Remastered",
+          "versions": [
+            "1.0.1"
+          ]
+        },
+        {
+          "id": "010063B012DC6000",
+          "name": "SHIN MEGAMI TENSEI V",
+          "versions": [
+            "1.0.2"
+          ]
+        },
+        {
+          "id": "01006F40119B6000",
+          "name": "Cultist Simulator: Initiate Edition",
+          "versions": [
+            "1.0"
+          ]
+        },
+        {
+          "id": "01007740160D4000",
+          "name": "DUSK",
+          "versions": [
+            "1.02"
+          ]
+        },
+        {
+          "id": "010082301EC24000",
+          "name": "Touhou Danmaku Kagura Phantasia Lost",
+          "versions": [
+            "1.18.1"
+          ]
+        },
+        {
+          "id": "01008EF00C900000",
+          "name": "The Journey Down Trilogy",
+          "versions": [
+            "1.0.0"
+          ]
+        },
+        {
+          "id": "010091801BF70000",
+          "name": "Roots of Pacha",
+          "versions": [
+            "1.3.2.0"
+          ]
+        },
+        {
+          "id": "010093D00C726000",
+          "name": "Downwell",
+          "versions": [
+            "1.0.2"
+          ]
+        },
+        {
+          "id": "010099F013898000",
+          "name": "World War Z",
+          "versions": [
+            "1.0.8"
+          ]
+        },
+        {
+          "id": "0100AA7024094000",
+          "name": "MLB® The Show™ 26",
+          "versions": [
+            "1.0.20"
+          ]
+        },
+        {
+          "id": "0100B7D0022EE000",
+          "name": "Cave Story+",
+          "versions": [
+            "1.3"
+          ]
+        },
+        {
+          "id": "0100BA5012E54000",
+          "name": "Quake",
+          "versions": [
+            "1.9"
+          ]
+        },
+        {
+          "id": "0100C56010FD8000",
+          "name": "Plants vs. Zombies: Battle for Neighborville",
+          "versions": [
+            "1.0.4"
+          ]
+        },
+        {
+          "id": "0100D1C01B5B6000",
+          "name": "The Case of the Golden Idol",
+          "versions": [
+            "1.0.4"
+          ]
+        },
+        {
+          "id": "0100DCD01F306000",
+          "name": "Mina the Hollower",
+          "versions": [
+            "1.0.6"
+          ]
+        },
+        {
+          "id": "0100E5D00CC0C000",
+          "name": "Unravel TWO",
+          "versions": [
+            "1.0.1"
+          ]
+        },
+        {
+          "id": "0100E6300AA3A000",
+          "name": "Batman: The Enemy Within",
+          "versions": [
+            "1.0.3"
+          ]
+        },
+        {
+          "id": "0400000000010000",
+          "name": "Super Mario Odyssey",
+          "versions": [
+            "1.4.1"
+          ]
+        },
+        {
+          "id": "04006CC0223D2000",
+          "name": "HITMAN World of Assassination",
+          "versions": [
+            "1.0.12"
+          ]
+        },
+        {
+          "id": "0400839022642001",
+          "name": "Harvest Moon: Echoes of Teradea – Nintendo Switch 2 Edition",
+          "versions": [
+            "1.1.0"
+          ]
+        },
+        {
+          "id": "04008BE0262BC000",
+          "name": "FINAL FANTASY VII REBIRTH",
+          "versions": [
+            "1.0.3"
+          ]
+        },
+        {
+          "id": "0400BBB020FF0000",
+          "name": "Yakuza 0 Director's Cut",
+          "versions": [
+            "1.15"
+          ]
+        },
+        {
+          "id": "0400C460219B2000",
+          "name": "EA SPORTS FC 26",
+          "versions": [
+            "1.8b.4f9d"
+          ]
+        },
+        {
+          "id": "0400DCD01F306000",
+          "name": "Mina the Hollower – Nintendo Switch 2 Edition",
+          "versions": [
+            "1.0.5"
+          ]
+        }
+      ],
+      "updated_games": [
+        {
+          "id": "010051F0207B2000",
+          "name": "Tomodachi Life: Living the Dream",
+          "versions": [
+            "1.0.2",
+            "1.0.4"
+          ]
+        },
+        {
+          "id": "01009F301D746000",
+          "name": "The Rise of the Golden Idol",
+          "versions": [
+            "1.5.0",
+            "1.15.0"
+          ]
+        },
+        {
+          "id": "0400486024DEC000",
+          "name": "The Legend of Zelda: Ocarina of Time",
+          "versions": [
+            "1.1.1",
+            "1.1.3"
+          ]
+        },
+        {
+          "id": "0400A3A01EE4C000",
+          "name": "Pokemon Pokopia",
+          "versions": [
+            "v655360",
+            "3.0.0"
+          ]
+        }
+      ],
+      "removed_games": []
     }
   ],
   "deferred_features": [
