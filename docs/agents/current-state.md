@@ -2,7 +2,11 @@
 
 Read this file when resuming, then check Git status and public release metadata. It is a compact record, not evidence that pending work has shipped.
 
-## Active maintenance — 2026-11-27
+## Active maintenance — 2026-12-17
+
+The 1.38.4 candidate merges upstream `f7e37e30ad` into Easy `6dbcaaeb5a`. The catalog now has 659 applications (601 Switch and 58 Switch 2). The new `c59c1f994e00` shader chain requires fresh libraries for rebuilt games. Keep old packages and save data. See [the review and test limits](../upstream-reviews/2026-12-17.md) for the Mac gameplay check, iOS build and GPU fixture changes. Check the remote release separately before claiming availability.
+
+## Previous maintenance — 2026-11-27
 
 Easy 1.38.0/build 67 is the first owner-built release after the upstream author stopped maintaining. It integrates the full upstream history through `e8ac733c4` (749 engine commits past `c4aa24c5`), taking the catalog to 239 applications (218 Switch 1, 21 Switch 2). The merge resolved 50 files / 85 conflict hunks: Easy's immutable `cloud_saves` history, `CloudSavePanel`/`nxe_cloud_command` UI, bilingual catalog and export transaction are preserved while the rendering core (`nvn_mtl.m`, `nvn_geometry.inc`, `nvn_audio.c`, `hle_audio.c`), build tooling and `nx_extract` come from upstream. The translation chain moved `66eab9c9a6b4` → `f263dc2f7784`, so cached shader libraries rebuild. Upstream now carries the two fixes Easy had hand-applied (NVN command memory `0e409ed8a551`, zero-address GPU fault `c91dc47af0`). See [the integration review](../upstream-reviews/2026-11-27.md).
 

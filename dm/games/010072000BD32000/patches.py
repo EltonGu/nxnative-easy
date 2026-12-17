@@ -35,18 +35,17 @@ mod_layout.relayout_module leaves in place — it only shifts .data/.bss up by D
 """
 
 CUTS = {'5767fd44c331b44b606a31d326ad656d': [
-    (0x2d1f4, '00010a0b', '000d0a0b', '金钱8倍: money add shifted left 3 (x8)'),
-    (0x2aae8, '08010a0b', '080d0a0b', '经验8倍: exp add shifted left 3 (x8)'),
-    (0x19afdc, '2ab18a1a', 'd503201f', '金钱变动后最大: skip the clamp csel (money stays at max)'),
-    (0x230948, '6b01136b', '6b011f6b', 'SP不减: SP subtraction subtracts zero'),
-    (0x2308c0, '6a328a1a', 'd503201f', 'SP变动后最大: skip the clamp csel (SP stays at max)'),
-    (0x56874, '2028201e', '0010251e', 'AP增加后最大: AP set to 12.0 on gain'),
+    (0x2d1f4, '00010a0b', '000d0a0b', 'shift the money gain left by 3 (8x)'),
+    (0x2aae8, '08010a0b', '080d0a0b', 'shift the experience gain left by 3 (8x)'),
+    (0x19afdc, '2ab18a1a', 'd503201f', 'skip the clamp csel to keep money at maximum'),
+    (0x230948, '6b01136b', '6b011f6b', 'subtract zero to prevent SP loss'),
+    (0x2308c0, '6a328a1a', 'd503201f', 'skip the clamp csel to keep SP at maximum'),
+    (0x56874, '2028201e', '0010251e', 'set AP to the maximum of 12.0 on gain'),
 ],}
 
 BINDING = [
-    {'what': 'WORLD OF FINAL FANTASY MAXIMA cheat effects (金钱8倍/经验8倍/金钱最大/SP不减/SP最大/AP最大)', 'now': 'build',
-     'goal': 'build', 'purpose': 'platform',
-     'why': 'every cheat here rewrites an instruction of main (04000000 code-type), and iOS cannot write its signed __TEXT at runtime (no mach_vm_remap alias on the iPhone). Baking the patch into the signed binary is the only way they run',
-     'kept': 'this build ships one fixed set (money/exp 8x, money+SP max, SP不减, AP max); a code patch cannot be toggled at runtime on iOS',
+    {'what': 'WORLD OF FINAL FANTASY MAXIMA cheats (8x money and experience, maximum money, SP and AP, no SP loss)', 'now': 'build',
+     'goal': 'build', 'purpose': 'runtime',
+     'why': 'each cheat replaces an instruction at a fixed offset in this build of `main`. iOS cannot write signed `__TEXT` at runtime, so the build includes the full set before signing and the effects cannot be toggled in play',
      'checked': 'World of Final Fantasy MAXIMA v1.0.1 build 5767fd44c331b44b606a31d326ad656d: each site original bytes and replacement decode verified against the extracted main (add lsl #3, nop, subs wzr, fmov #12); all offsets < text_end 0x961b58 so relayout (which only shifts .data) leaves them in place'},
 ]

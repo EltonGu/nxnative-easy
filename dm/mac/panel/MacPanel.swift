@@ -17,7 +17,7 @@ final class MacSettingsPanel {
 
     // Toggle the panel: hidden → build (first call) and show; shown → hide. Returns false when no launcher.json is
     // available (this build has no settings to show), so front_mac.m can fall back to the classic panel.
-    func toggle() -> Bool {
+    func toggle(level: Int) -> Bool {
         if visible { hide(); return true }
         if model == nil {
             guard let m = Self.loadModel() else { return false }
@@ -25,10 +25,15 @@ final class MacSettingsPanel {
         }
         guard let m = model else { return false }
         buildWindowIfNeeded(m)
+        syncLevel(level)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         visible = true
         return true
+    }
+
+    func syncLevel(_ level: Int) {
+        window?.level = NSWindow.Level(rawValue: level)
     }
 
     private func hide() {
@@ -57,6 +62,7 @@ final class MacSettingsPanel {
                           styleMask: [.titled, .closable, .resizable, .utilityWindow],
                           backing: .buffered, defer: false)
         win.title = "游戏设置"
+        win.collectionBehavior = [.fullScreenAuxiliary]
         win.contentView = host
         win.isReleasedWhenClosed = false   // hide, do not destroy: reopening reuses the SwiftUI tree
         win.setFrameAutosaveName("DmMacSettingsPanel")
@@ -73,6 +79,11 @@ final class MacSettingsPanel {
 // opened from a menu/pad action on it); returns 1 when the panel is up, 0 when there is no launcher.json to show so the
 // caller falls back to the classic panel. Kept out of the class so its symbol name is the plain C one the .m references.
 @_cdecl("dm_mac_panel_toggle")
-public func dmMacPanelToggle() -> Int32 {
-    (MacSettingsPanel.shared.toggle()) ? 1 : 0
+public func dmMacPanelToggle(_ level: Int) -> Int32 {
+    MacSettingsPanel.shared.toggle(level: level) ? 1 : 0
+}
+
+@_cdecl("dm_mac_panel_sync_level")
+public func dmMacPanelSyncLevel(_ level: Int) {
+    MacSettingsPanel.shared.syncLevel(level)
 }

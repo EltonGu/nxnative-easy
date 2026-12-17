@@ -53,7 +53,6 @@ private func macCategoryRows(_ cat: PanelCategory, model: LauncherModel) -> [Mac
         }
         if let v = s("DM_ROTATION") { rows.append(.setting(v)) }
         if let v = s("DM_SHOW_FPS") { rows.append(.setting(v)) }
-        if let v = s("DM_SCREEN_ASPECT") { rows.append(.setting(v)) }
     case PANEL_CAT_CONTROL:   // 操控
         for env in ["DM_TOUCH_HAPTICS", "DM_MENU_BUTTON", "DM_RUMBLE", "DM_RUMBLE_GAIN", "DM_RUMBLE_MIN", "DM_PAD_PRESS_TO_JOIN",
                     "DM_STICK_DEADZONE_L", "DM_STICK_DEADZONE_R", "DM_SW2", "DM_NETWORK", "DM_MIC", "DM_MIC_GAIN"] {

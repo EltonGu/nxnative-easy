@@ -122,34 +122,42 @@ int main(int argc,char **argv) { @autoreleasepool {
     CHECK(ctl3[0]==100&&ctl3[4]==5&&ctl3[5]==1,"an end with a control buffer saves the state the CPU kept: offsets, the count clipped to the buffer");
     record(o1+15,7);record(o1+20,8);
     // An inline update made while the capture pass is open is deferred: a capture that reads it or writes over it starts another pass, after the update has landed
+    // The vertex-id-only shader does not consume a bound stream. Reflect a real float input for the two read hazards.
+    NvProg *stream=[NvProg new];NvShader *input=shader([@(argv[1]) stringByAppendingString:@".stream"]);stream->sh[0]=input;
+    input->rf.nv=1;input->rf.v[0].nvn=input->rf.v[0].loc=0;input->rf.v[0].ct=NVN_CT_FLOAT;
+    memset(input->rf.v[0].sh,0xff,sizeof input->rf.v[0].sh);
+    S.nattr=1;S.attr[0]=(va_st){.fmt=0x0a,.stream=0};S.stream[0].stride=4;g_vattr_gen++;g_vstream_gen++;
     uint8_t *upd=(uint8_t *)memory+12288,bytes[64];memset(bytes,0x5a,sizeof bytes);memset(upd,0,64);
+    const float updated[3]={90,93,96};memcpy(bytes+4,updated,sizeof updated);
     mtl_sub_begin();mtl_tf_stats(t0);dw.count=3;
     bind(o1,60);state(0,NULL);dw.first=70;tf_draw(pr,&dw,NULL);state(1,NULL);
     mtl_sub_update(bytes,(uint64_t)upd,64);
     bind(o2,60);state(0,NULL);dw.first=80;tf_draw(pr,&dw,NULL);state(1,NULL);
     mtl_tf_stats(t1);CHECK(on?t1[2]-t0[2]==1&&g_nubd==1:t1[2]-t0[2]==2,"an inline update that no capture reads leaves the capture pass open");
     S.vbuf[0].address=(uint64_t)upd;S.vbuf[0].size=64;   // a vertex stream the update wrote
-    bind(o3,60);state(0,NULL);dw.first=90;tf_draw(pr,&dw,NULL);state(1,NULL);
+    bind(o3,60);state(0,NULL);dw.first=1;tf_draw(stream,&dw,NULL);state(1,NULL);
     mtl_tf_stats(t2);CHECK(t2[2]-t1[2]==1&&!g_nubd,"a capture that reads an inline update deferred in the open pass starts another pass, after the update");
     S.vbuf[0].address=0;S.vbuf[0].size=0;
     mtl_sub_update(bytes,(uint64_t)o4,60);
     bind(o4,60);state(0,NULL);dw.first=100;tf_draw(pr,&dw,NULL);state(1,NULL);
     mtl_tf_stats(t3);CHECK(t3[2]-t2[2]==1,"a capture into a range an inline update deferred in the open pass wrote starts another pass");
     finish();
-    for(unsigned i=0;i<3;i++){record(o1+5*i,i+70);record(o2+5*i,i+80);record(o3+5*i,i+90);record(o4+5*i,i+100);}
+    // Vertex IDs 1,2,3 plus the freshly updated stream values 90,93,96.
+    for(unsigned i=0;i<3;i++){record(o1+5*i,i+70);record(o2+5*i,i+80);record(o3+5*i,91+4*i);record(o4+5*i,i+100);}
     CHECK(upd[0]==0x5a&&upd[63]==0x5a,"the inline update landed");
     // A capture into what an earlier capture of the pass read (a vertex stream) waits for it too
     float *o5=output+384;
+    o5[0]=110;o5[1]=113;o5[2]=116;
     mtl_sub_begin();mtl_tf_stats(t0);dw.count=3;
     S.vbuf[0].address=(uint64_t)o5;S.vbuf[0].size=60;
-    bind(o1,60);state(0,NULL);dw.first=110;tf_draw(pr,&dw,NULL);state(1,NULL);
+    bind(o1,60);state(0,NULL);dw.first=0;tf_draw(stream,&dw,NULL);state(1,NULL);
     S.vbuf[0].address=0;S.vbuf[0].size=0;
     bind(o2,60);state(0,NULL);dw.first=120;tf_draw(pr,&dw,NULL);state(1,NULL);   // reads nothing of the first, writes elsewhere: joins
     mtl_tf_stats(t1);CHECK(on?t1[2]-t0[2]==1&&t1[3]==t0[3]:t1[2]-t0[2]==2,"captures into separate ranges with separate reads share the pass with no barrier");
     bind(o5,60);state(0,NULL);dw.first=130;tf_draw(pr,&dw,NULL);state(1,NULL);
     mtl_tf_stats(t2);CHECK(on?t2[2]==t1[2]&&t2[3]-t1[3]==1:t2[2]-t1[2]==1,"a capture into a range an earlier capture of the pass reads waits behind a barrier in the pass");
     finish();
-    for(unsigned i=0;i<3;i++){record(o1+5*i,i+110);record(o2+5*i,i+120);record(o5+5*i,i+130);}
+    for(unsigned i=0;i<3;i++){record(o1+5*i,110+4*i);record(o2+5*i,i+120);record(o5+5*i,i+130);}
     // A capture whose vertex stage writes memory or reads it through a binding with no range here (a texture, global memory, a storage buffer named by a uniform buffer)
     NvShader *w=[NvShader new];w->rf.nb=1;
     w->rf.b[0]=(nvn_rbind){.kind=NVN_RB_CBUF,.reg=2};CHECK(!tf_vs_wild(w),"a uniform buffer slot is a range the capture pass knows");

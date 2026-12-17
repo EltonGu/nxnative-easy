@@ -18,7 +18,6 @@
 #   meta      optional, key=value pairs separated by ; (settings.py META lists the keys; docs/frontends.md, The settings list, describes them):
 #             level=basic  a setting a front end shows first;  needs=<VAR>=<value>  a sub-setting, drawn only while the row that sets <VAR> has that value
 DM_FPS_TARGET	choice	30=30 帧,40=40 帧?fixups:FRAME_STEP_120,60=60 帧,120=120 帧?DM_GAME_FPS_MAX==120	DM_GAME_FPS_TARGET	DM_GAME_FPS_TARGET!=0	Game	帧率		level=basic
-DM_VARIABLE_STEP	toggle	-	0	fixups:FRAME_STEP_VARIABLE	Game	可变帧率	按每帧实际耗时推进游戏。重负载场景会在 30 到 60 帧之间运行。	needs=DM_FPS_TARGET=60
 DM_FRAMEGEN	toggle	-	0	gfxapi:nvn	Game	帧生成	游戏只绘 30 帧时，通过在每次显示之间合成一帧来输出每秒 60 帧。比真正 60 帧更省算力、发热更低，但输入延迟更高；快速运动画面可能出现拖影。	needs=DM_FPS_TARGET=30
 DM_DYNAMIC_RESOLUTION	toggle	-	0	fixups:DYNAMIC_RESOLUTION	Game	动态分辨率	允许游戏在负载高时降低分辨率。关闭后将以所选主机模式的完整分辨率渲染。
 DM_RENDER_SCALE	range	0.5:1.0:0.05	1.0	fixups:RENDER_SCALE	Game	渲染缩放		level=basic
@@ -32,7 +31,7 @@ DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	游戏语言		level=basi
 DM_AUDIO_MUTE	toggle	-	0	always	Game	静音
 DM_FULLSCREEN	choice	0=窗口,1=全屏	0	platform:mac	Game	显示模式		level=basic
 DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	窗口失焦时暂停	暂停游戏、画面和音频，直到窗口重新激活。
-DM_PICTURE_FIT	choice	fit=保持比例（黑边）,fill=铺满屏幕（裁剪）	fit	always	Game	画面填充	铺满会裁掉画面边缘，不拉伸；「画面比例」是渲染更高比例的画面本身，与此不同。	level=basic
+DM_PICTURE_FIT	choice	fit=保持比例（黑边）,fill=铺满屏幕（裁剪）	fit	always	Game	画面填充	铺满会裁掉画面边缘，不拉伸。	level=basic
 DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	自定义视口	在保持画面形状和触控按键位置不变的前提下，缩放并移动横屏画面。
 DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	画面大小	相对于「适应」，横屏下生效。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
 DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	水平位置	负值左移，正值右移。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
@@ -53,9 +52,8 @@ DM_SW2	toggle	-	0	always	Controls	Switch 2 手柄	通过蓝牙使用 Joy-Con 2 �
 DM_NETWORK	toggle	lan/off	0	always	Controls	局域网联机	在同一个 Wi-Fi 下寻找其他玩家。有线网络请填写对方地址。开启时系统会请求本地网络权限。若某位玩家没有出现，请手动添加其地址。	level=basic
 DM_MIC	toggle	-	0	mac-mic	Controls	麦克风	让游戏能听到你的麦克风。开启此项启动时，macOS 会请求权限。	level=basic
 DM_MIC_GAIN	range	1:8:0.5	1	mac-mic	Controls	麦克风音量		needs=DM_MIC=1
-DM_SCREEN_ASPECT	choice	auto=匹配屏幕?platform:ios,1.6=MacBook（16:10）?platform:mac,1.43=iPhone Duo 屏幕（1.43:1）,0=16:9（Switch）	auto|0	fixups:SCREEN_ASPECT	Game	画面比例	更高的比例渲染更多像素，可能增加 GPU 时间和发热。 与「画面填充」不同：这里渲染更宽的画面本身。
 DM_PRESENT_SNAP	toggle	-	DM_GAME_PRESENT_SNAP	gfxapi:nvn	Performance	帧缓冲	最多增加一帧显示延迟。
-DM_PSO_MTL4	toggle	-	DM_GAME_PSO_MTL4|1	gfxapi:nvn	Performance	Metal 4 管线	保留管线存档；占用更多内存。
+DM_PSO_MTL4	toggle	-	1	gfxapi:nvn	Performance	Metal 4 管线	保留管线存档；占用更多内存。
 DM_PSO_PREBUILD	toggle	-	1	gfxapi:nvn	Performance	管线预构建	首次启动会为此等待几分钟（仅一次）。	needs=DM_PSO_MTL4=1
 DM_PSO_WARM_MAX	choice	0=不限制,3000=3000,6000=6000,12000=12000,20000=20000,30000=30000	0	gfxapi:nvn	Performance	启动着色器上限	限制首帧前预热的着色器数量（会优先预热你设备上的列表，且即便设为不限制，内存限制仍会提前中断预热）。数值越低，启动越省时省内存，但游玩过程中会编译更多着色器。
 DM_NVN_ENC_THREAD	toggle	-	1	gfxapi:nvn	Performance	编码线程

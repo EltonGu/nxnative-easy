@@ -22,7 +22,7 @@ class VariantStartup(unittest.TestCase):
         fixture.write_text(
             '#import <Foundation/Foundation.h>\n#define DM_PLAYER_BUILD 1\n'
             'extern char **environ;\nstatic char g_boot_message[640];\n'
-            'static bool dm_player_diagnostic_key(const char *key) { return !strcmp(key, "DM_TEST_DIAGNOSTIC"); }\n'
+            '#include "player_env.h"\n'
             + switches + '\n'
             'int main(int argc, char **argv) { @autoreleasepool {\n'
             '  if (!boot_switches(@(argv[1]), @(argv[2]))) return 1;\n'
@@ -31,7 +31,7 @@ class VariantStartup(unittest.TestCase):
             '}}\n'
         )
         cls.exe = root / 'boot'
-        subprocess.run(['clang', '-fobjc-arc', '-Wall', '-Werror', str(fixture),
+        subprocess.run(['clang', '-fobjc-arc', '-Wall', '-Werror', '-I', str(REPO / 'dm/ios/Sources'), str(fixture),
                         '-framework', 'Foundation', '-o', str(cls.exe)], check=True)
 
     def setUp(self):
@@ -43,23 +43,23 @@ class VariantStartup(unittest.TestCase):
         (self.app / 'dm').mkdir(parents=True)
         self.variant = self.app / 'dm/variant'
         (self.app / 'dm/launcher.json').write_text('{"settings":[{"env":"DM_FPS_TARGET"}]}')
-        (self.app / 'dm/env.txt').write_text('DM_TEST_OPTION=bundle\nDM_OTHER=bundle\n')
-        (self.doc / 'env.txt').write_text('DM_TEST_OPTION=documents\nDM_TEST_DIAGNOSTIC=ignored\n')
+        (self.app / 'dm/env.txt').write_text('DM_FONT_DIR=bundle\nDM_ALBUM_DIR=bundle\n')
+        (self.doc / 'env.txt').write_text('DM_FONT_DIR=documents\nDM_TEST_DIAGNOSTIC=ignored\n')
 
     def boot(self, **values):
         env = {key: value for key, value in os.environ.items() if not key.startswith('DM_')}
         env.update(values)
-        keys = ('DM_FPS_TARGET', 'DM_TEST_OPTION', 'DM_OTHER', 'DM_TEST_DIAGNOSTIC',
+        keys = ('DM_FPS_TARGET', 'DM_FONT_DIR', 'DM_ALBUM_DIR', 'DM_TEST_DIAGNOSTIC',
                 'DM_ROMFS_OVERLAY', 'DM_ENV_FILE_KEYS')
         return subprocess.run([str(self.exe), str(self.doc), str(self.app), *keys],
                               text=True, capture_output=True, env=env)
 
     def test_stock_precedence(self):
-        result = self.boot(DM_OTHER='launch')
+        result = self.boot(DM_ALBUM_DIR='launch')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
-            'DM_FPS_TARGET=', 'DM_TEST_OPTION=documents', 'DM_OTHER=launch',
-            'DM_TEST_DIAGNOSTIC=', 'DM_ROMFS_OVERLAY=', 'DM_ENV_FILE_KEYS=DM_TEST_OPTION',
+            'DM_FPS_TARGET=', 'DM_FONT_DIR=documents', 'DM_ALBUM_DIR=launch',
+            'DM_TEST_DIAGNOSTIC=', 'DM_ROMFS_OVERLAY=', 'DM_ENV_FILE_KEYS=DM_FONT_DIR',
         ])
 
     def test_variant_locks_settings_and_puts_its_data_first(self):
@@ -68,9 +68,9 @@ class VariantStartup(unittest.TestCase):
         result = self.boot(DM_FPS_TARGET='30', DM_ROMFS_OVERLAY='/other-mod')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
-            'DM_FPS_TARGET=0', 'DM_TEST_OPTION=documents', 'DM_OTHER=bundle',
+            'DM_FPS_TARGET=0', 'DM_FONT_DIR=documents', 'DM_ALBUM_DIR=bundle',
             'DM_TEST_DIAGNOSTIC=required', f'DM_ROMFS_OVERLAY={self.variant / "romfs"}:/other-mod',
-            'DM_ENV_FILE_KEYS=DM_FPS_TARGET DM_TEST_DIAGNOSTIC DM_TEST_OPTION DM_OTHER',
+            'DM_ENV_FILE_KEYS=DM_FPS_TARGET DM_TEST_DIAGNOSTIC DM_FONT_DIR DM_ALBUM_DIR',
         ])
 
     def test_missing_overlay_stops_startup(self):
@@ -95,3 +95,16 @@ class VariantStartup(unittest.TestCase):
         result = self.boot()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f'DM_ROMFS_OVERLAY={self.app / "mods/000"}', result.stdout.splitlines())
+
+    def test_easy_player_build_preserves_non_launcher_options(self):
+        (self.doc / 'env.txt').write_text(
+            'DM_USER=2\nDM_LAN_PEERS=10.0.0.2\nDM_SAVE_SYNC=/tmp/sync\nDM_PAD_MAP=A=B\nDM_FPS_TARGET=30\n'
+        )
+        env = {key: value for key, value in os.environ.items() if not key.startswith('DM_')}
+        keys = ('DM_USER', 'DM_LAN_PEERS', 'DM_SAVE_SYNC', 'DM_PAD_MAP', 'DM_FPS_TARGET')
+        result = subprocess.run([str(self.exe), str(self.doc), str(self.app), *keys],
+                                text=True, capture_output=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            'DM_USER=2', 'DM_LAN_PEERS=10.0.0.2', 'DM_SAVE_SYNC=', 'DM_PAD_MAP=A=B', 'DM_FPS_TARGET=',
+        ])

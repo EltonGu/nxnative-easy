@@ -300,6 +300,17 @@
       "caption": ""
     },
     {
+      "id": "0100623017A58000",
+      "name": "Alan Wake Remastered",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100623017A58000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01007FB013B10000",
       "name": "Alba",
       "versions": [
@@ -460,6 +471,17 @@
         "1.3"
       ],
       "notes": "dm/games/0100670014482000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010044700DEB0000",
+      "name": "Assassin’s Creed The Rebel Collection",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010044700DEB0000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -671,6 +693,28 @@
       "notes": "dm/games/0100ACD0163D0000/README.md",
       "console": "switch1",
       "artwork": "docs/images/batman-arkham-knight.jpg",
+      "caption": ""
+    },
+    {
+      "id": "0100E6300AA3A000",
+      "name": "Batman: The Enemy Within",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100E6300AA3A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100011005D92000",
+      "name": "Batman - The Telltale Series",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100011005D92000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -1103,6 +1147,17 @@
       "caption": ""
     },
     {
+      "id": "0100B7D0022EE000",
+      "name": "Cave Story+",
+      "versions": [
+        "1.3"
+      ],
+      "notes": "dm/games/0100B7D0022EE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01002B30028F6000",
       "name": "Celeste",
       "versions": [
@@ -1252,6 +1307,17 @@
         "1.3"
       ],
       "notes": "dm/games/01000500296CA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01006F40119B6000",
+      "name": "Cultist Simulator: Initiate Edition",
+      "versions": [
+        "1.0"
+      ],
+      "notes": "dm/games/01006F40119B6000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1686,6 +1752,17 @@
       "caption": ""
     },
     {
+      "id": "010093D00C726000",
+      "name": "Downwell",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010093D00C726000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100A250097F0000",
       "name": "DRAGON BALL FighterZ",
       "versions": [
@@ -1840,6 +1917,17 @@
       "caption": ""
     },
     {
+      "id": "01007740160D4000",
+      "name": "DUSK",
+      "versions": [
+        "1.02"
+      ],
+      "notes": "dm/games/01007740160D4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010054E01D878000",
       "name": "EA SPORTS FC 25",
       "versions": [
@@ -1858,6 +1946,17 @@
       ],
       "notes": "dm/games/01004FF021942000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400C460219B2000",
+      "name": "EA SPORTS FC 26",
+      "versions": [
+        "1.8b.4f9d"
+      ],
+      "notes": "dm/games/0400C460219B2000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -2112,6 +2211,17 @@
       ],
       "notes": "dm/games/01008B900DC0A000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04008BE0262BC000",
+      "name": "FINAL FANTASY VII REBIRTH",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/04008BE0262BC000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -2403,6 +2513,17 @@
       "caption": ""
     },
     {
+      "id": "0400839022642001",
+      "name": "Harvest Moon: Echoes of Teradea – Nintendo Switch 2 Edition",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0400839022642001/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010037C022390000",
       "name": "Hitman: Absolution",
       "versions": [
@@ -2410,6 +2531,17 @@
       ],
       "notes": "dm/games/010037C022390000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04006CC0223D2000",
+      "name": "HITMAN World of Assassination",
+      "versions": [
+        "1.0.12"
+      ],
+      "notes": "dm/games/04006CC0223D2000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -2475,6 +2607,17 @@
         "1.6.9"
       ],
       "notes": "dm/games/0100001019F6E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01003B200B372000",
+      "name": "Hyper Light Drifter - Special Edition",
+      "versions": [
+        "1.3.1"
+      ],
+      "notes": "dm/games/01003B200B372000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2652,6 +2795,17 @@
         "1.08"
       ],
       "notes": "dm/games/0100183010F12000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010000C013C42000",
+      "name": "Ken Follett's The Pillars of the Earth",
+      "versions": [
+        "1.2.13170"
+      ],
+      "notes": "dm/games/010000C013C42000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3243,6 +3397,28 @@
       "caption": ""
     },
     {
+      "id": "0100DCD01F306000",
+      "name": "Mina the Hollower",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/0100DCD01F306000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400DCD01F306000",
+      "name": "Mina the Hollower – Nintendo Switch 2 Edition",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/0400DCD01F306000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01006C100EC08000",
       "name": "Minecraft Dungeons",
       "versions": [
@@ -3298,6 +3474,17 @@
       "caption": ""
     },
     {
+      "id": "01003EF007ABA000",
+      "name": "Minecraft: Story Mode - Season Two",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01003EF007ABA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01000D3015088000",
       "name": "Mini Motorways",
       "versions": [
@@ -3326,6 +3513,17 @@
         "1.0.0"
       ],
       "notes": "dm/games/0100A3E015E2C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100AA7024094000",
+      "name": "MLB® The Show™ 26",
+      "versions": [
+        "1.0.20"
+      ],
+      "notes": "dm/games/0100AA7024094000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4189,6 +4387,17 @@
       "caption": ""
     },
     {
+      "id": "0100C56010FD8000",
+      "name": "Plants vs. Zombies: Battle for Neighborville",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100C56010FD8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01008C50239BE000",
       "name": "Plants vs. Zombies: Replanted for Nintendo Switch™",
       "versions": [
@@ -4302,7 +4511,8 @@
       "id": "0400A3A01EE4C000",
       "name": "Pokemon Pokopia",
       "versions": [
-        "v655360"
+        "v655360",
+        "3.0.0"
       ],
       "notes": "dm/games/0400A3A01EE4C000/README.md",
       "console": "switch2",
@@ -4448,6 +4658,17 @@
         "1.0.1"
       ],
       "notes": "dm/games/01007E301AA90000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BA5012E54000",
+      "name": "Quake",
+      "versions": [
+        "1.9"
+      ],
+      "notes": "dm/games/0100BA5012E54000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4763,6 +4984,17 @@
       "caption": ""
     },
     {
+      "id": "010091801BF70000",
+      "name": "Roots of Pacha",
+      "versions": [
+        "1.3.2.0"
+      ],
+      "notes": "dm/games/010091801BF70000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01003A8019D74000",
       "name": "R-Type Tactics I • II Cosmos",
       "versions": [
@@ -4967,6 +5199,17 @@
         "1.0.2"
       ],
       "notes": "dm/games/010049901D704000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010063B012DC6000",
+      "name": "SHIN MEGAMI TENSEI V",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010063B012DC6000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -5645,6 +5888,17 @@
       "caption": ""
     },
     {
+      "id": "0400000000010000",
+      "name": "Super Mario Odyssey",
+      "versions": [
+        "1.4.1"
+      ],
+      "notes": "dm/games/0400000000010000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010036B0034E4000",
       "name": "Super Mario Party",
       "versions": [
@@ -5877,6 +6131,17 @@
       "caption": ""
     },
     {
+      "id": "0100D1C01B5B6000",
+      "name": "The Case of the Golden Idol",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100D1C01B5B6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0400A71024D16000",
       "name": "The Elder Scrolls IV: Oblivion Remastered",
       "versions": [
@@ -5906,6 +6171,17 @@
       ],
       "notes": "dm/games/04008C6024BB4000/README.md",
       "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01001DD020796000",
+      "name": "The Expanse: A Telltale Series - Deluxe Edition",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01001DD020796000/README.md",
+      "console": "switch1",
       "artwork": null,
       "caption": ""
     },
@@ -5949,6 +6225,17 @@
         "1.0.0"
       ],
       "notes": "dm/games/010016101100A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01008EF00C900000",
+      "name": "The Journey Down Trilogy",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/01008EF00C900000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -6023,7 +6310,8 @@
       "id": "0400486024DEC000",
       "name": "The Legend of Zelda: Ocarina of Time",
       "versions": [
-        "1.1.1"
+        "1.1.1",
+        "1.1.3"
       ],
       "notes": "dm/games/0400486024DEC000/README.md",
       "console": "switch2",
@@ -6078,7 +6366,8 @@
       "id": "01009F301D746000",
       "name": "The Rise of the Golden Idol",
       "versions": [
-        "1.5.0"
+        "1.5.0",
+        "1.15.0"
       ],
       "notes": "dm/games/01009F301D746000/README.md",
       "console": "switch1",
@@ -6125,6 +6414,17 @@
         "1.0.2"
       ],
       "notes": "dm/games/010092A00D43C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010060F00AA70000",
+      "name": "The Walking Dead: The Final Season",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/010060F00AA70000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -6243,7 +6543,8 @@
       "id": "010051F0207B2000",
       "name": "Tomodachi Life: Living the Dream",
       "versions": [
-        "1.0.2"
+        "1.0.2",
+        "1.0.4"
       ],
       "notes": "dm/games/010051F0207B2000/README.md",
       "console": "switch1",
@@ -6268,6 +6569,17 @@
         "1.07"
       ],
       "notes": "dm/games/01000AD01F94A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010082301EC24000",
+      "name": "Touhou Danmaku Kagura Phantasia Lost",
+      "versions": [
+        "1.18.1"
+      ],
+      "notes": "dm/games/010082301EC24000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -6504,6 +6816,17 @@
       "caption": ""
     },
     {
+      "id": "0100E5D00CC0C000",
+      "name": "Unravel TWO",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100E5D00CC0C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010082400BCC6000",
       "name": "Untitled Goose Game",
       "versions": [
@@ -6713,6 +7036,17 @@
       "caption": ""
     },
     {
+      "id": "010099F013898000",
+      "name": "World War Z",
+      "versions": [
+        "1.0.8"
+      ],
+      "notes": "dm/games/010099F013898000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100041018810000",
       "name": "WRC Generations - The FIA WRC Official Game",
       "versions": [
@@ -6852,6 +7186,17 @@
       ],
       "notes": "dm/games/010037C01B982000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400BBB020FF0000",
+      "name": "Yakuza 0 Director's Cut",
+      "versions": [
+        "1.15"
+      ],
+      "notes": "dm/games/0400BBB020FF0000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },

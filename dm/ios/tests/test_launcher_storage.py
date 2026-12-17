@@ -32,7 +32,7 @@ class LauncherStorageTests(unittest.TestCase):
                 subprocess.run(['xcrun', 'clang', '-fobjc-arc', '-fobjc-arc-exceptions', '-Wno-deprecated-declarations', '-I', str(REPO / 'dm/host'), '-c', str(REPO / 'dm/host' / source), '-o', str(obj)], check=True, capture_output=True)
                 objects.append(str(obj))
             compile_result = subprocess.run(['xcrun', '-sdk', 'macosx', 'swiftc', '-swift-version', '5', '-parse-as-library', '-module-cache-path', str(tmp / 'module-cache'),
-                            '-o', str(exe), str(REPO / 'dm/ios/Sources/LauncherSettings.swift'), str(REPO / 'dm/ios/Sources/LauncherRow.swift'), str(REPO / 'dm/mac/Launcher.swift'), str(REPO / 'dm/ios/Sources/CloudSavePanel.swift'), *objects,
+                            '-o', str(exe), str(REPO / 'dm/ios/Sources/LauncherSettings.swift'), str(REPO / 'dm/ios/Sources/LauncherRow.swift'), str(REPO / 'dm/mac/Launcher.swift'), str(REPO / 'dm/ios/Sources/DmCredit.swift'), str(REPO / 'dm/ios/Sources/CloudSavePanel.swift'), *objects,
                             str(Path(__file__).with_name('launcher_layout_check.swift')), str(Path(__file__).with_name('launcher_storage_check.swift'))], capture_output=True, text=True, timeout=300)
             self.assertEqual(compile_result.returncode, 0, compile_result.stdout + compile_result.stderr)
             r = subprocess.run([str(exe), str(tmp / 'launcher.json'), str(tmp / 'launcher_mac.json')], capture_output=True, text=True, timeout=60)

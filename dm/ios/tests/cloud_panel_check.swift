@@ -18,7 +18,8 @@ private func json(_ status:String)->String {"{\"status\":\"\(status)\",\"message
             NSApplication.shared.setActivationPolicy(.prohibited)
             reset(json("available"));let m=CloudSaveModel();m.ready=true;m.blocked=false
             m.folder=URL(fileURLWithPath:"/synthetic-no-folder-access")
-            let view=NSHostingView(rootView:CloudSavePanel(model:m).frame(width:600))
+            // Both launchers drive refresh from the root, outside the lazy panel section.
+            let view=NSHostingView(rootView:CloudSavePanel(model:m).frame(width:600).cloudSaveRefresh(m))
             let window=NSWindow(contentRect:NSRect(x:0,y:0,width:600,height:800),styleMask:.borderless,backing:.buffered,defer:false)
             window.isReleasedWhenClosed=false;window.contentView=view;view.layoutSubtreeIfNeeded();view.display()
             try await until {calls()>0 && !m.busy}

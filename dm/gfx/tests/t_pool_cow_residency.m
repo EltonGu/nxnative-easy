@@ -159,7 +159,8 @@ int main(void) { @autoreleasepool {
     mtl_sub_begin();
     CHECK(mtl_wait(mtl_sub_commit(), 5000000000ull), "drain submission completed");
     for (int i = 0; i < 1000 && atomic_load(&g_seg_inflight); i++) usleep(1000);
-    defer_drain(); res_commit();
+    // The completion handler can own the retired texture even when the deferred queue is empty.
+    defer_drain_wait(); res_commit();
     CHECK(!weak_rt20 || !in_res_objects(weak_rt20), "retired placed texture t20 has left residency");
     (void)rt20_heap;
 

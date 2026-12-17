@@ -1,6 +1,6 @@
 # Playing
 
-How to build and install a game: [README](../README.md#how-to-play).
+Follow the [Easy setup guide](../README.md#before-you-start) to prepare and install a game.
 
 - **Settings:** a screen before the game starts sets frame rate, resolution, docked or handheld mode, language, rumble and more. Tap **Play**; your choices are remembered. What each one does: [Settings](settings.md).
 - **Saves and logs** are in the Files app, under the game's name: `save/` and `log.txt` (the previous run is `log.prev.txt`). When something goes wrong, send `log.txt`.
@@ -76,6 +76,8 @@ On the Mac, **Controls › Reassign Players** (⌘⇧P, disabled under `DM_PAD_M
 To quit with a controller, hold its Home button (the logo button on an Xbox or PlayStation controller) for 2 seconds, then press A to quit or B to go back to the game. Quitting this way is the same as ⌘Q: progress the game has not saved is lost. If holding Home opens the Games app instead, macOS keeps the Home button for itself: its controller settings for the Home button decide whether apps may use it. `DM_HOME_QUIT=0` in `env.txt` turns the hold off.
 
 To take a screenshot, press **Capture** (**Share** on an Xbox or PlayStation controller, including Switch 2 controllers over Bluetooth) or ⌘⇧S (**Window › Take Screenshot**). It saves the next presented frame at the game's cropped picture resolution, before window scaling and properly tone-mapped when HDR output is on, in `~/Pictures/nxnative/<title ID>/` (overridable with `DM_ALBUM_DIR`; **Window › Show Screenshots** opens the folder).
+
+**Window › Keep on Top** keeps the game window above other apps' windows for the current session while still allowing fullscreen (`DM_WINDOW_TOP=1` starts with it on).
 
 ### Switch 2 controllers (Mac)
 
