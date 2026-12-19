@@ -28,6 +28,22 @@ class SettingsPanelConsolidation(unittest.TestCase):
         self.assertIn("dm_cheat_toggle", panel)
         self.assertIn("dm_cheats_reload", panel)
 
+    def test_footer_blends_into_panel_and_keeps_link_feedback_and_actions(self):
+        panel = (SOURCES / "SettingsPanel.swift").read_text()
+        footer = panel.split("// A compact footer stays on the page's surface", 1)[1].split("    private var heading", 1)[0]
+        self.assertIn("DmCreditLine()", footer)
+        self.assertIn("Button(action: onScreenshot)", footer)
+        self.assertIn('Button("完成")', footer)
+        self.assertNotIn(".background(Color(red: 0.11, green: 0.12, blue: 0.14))", footer)
+        self.assertIn("Link(c.link, destination: c.url)", panel)
+        self.assertIn(".tint(.blue)", panel)
+        self.assertIn("isPressed", panel)
+        self.assertIn("HStack(alignment: .center, spacing: 10)", footer)
+        self.assertIn("ViewThatFits(in: .horizontal)", footer)
+        self.assertIn("footerActions", footer)
+        self.assertIn(".fixedSize(horizontal: true, vertical: false)", panel)
+        self.assertIn("DmCreditLine().layoutPriority(1)", panel)
+
     def test_setting_rows_use_live_persistent_choice_callback(self):
         panel = (SOURCES / "SettingsPanel.swift").read_text()
         row = (SOURCES / "LauncherRow.swift").read_text()

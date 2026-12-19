@@ -182,26 +182,46 @@ struct SettingsPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
             }
-            // The Done button sits in its own footer bar, separated from the scrolling card by a divider and clear
-            // spacing, so on a short landscape screen it never looks glued to the last row.
-            VStack(spacing: 0) {
-                Divider().overlay(Color(white: 0.20))
-                HStack {
-                    // Sign-off at the foot of the game's settings panel: an independent copy of the launcher's credit
-                    // line, so a build that wipes the launch screen's credit still carries the author here.
-                    DmCreditLine()
-                    Spacer()
-                    Button(action: onScreenshot) { Label(GameMenuText.screenshot.text, systemImage: "camera") }
-                        .buttonStyle(.bordered)
-                    Button("完成") { onClose(); dismiss() }
-                        .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
-                }
-                .frame(maxWidth: 700)
-                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 16)
+            // A compact footer stays on the page's surface rather than forming a dark strip below the settings card.
+            ViewThatFits(in: .horizontal) {
+                footerActions(vertical: false)
+                footerActions(vertical: true)
             }
             .frame(maxWidth: .infinity)
-            .background(Color(red: 0.11, green: 0.12, blue: 0.14))
+            .overlay(alignment: .top) { Divider().overlay(Color(white: 0.20)) }
         }
+    }
+
+    @ViewBuilder private func footerActions(vertical: Bool) -> some View {
+        Group {
+            if vertical {
+                VStack(alignment: .leading, spacing: 8) {
+                    DmCreditLine().frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        footerButtons
+                    }
+                }
+            } else {
+                HStack(alignment: .center, spacing: 10) {
+                    DmCreditLine().layoutPriority(1)
+                    Spacer(minLength: 8)
+                    footerButtons
+                }
+            }
+        }
+        .frame(maxWidth: 700)
+        .padding(.horizontal, 20).padding(.vertical, 8)
+    }
+
+    private var footerButtons: some View {
+        Group {
+            Button(action: onScreenshot) { Label(GameMenuText.screenshot.text, systemImage: "camera") }
+                .buttonStyle(.bordered)
+            Button("完成") { onClose(); dismiss() }
+                .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var heading: String {
@@ -269,6 +289,12 @@ private let kAccent = Color(red: 0.94, green: 0.43, blue: 0.20)   // the launche
 // (dm/ios/Sources/Launcher.swift): "更多优质作品上闲鱼找" then the clickable "咔哒一下" link. An independent copy here so a
 // build that loses the launch screen's line still carries the author. ViewThatFits keeps one line where the footer is wide,
 // folding to "更多优质作品 · 咔哒一下" on a narrow landscape phone.
+private struct CreditLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.62 : 1)
+    }
+}
+
 struct DmCreditLine: View {
     var body: some View {
         // The text and link come from DmCredit.swift (obfuscated + digest-checked), so this copy carries the sign-off
@@ -278,10 +304,12 @@ struct DmCreditLine: View {
             HStack(spacing: 0) {
                 Text(c.text).foregroundStyle(.secondary)
                 Link(c.link, destination: c.url)
+                    .tint(.blue).buttonStyle(CreditLinkStyle())
             }
             HStack(spacing: 4) {
                 Text(dmCreditShortText()).foregroundStyle(.secondary)
                 Link(c.link, destination: c.url)
+                    .tint(.blue).buttonStyle(CreditLinkStyle())
             }
         }
         .font(.footnote)
