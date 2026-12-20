@@ -32,9 +32,9 @@ DM_AUDIO_MUTE	toggle	-	0	always	Game	静音
 DM_FULLSCREEN	choice	0=窗口,1=全屏	0	platform:mac	Game	显示模式		level=basic
 DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	窗口失焦时暂停	暂停游戏、画面和音频，直到窗口重新激活。
 DM_WINDOW_TOP	toggle	-	0	platform:mac	Game	游戏窗口置顶	保持在其他应用窗口上方，仍可使用全屏模式。
-DM_PICTURE_FIT	choice	fit=保持比例（黑边）,fill=铺满屏幕（裁剪）	fit	always	Game	画面填充	铺满会裁掉画面边缘，不拉伸。	level=basic
-DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	自定义视口	在保持画面形状和触控按键位置不变的前提下，缩放并移动横屏画面。
-DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	画面大小	相对于「适应」，横屏下生效。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
+DM_PICTURE_FIT	choice	fit=保持比例,stretch=拉伸全屏,fill=裁剪全屏	fit	always	Game	画面填充	保持比例可能留黑边；拉伸显示完整画面，但会变形；裁剪保持比例，但会切掉边缘。	level=basic
+DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	自定义视口	仅在「保持比例」下缩放并移动横屏画面，不改变触控按键位置。
+DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	画面大小	相对于「保持比例」，横屏下生效。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
 DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	水平位置	负值左移，正值右移。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
 DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	垂直位置	负值上移，正值下移。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit
 DM_ROTATION	choice	auto=自动,landscape=横屏,portrait=竖屏	auto	platform:ios	Game	屏幕方向

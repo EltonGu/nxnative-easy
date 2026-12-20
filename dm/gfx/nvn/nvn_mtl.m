@@ -36939,26 +36939,33 @@ static MTLViewport present_viewport(double pw, double ph, double dw, double dh) 
     if (fabs((dw / dh) / (pw / ph) - 1) < 0.01) vp = (MTLViewport){0, 0, dw, dh, 0, 1};
     return vp;
 }
-// Picture Fill on the Mac (DM_PICTURE_FIT=fill; on iOS front_ios.m sizes the view larger than the screen instead):
-// the picture covers the whole drawable and its edges are cropped, narrowing the source rectangle r to the drawable's
-// shape about its centre. A 16:9 game on a 16:10 screen loses about 5.5 % at each side and keeps its proportions.
-static int g_present_fill = -1;
-// The settings panel changed DM_PICTURE_FIT while the game runs (front.h front_picture_fill_invalidate, front_mac.m
-// dm_setting_live_mac): forget the cached value so the next present re-reads the environment. Called on the panel's main
-// thread; g_present_fill is a plain int read again on the next present, so a torn read is only a re-check of one of the two values
-void front_picture_fill_invalidate(void) { g_present_fill = -1; }
-static int present_fill_on(void) {
+// UIKit handles Fill by clipping an oversized view. Only a stretched landscape overlay
+// needs to bypass the second aspect fit here; the TV and split views still use Fit.
 #if TARGET_OS_IPHONE
-    return 0;
+static _Atomic int g_present_mode;
+void front_picture_stretch(int enabled) {
+    atomic_store(&g_present_mode, enabled ? DM_PICTURE_STRETCH : DM_PICTURE_FIT);
+}
 #else
-    if (g_present_fill < 0) {
-        const char *e = getenv("DM_PICTURE_FIT");
-        g_present_fill = e && !strcmp(e, "fill");
-        if (g_present_fill) MLOG("present: picture Fill (DM_PICTURE_FIT=fill), edges cropped to the window's shape");
-    }
-    return g_present_fill;
+static _Atomic int g_present_mode = -1;
+#endif
+void front_picture_fill_invalidate(void) {
+#if !TARGET_OS_IPHONE
+    atomic_store(&g_present_mode, dm_picture_mode(getenv("DM_PICTURE_FIT")));
 #endif
 }
+static DmPictureMode present_mode(void) {
+    int mode = atomic_load(&g_present_mode);
+#if !TARGET_OS_IPHONE
+    if (mode < 0) {
+        int initial = dm_picture_mode(getenv("DM_PICTURE_FIT"));
+        // A concurrent live selection takes precedence over the startup environment.
+        if (atomic_compare_exchange_strong(&g_present_mode, &mode, initial)) mode = initial;
+    }
+#endif
+    return (DmPictureMode)mode;
+}
+// Mac Fill crops the active source about its centre; Stretch never changes it.
 static void present_cover(double w, double h, NSUInteger r[4], double dw, double dh) {
     if (w <= 0 || h <= 0 || dw <= 0 || dh <= 0 || !r[2] || !r[3]) return;
     double p = w / h, a = dw / dh;
@@ -36984,8 +36991,9 @@ static void present_shape(double *w, double *h) {
     *w = v ? (double)(uint32_t)v : 1920; *h = v ? (double)(v >> 32) : 1080;
 }
 static MTLViewport present_fit(double w, double h, NSUInteger r[4], double dw, double dh) {
-    if (!present_fill_on() || dw <= 0 || dh <= 0) return present_viewport(w, h, dw, dh);
-    present_cover(w, h, r, dw, dh);
+    DmPictureMode mode = present_mode();
+    if (mode == DM_PICTURE_FIT || dw <= 0 || dh <= 0) return present_viewport(w, h, dw, dh);
+    if (mode == DM_PICTURE_FILL) present_cover(w, h, r, dw, dh);
     return (MTLViewport){0, 0, dw, dh, 0, 1};
 }
 // The valid source rectangle of a present (x, y, width, height; the crop of nvnWindowSetCrop, zero = the whole texture); 0 when it lies outside the texture

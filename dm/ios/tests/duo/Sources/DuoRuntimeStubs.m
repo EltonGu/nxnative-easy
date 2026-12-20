@@ -119,6 +119,7 @@ uint64_t g_t0_ns;
 uint64_t now_ns(void) { return 1; }
 uint64_t dm_gfx_capture_next(void (*cb)(void *cgimage, void *ctx), void *ctx) { if (cb) cb(NULL, ctx); return 0; }
 void dm_gfx_capture_cancel(uint64_t id) { (void)id; }
+void front_picture_stretch(int enabled) { (void)enabled; }
 uint64_t mtl_present_count(void) { return 0; }
 void mtl_present_edr(float potential, float live) { (void)potential; (void)live; }
 __thread _Atomic int dm_host_work;

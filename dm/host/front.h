@@ -1,6 +1,7 @@
 // Host front end (Mac: front_mac.m; iOS: dm/ios separately implements the same-named interface).
 #pragma once
 #include <stdlib.h>
+#include "front_picture.h"
 // Metal reads HUD switches when the first device is made. Called before host preload and again after the launcher applies its settings; explicit environment values win.
 static inline void front_hud_env(void) {
     const char *e = getenv("DM_METAL_HUD");
@@ -35,9 +36,9 @@ int front_window_covered(void);
 // lays the picture out in that shape instead of 16:9, so a sized vi::CreateLayer fills its aspect and touches map onto the picture as drawn. Before the first call the picture
 // is 16:9. Called from the present thread; the front end switches to its main thread and does not block
 void front_picture_shape(int w, int h);
-// The settings panel changed DM_PICTURE_FIT while the game runs: drop the present's cached Fit/Fill choice so the next
-// present re-reads the environment (nvn_mtl.m present_fill_on). Implemented in nvn_mtl.m; a weak no-op default (graphics
-// unit tests, iOS) leaves the choice as it was. Called on the panel's main thread; the present picks it up next frame
+// iOS publishes the effective layout, not the preference (TV and split layouts stay fitted).
+void front_picture_stretch(int enabled);
+// Mac live settings: refresh the present thread's cached mode after updating the environment.
 void front_picture_fill_invalidate(void);
 
 // HDR output (DM_HDR=1 or 2; nvn_mtl.m, HDR output). front_layer_hdr: the layer the present wants, 0 SDR (BGRA8Unorm in kCGColorSpaceSRGB, set when the layer is made and
