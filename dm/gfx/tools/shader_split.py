@@ -1683,7 +1683,12 @@ def ipk_shaders(path, rel, out):
                 l2 = struct.unpack_from('>I', t, p)[0]
                 if p + 4 + l2 + 8 > len(t): raise struct.error('entry string 2 or trailer truncated')
                 s2 = t[p + 4:p + 4 + l2].decode('latin1'); p += 4 + l2 + 8
-                d, fname = (s2, s1) if ver == 5 else (s1, s2)
+                # Which string is the directory is not a version's property: Just Dance 2022 (version 5) stores name then directory, Just Dance 2025 (version 5 too) stores directory then
+                # name, as version 7 does. The directory is the one that ends in '/', else the one that has a path separator in it; only when that tells nothing (Rayman Legends' FXB
+                # directory has no trailing slash) does the version decide.
+                if s1.endswith('/') != s2.endswith('/'): d, fname = (s1, s2) if s1.endswith('/') else (s2, s1)
+                elif ('/' in s1) != ('/' in s2): d, fname = (s1, s2) if '/' in s1 else (s2, s1)
+                else: d, fname = (s2, s1) if ver == 5 else (s1, s2)
                 name = f'{d}/{fname}' if d and not d.endswith('/') else d + fname
             except struct.error: red(f'{label}: entry {i} of {n} runs past the IPK table ({len(t) + hdr_len:#x} bytes): not the layout of a version {ver} archive')
             if not name.endswith('.fxb') or '/shaders_dev/' in '/' + name: continue

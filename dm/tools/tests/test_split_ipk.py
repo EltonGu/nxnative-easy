@@ -17,14 +17,14 @@ ss = fz.ss
 PROGRAM = fz.glslc([fz.VS, fz.PS])
 
 
-def ipk(entries, version=7, extended=False):
-    """A version 7 (0x38 or 0x3c-byte header, directory then name) or version 5 (0x30-byte header, name then directory) IPK: magic, version, platform, base offset, file count, then per entry
+def ipk(entries, version=7, extended=False, order=None):
+    """A version 7 (0x38 or 0x3c-byte header, directory then name) or version 5 (0x30-byte header, either string order) IPK: magic, version, platform, base offset, file count, then per entry
     u32 offset count, size, compressed size (0: stored), u64 time, u64 offset from the base, two u32+string fields, u32 CRC, u32 flags; the data from the base. entries: (directory, name, data, compress)"""
     table, data = b'', b''
     for d, n, body, comp in entries:
         packed = zlib.compress(body) if comp else body
         table += struct.pack('>IIIQQ', 1, len(body), len(packed) if comp else 0, 0, len(data))
-        s1, s2 = (n, d) if version == 5 else (d, n)
+        s1, s2 = (n, d) if (order or ('name_dir' if version == 5 else 'dir_name')) == 'name_dir' else (d, n)
         table += struct.pack('>I', len(s1)) + s1.encode() + struct.pack('>I', len(s2)) + s2.encode() + struct.pack('>II', 0, 0)
         data += packed
     hdr_len = 0x30 if version == 5 else 0x3c if extended else 0x38
@@ -67,6 +67,17 @@ class Ipk(unittest.TestCase):
                     (_, keys, pairs, _), log = self.scan(ipk([(dev_dir, 'renderpct.fx.fxb', PROGRAM, True), ('world/', 'level.isc.ckd', PROGRAM, True),
                                                              (FXB, 'font.fx.fxb', b'no shader here', True)], version=version))
                     self.assertEqual((keys, pairs, log), ({}, set(), ''))
+
+    def test_directory_first_version_5(self):
+        """Just Dance 2025 (0100EE2199BB8000) is version 5 with the directory in the first string field, where Just Dance 2022 puts the name: told apart by the trailing slash, so its .fxb
+        entries are read instead of being named 'afterfx.fx.fxb/enginedata/shaders/compiled/nx/' and skipped (its screen stayed white: 19 shader keys in main's imports were missing)"""
+        for version in (5, 7):
+            for dir_name in (FXB, FXB.rstrip('/')):
+                with self.subTest(version=version, dir_name=dir_name):
+                    (rel, keys, pairs, _), log = self.scan(ipk([(dir_name, 'renderpct.fx.fxb', PROGRAM, True)], version=version, order='dir_name'))
+                    self.assertEqual(log, ''); self.assertEqual(rel, 'bundle_nn.ipk')
+                    self.assertEqual(sorted(v[1] for v in keys.values()), ['ps', 'vs'])
+                    self.assertEqual({v[0] for v in keys.values()}, {'/bundle_nn.ipk/' + FXB + 'renderpct.fx.fxb#GLSLC@0x0#var'}); self.assertEqual(len(pairs), 1)
 
     def test_damage_is_named(self):
         good = ipk([(FXB, 'a.fxb', PROGRAM, True)])
