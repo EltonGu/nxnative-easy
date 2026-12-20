@@ -126,12 +126,13 @@ Turn it on under **Advanced settings** on the start screen or in the in-game gea
 
 ### Picture
 
-On iPhone, iPad and Mac, **Picture fill** in **Game** controls how the game's picture fits the display. Both choices preserve the [aspect ratio the game renders](reference/rendering.md#the-picture-laid-out-in-the-shape-the-game-presents).
+On iPhone, iPad and Mac, **Picture fill** in **Game** controls how the game's picture fits the display. Fit and Fill preserve the [aspect ratio the game renders](reference/rendering.md#the-picture-laid-out-in-the-shape-the-game-presents); Stretch changes it to match the display.
 
 - **Fit** (default) shows the whole picture as large as possible, adding black bars when the screen has a different shape.
+- **Stretch** shows the whole picture without bars or cropping. Objects can look wider or taller than intended.
 - **Fill** enlarges the picture to cover the screen and crops the edges. With a 16:9 picture, an iPhone typically loses some of the top and bottom, and an iPad some of each side. Health bars, subtitles or maps near the edges can be cut off. Only the game can render a wider view.
 
-On iPhone and iPad, Fill applies in landscape. In portrait the picture stays fitted above the controls, and on a TV it is always fitted. On a Mac, Fill crops the picture to the window. A fullscreen 16:9 game on a 16:10 display loses about 5.5 % at each side.
+On iPhone and iPad, Stretch and the custom Fit viewport apply only in landscape. Fill also works in square windows. Portrait, split layouts and an external TV keep the picture fitted. On a Mac, Fill crops the picture to the window. A fullscreen 16:9 game on a 16:10 display loses about 5.5 % at each side.
 
 ### Rotation
 

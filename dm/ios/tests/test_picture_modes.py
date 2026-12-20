@@ -82,6 +82,14 @@ int main(void) {
         dm_mac_picture_touch(DM_PICTURE_STRETCH,DM_PICTURE_16_9,w,h,w,0,&tx,&ty);
         CHECK(tx==.999f && ty==.999f);
     }
+    CGRect square = CGRectMake(0,0,900,900);
+    DmLayout initial = dm_layout(square,(UIEdgeInsets){0},NO,CGRectNull,DM_PICTURE_16_9);
+    DmLayout cover = dm_layout_picture(initial,square,DM_PICTURE_FILL,DM_PICTURE_16_9,YES,.8,1,-1);
+    CHECK(CGRectEqualToRect(cover.game,CGRectMake(-350,0,1600,900)) && !cover.stretched && !cover.customPicture);
+    for (int i=0; i<2; i++) {
+        DmLayout kept = dm_layout_picture(initial,square,i ? DM_PICTURE_STRETCH : DM_PICTURE_FIT,DM_PICTURE_16_9,YES,.8,1,-1);
+        CHECK(CGRectEqualToRect(kept.game,initial.game) && !kept.stretched && !kept.customPicture);
+    }
     CGRect b = CGRectMake(0,0,1950,900);
     DmLayout base = dm_layout(b,(UIEdgeInsets){0},NO,CGRectNull,DM_PICTURE_16_9);
     CHECK(dm_picture_mode(NULL)==DM_PICTURE_FIT && dm_picture_mode("unknown")==DM_PICTURE_FIT);

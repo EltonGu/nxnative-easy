@@ -98,9 +98,10 @@ static inline BOOL dm_game_touch_begins(DmLayout l, CGPoint p) {
 // Apply the selected mode to a fresh fitted layout. Keep the saved custom geometry dormant outside Fit.
 static inline DmLayout dm_layout_picture(DmLayout l, CGRect b, DmPictureMode mode, CGFloat aspect,
                                          BOOL custom, CGFloat scale, CGFloat x, CGFloat y) {
-    if (l.separated || CGRectIsEmpty(l.game) || b.size.width <= b.size.height) return l;
-    if (mode == DM_PICTURE_STRETCH) { l.game = b; l.stretched = YES; }
-    else if (mode == DM_PICTURE_FILL) l.game = dm_aspect_fill(b, aspect);
+    if (l.separated || CGRectIsEmpty(l.game) || b.size.width < b.size.height) return l;
+    if (mode == DM_PICTURE_FILL) l.game = dm_aspect_fill(b, aspect);   // also covers square windows
+    else if (b.size.width == b.size.height) return l;
+    else if (mode == DM_PICTURE_STRETCH) { l.game = b; l.stretched = YES; }
     else if (custom) return dm_layout_custom_picture(l, b, scale, x, y);
     return l;
 }
