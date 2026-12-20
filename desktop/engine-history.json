@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 426,
-  "version": "1.0.71",
+  "number": 431,
+  "version": "1.0.76",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -74,11 +74,51 @@
     "423": "1.0.68",
     "424": "1.0.69",
     "425": "1.0.70",
-    "426": "1.0.71"
+    "426": "1.0.71",
+    "427": "1.0.72",
+    "428": "1.0.73",
+    "429": "1.0.74",
+    "430": "1.0.75",
+    "431": "1.0.76"
   },
-  "revision": "11116db6f61a31e0ac392d75b1536b6ad79d2712",
+  "revision": "3181f57d000777705819f4f1288635edac710859",
   "upstream": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
   "entries": [
+    {
+      "number": 431,
+      "version": "1.0.76",
+      "revision": "3181f57d000777705819f4f1288635edac710859",
+      "date": "2026-12-20T16:27:00+08:00",
+      "title": "Keep local IPK path detection alongside extended version 7 headers"
+    },
+    {
+      "number": 430,
+      "version": "1.0.75",
+      "revision": "ad132b1d2ad695f883389447421ef9d1bbeacd2c",
+      "date": "2026-12-20T16:21:47+08:00",
+      "title": "Preserve Fill in square iOS windows and clarify picture modes"
+    },
+    {
+      "number": 429,
+      "version": "1.0.74",
+      "revision": "7ec8ea087e112315d05604d247cecbde6625034e",
+      "date": "2026-12-20T16:05:41+08:00",
+      "title": "Stretch the entire active game picture on Mac and iOS landscape"
+    },
+    {
+      "number": 428,
+      "version": "1.0.73",
+      "revision": "75374ebeacfd83e3987e7eb1bb3b2ff4f2669ea8",
+      "date": "2026-12-20T16:24:02+08:00",
+      "title": "Merge seedds/nxnative 6870c56f0c into Easy preserving local launchers, saves and packaging"
+    },
+    {
+      "number": 427,
+      "version": "1.0.72",
+      "revision": "d255118eaab673b60115f36e99c5cedd91fbf2b6",
+      "date": "2026-12-19T11:31:49+08:00",
+      "title": "ios: integrate compact settings footer"
+    },
     {
       "number": 426,
       "version": "1.0.71",
@@ -211,41 +251,6 @@
       "revision": "47a90c1e7c461f1b498933ca8d16114e90e7d765",
       "date": "2026-12-12T11:38:27+08:00",
       "title": "mac settings panel: four categories with a left rail"
-    },
-    {
-      "number": 407,
-      "version": "1.0.52",
-      "revision": "f8942f5be64500cea8e2b54b61008815040a2180",
-      "date": "2026-12-11T22:32:28+08:00",
-      "title": "mac pack: extract launcher_sources(), share one source_commit() per pack"
-    },
-    {
-      "number": 406,
-      "version": "1.0.51",
-      "revision": "61bf307dbc77990f89517c1ce8641804c40b581f",
-      "date": "2026-12-11T22:32:18+08:00",
-      "title": "host tests: drop references to the absent save_sync.c and the orphan save_sync_apple units"
-    },
-    {
-      "number": 405,
-      "version": "1.0.50",
-      "revision": "03e5a08e199ff7cdf88d8aa5e0c140943ff530bf",
-      "date": "2026-12-11T21:47:55+08:00",
-      "title": "Merge remote-tracking branch 'upstream/main' into releases/v1.38.3"
-    },
-    {
-      "number": 404,
-      "version": "1.0.49",
-      "revision": "7f9504651e23746efeac726ee8d793945471d983",
-      "date": "2026-12-11T19:46:26+08:00",
-      "title": "Merge upstream f456b581 (Easy 1.38.3)"
-    },
-    {
-      "number": 403,
-      "version": "1.0.48",
-      "revision": "506f20c597c10aa14c80600068df043956148c34",
-      "date": "2026-12-11T18:46:41+08:00",
-      "title": "uepak: accept larger untagged control sections (Layton UE5/SDK21); build_ipa: portable cheats glob; AGENTS: delivery rules"
     }
   ],
   "sources": {
@@ -949,6 +954,12 @@
     "7df64473c259ef8959fee96ba68c31bfa4d36215": 425,
     "bfa7c030845239088167692da79d5994fc67f8bf": 425,
     "6dbcaaeb5a41bae77dcbfbf3a4a3ec657d71d14d": 425,
-    "11116db6f61a31e0ac392d75b1536b6ad79d2712": 426
+    "11116db6f61a31e0ac392d75b1536b6ad79d2712": 426,
+    "8086b9f1e3fc1964e3d1f06059549cac1ccdc9b6": 426,
+    "d255118eaab673b60115f36e99c5cedd91fbf2b6": 427,
+    "75374ebeacfd83e3987e7eb1bb3b2ff4f2669ea8": 428,
+    "7ec8ea087e112315d05604d247cecbde6625034e": 429,
+    "ad132b1d2ad695f883389447421ef9d1bbeacd2c": 430,
+    "3181f57d000777705819f4f1288635edac710859": 431
   }
 }
