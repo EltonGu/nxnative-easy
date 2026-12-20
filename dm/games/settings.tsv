@@ -31,6 +31,7 @@ DM_LANG	choice	languages	build:DM_LANG	languages>1	Game	游戏语言		level=basi
 DM_AUDIO_MUTE	toggle	-	0	always	Game	静音
 DM_FULLSCREEN	choice	0=窗口,1=全屏	0	platform:mac	Game	显示模式		level=basic
 DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	窗口失焦时暂停	暂停游戏、画面和音频，直到窗口重新激活。
+DM_WINDOW_TOP	toggle	-	0	platform:mac	Game	游戏窗口置顶	保持在其他应用窗口上方，仍可使用全屏模式。
 DM_PICTURE_FIT	choice	fit=保持比例（黑边）,fill=铺满屏幕（裁剪）	fit	always	Game	画面填充	铺满会裁掉画面边缘，不拉伸。	level=basic
 DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	自定义视口	在保持画面形状和触控按键位置不变的前提下，缩放并移动横屏画面。
 DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	画面大小	相对于「适应」，横屏下生效。	needs=DM_VIEWPORT_CUSTOM=1,DM_PICTURE_FIT=fit

@@ -25,6 +25,7 @@
 #include "front_mac_input.h"
 #include "cheats_panel_model.h"   // the panel's four categories and the per-platform interactive rule (方案 B)
 #import "front_hdr_apple.h"
+#import "front_mac_prefs.h"
 #include "dm_input.h"
 #include "stick_deadzone.h"
 #include "front.h"
@@ -236,27 +237,16 @@ static int env_key_listed(const char *list, const char *k) {   // k in a space-s
     return 0;
 }
 static int hdr_listed(const char *list) { return env_key_listed(list, "DM_HDR"); }
-static int launcher_lists_env(const char *env) {
-    NSURL *url = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"dm/launcher.json"];
-    NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
-    NSDictionary *root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-    NSArray *rows = [root isKindOfClass:NSDictionary.class] ? root[@"settings"] : nil;
-    if (![rows isKindOfClass:NSArray.class]) return 0;
-    NSString *want = @(env);
-    for (id row in rows) {
-        if ([row isKindOfClass:NSDictionary.class] && [row[@"env"] isKindOfClass:NSString.class] && [row[@"env"] isEqualToString:want]) return 1;
-    }
-    return 0;
+static NSURL *launcher_json_url(void) {
+    return [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"dm/launcher.json"];
 }
 // Persist the Window › Mute Sound toggle as launcher.DM_AUDIO_MUTE (docs/frontends.md, Saved choices; 0, the tested default, removes it).
 static void mute_save_choice(int muted) {
     const char *state = muted ? "muted" : "unmuted";
-    const char *ignore = getenv("DM_SAVED_CHOICES");
-    if (ignore && !strcmp(ignore, "0")) { LOG("front end: sound %s for this run (DM_SAVED_CHOICES=0)", state); return; }
     CFBundleRef b = CFBundleGetMainBundle(); CFStringRef dom = b ? CFBundleGetIdentifier(b) : NULL;
-    if (!dom || !launcher_lists_env("DM_AUDIO_MUTE")) { LOG("front end: sound %s for this run (the app's settings do not list it to keep)", state); return; }
-    CFPreferencesSetAppValue(CFSTR("launcher.DM_AUDIO_MUTE"), muted ? CFSTR("1") : NULL, dom);
-    CFPreferencesAppSynchronize(dom);
+    front_mac_save_result r = front_mac_save_choice(launcher_json_url(), dom, "DM_AUDIO_MUTE", nil, muted ? @"1" : nil);
+    if (r == FRONT_MAC_SAVE_IGNORED) { LOG("front end: sound %s for this run (DM_SAVED_CHOICES=0)", state); return; }
+    if (r != FRONT_MAC_SAVE_PERSISTED) { LOG("front end: sound %s for this run (the app's settings do not list it to keep)", state); return; }
     if (env_key_listed(getenv("DM_ENV_FILE_KEYS"), "DM_AUDIO_MUTE") || env_key_listed(getenv("DM_ENV_LAUNCH_KEYS"), "DM_AUDIO_MUTE"))
         LOG("front end: sound %s kept as the saved choice; the next start still takes DM_AUDIO_MUTE from env.txt or its launch environment", state);
     else LOG("front end: sound %s kept as the saved choice for the next start", state);
@@ -291,35 +281,26 @@ int dm_setting_live_mac(const char *env, const char *value) {
 // mute_save_choice's domain rules: DM_SAVED_CHOICES=0 and a launcher.json that does not list env both skip the write.
 void dm_setting_save_mac(const char *env, const char *value) {
     if (!env || !*env) return;
-    const char *ignore = getenv("DM_SAVED_CHOICES");
-    if (ignore && !strcmp(ignore, "0")) { LOG("front end: %s saved choice not kept (DM_SAVED_CHOICES=0)", env); return; }
     CFBundleRef b = CFBundleGetMainBundle(); CFStringRef dom = b ? CFBundleGetIdentifier(b) : NULL;
-    if (!dom || !launcher_lists_env(env)) { LOG("front end: %s kept for this run only (the app's settings do not list it to keep)", env); return; }
-    char key[128]; snprintf(key, sizeof key, "launcher.%s", env);
-    CFStringRef cfkey = CFStringCreateWithCString(NULL, key, kCFStringEncodingUTF8);
-    CFStringRef cfval = (value && *value) ? CFStringCreateWithCString(NULL, value, kCFStringEncodingUTF8) : NULL;
-    CFPreferencesSetAppValue(cfkey, cfval, dom);
-    CFPreferencesAppSynchronize(dom);
-    if (cfkey) CFRelease(cfkey);
-    if (cfval) CFRelease(cfval);
+    NSString *store_value = (value && *value) ? [NSString stringWithUTF8String:value] : nil;
+    front_mac_save_result r = front_mac_save_choice(launcher_json_url(), dom, env, nil, store_value);
+    if (r == FRONT_MAC_SAVE_IGNORED) { LOG("front end: %s saved choice not kept (DM_SAVED_CHOICES=0)", env); return; }
+    if (r != FRONT_MAC_SAVE_PERSISTED) { LOG("front end: %s kept for this run only (the app's settings do not list it to keep)", env); return; }
     LOG("front end: %s=%s kept as the saved choice for the next start", env, (value && *value) ? value : "(default)");
 }
 
-// the launcher's saved choice (dm/mac/launcher.c saved_choices), when the app's settings (Info.plist DMSettings) list this value of DM_HDR: the launcher ignores any other
+// Persist the Window › HDR choice as launcher.DM_HDR (docs/frontends.md, Saved choices; Off removes it), when dm/launcher.json offers this value of DM_HDR.
 static void hdr_save_choice(int mode) {
-    CFBundleRef b = CFBundleGetMainBundle(); CFStringRef dom = b ? CFBundleGetIdentifier(b) : NULL; CFTypeRef values = NULL;
-    CFTypeRef rules = b ? CFBundleGetValueForInfoDictionaryKey(b, CFSTR("DMSettings")) : NULL;
-    for (CFIndex i = 0; rules && CFGetTypeID(rules) == CFArrayGetTypeID() && i < CFArrayGetCount(rules) && !values; i++) {
-        CFTypeRef r = CFArrayGetValueAtIndex(rules, i); CFTypeRef e = CFGetTypeID(r) == CFDictionaryGetTypeID() ? CFDictionaryGetValue(r, CFSTR("env")) : NULL;
-        if (e && CFGetTypeID(e) == CFStringGetTypeID() && CFStringCompare(e, CFSTR("DM_HDR"), 0) == kCFCompareEqualTo) values = CFDictionaryGetValue(r, CFSTR("values"));
-    }
-    CFStringRef v = CFStringCreateWithFormat(NULL, NULL, CFSTR("%d"), mode);
-    int listed = values && CFGetTypeID(values) == CFArrayGetTypeID() && CFArrayContainsValue(values, CFRangeMake(0, CFArrayGetCount(values)), v);
-    if (!dom || !listed) { LOG("front end: HDR %s for this run (the app's settings do not list it to keep)", k_hdr_titles[mode].UTF8String); CFRelease(v); return; }
-    CFPreferencesSetAppValue(CFSTR("launcher.DM_HDR"), mode ? v : NULL, dom); CFPreferencesAppSynchronize(dom); CFRelease(v);
+    if (mode < 0 || mode > 2) return;
+    const char *title = k_hdr_titles[mode].UTF8String;
+    CFBundleRef b = CFBundleGetMainBundle(); CFStringRef dom = b ? CFBundleGetIdentifier(b) : NULL;
+    NSString *v = [NSString stringWithFormat:@"%d", mode];
+    front_mac_save_result r = front_mac_save_choice(launcher_json_url(), dom, "DM_HDR", v, mode ? v : nil);
+    if (r == FRONT_MAC_SAVE_IGNORED) { LOG("front end: HDR %s for this run (DM_SAVED_CHOICES=0)", title); return; }
+    if (r != FRONT_MAC_SAVE_PERSISTED) { LOG("front end: HDR %s for this run (the app's settings do not list it to keep)", title); return; }
     if (hdr_listed(getenv("DM_ENV_FILE_KEYS")) || hdr_listed(getenv("DM_ENV_LAUNCH_KEYS")))
-        LOG("front end: HDR %s kept as the saved choice; the next start still takes DM_HDR from env.txt or its launch environment", k_hdr_titles[mode].UTF8String);
-    else LOG("front end: HDR %s kept as the saved choice for the next start", k_hdr_titles[mode].UTF8String);
+        LOG("front end: HDR %s kept as the saved choice; the next start still takes DM_HDR from env.txt or its launch environment", title);
+    else LOG("front end: HDR %s kept as the saved choice for the next start", title);
 }
 static void hdr_menu_log(const char *why) {   // the menu's state, logged when it changes while an HDR mode is chosen (DM_HDR=0 logs nothing new)
     if (!mtl_hdr_requested()) return;
@@ -747,7 +728,7 @@ static void display_awake(int on) {
 // text box, minimized) would stay pressed in the game. The front end releases only what it pressed itself: scripted buttons and sticks have their own path, and the touch is also
 // DM_KEYS / DM_CTL's (hle_hid.c). With DM_PAD_BACKGROUND=1, keyboard and mouse still release on focus loss while controllers stay active and GameController delivers background
 // button-up events; minimizing or opening an in-app modal dialog still releases controllers immediately. When paused controllers resume, each is read as it is now.
-static int g_mouse_down;   // the mouse holds the touch (DmGameView)
+static int g_mouse_down;   // number of touches held by the mouse (DmGameView)
 // Nothing the controllers pressed stays pressed (focus lost, minimized, modal dialog, or the Home quit prompt open)
 static void pads_release(void) {
     if (g_merge) { if (merge_pads_left(nil)) dm_pad_set(0, 0, 0, 0, 0); return; }
@@ -1256,7 +1237,8 @@ static void pads_start(void) {
     if (!g_in.pad_on) { dm_motion_pro_active(0); dm_switch2_active(0); dm_jc1_active(0); }
 }
 
-// Mouse as a single-point touchscreen (front.h dm_touch_set): left button down / drag = finger 0, release = lifted. The content view takes the clicks,
+// Left drag is one finger. Right drag mirrors a second finger across the picture centre for pinches.
+// The first button down owns the touches until it lifts. The content view takes the clicks,
 // not a window-wide event monitor, so clicks on the title bar, the window buttons and the resize edges still reach AppKit.
 // The picture's width / height (front.h front_picture_shape; 16:9 until the first present), which the present fits into the view
 static _Atomic double g_picture_aspect = 16.0 / 9.0;
@@ -1300,9 +1282,8 @@ void front_picture_shape(int w, int h) { if (w > 0 && h > 0) g_picture_aspect = 
     if (item.action == @selector(reassignPlayers:)) return !g_merge;
     return YES;
 }
-- (void)mouseDown:(NSEvent *)e { [self mouseDragged:e]; }
-- (void)mouseDragged:(NSEvent *)e {
-    if (!g_in.kbd_on) return;
+- (void)touchMouse:(NSEvent *)e fingers:(int)n {
+    if (!g_in.kbd_on || (g_mouse_down && g_mouse_down != n)) return;
     NSPoint p = [self convertPoint:e.locationInWindow fromView:nil]; NSSize b = self.bounds.size;
     double w = b.width, h = b.height;
     if (w <= 0 || h <= 0) return;
@@ -1312,9 +1293,15 @@ void front_picture_shape(int w, int h) { if (w > 0 && h > 0) g_picture_aspect = 
     if ((w / h > a) == !fill) w = h * a; else h = w / a;
     double x0 = (b.width - w) / 2, y0 = (b.height - h) / 2;
     dm_touch t = {0, (float)fmin(fmax((p.x - x0) / w, 0), 0.999), (float)fmin(fmax(1 - (p.y - y0) / h, 0), 0.999)};   // The AppKit view origin is at bottom left, the touchscreen origin is at top left
-    dm_touch_set(&t, 1); g_mouse_down = 1;
+    dm_touch touches[] = {t, {1, fminf(1 - t.x, 0.999f), fminf(1 - t.y, 0.999f)}};
+    dm_touch_set(touches, n); g_mouse_down = n;
 }
-- (void)mouseUp:(NSEvent *)e { (void)e; if (g_mouse_down) { g_mouse_down = 0; dm_touch_set(NULL, 0); } }
+- (void)mouseDown:(NSEvent *)e { [self touchMouse:e fingers:1]; }
+- (void)mouseDragged:(NSEvent *)e { if (g_mouse_down == 1) [self touchMouse:e fingers:1]; }
+- (void)mouseUp:(NSEvent *)e { if (g_mouse_down == 1) { g_mouse_down = 0; dm_touch_set(NULL, 0); } }
+- (void)rightMouseDown:(NSEvent *)e { [self touchMouse:e fingers:2]; }
+- (void)rightMouseDragged:(NSEvent *)e { if (g_mouse_down == 2) [self touchMouse:e fingers:2]; }
+- (void)rightMouseUp:(NSEvent *)e { if (g_mouse_down == 2) { g_mouse_down = 0; dm_touch_set(NULL, 0); } }
 // The drawable follows the view in pixels: a layer assigned to a layer-backed view kept the drawable at the first window's 1280x720 in fullscreen too, so the game picture was
 // scaled down to it and up again by the compositor
 - (void)fitDrawable {

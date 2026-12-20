@@ -131,8 +131,10 @@ typedef struct {
     uint32_t criterion_ticks_off;   // ticks/10 (+0) and ticks (+8) offsets within [criterion_step_ptr]
     uint64_t fps_startup_interval;   // timing-page byte the engine's startup interval read selects; 0 = no stub
     uint64_t fps_cut_mode;     // timing-page byte selecting runtime 60 fps MATCH_CUTS (1 = 60 fps, 0 = original); 0 = none
+    uint64_t fps_low_rate_flag; // 1-byte <40 fps mode flag in main's writable data paired with fps_target_ptr (Anvil, fps_target.py); 0 = none
     uint32_t fps_target_field;
-    int fps_target_f32;       // RE Engine MaxFps is float; earlier fixups name an int32 frame rate
+    uint8_t fps_target_copies; // consecutive float/int32 copies at fps_target_field (0 or 1 = single copy; 2 = active + backup)
+    int fps_target_f32;       // RE Engine MaxFps / Anvil FrameRateTarget is float; earlier fixups name an int32 frame rate
     uint64_t liquid_render_period;   // Liquid Engine's rewritten pre-present wait, a float in milliseconds
     uint64_t monolith_interval; // Monolith's native frame interval, an int32 at main + this (monolith_fps.py); 0 = not found
     struct { uint64_t off; uint8_t len, orig[16], cut[16]; } alias_cut[32];   // iOS-only alias cuts (patch_nso.py ALIAS_CUT rows), undone at load on Mac when alias >= DM_SWITCH_ALIAS
@@ -233,7 +235,8 @@ enum { OBS_UE_MALLOC = 21,                                       // Unreal's FMa
        OBS_SNOWDROP_POOLS = 27,                                        // Snowdrop three-pool allocator's 12 GB reservation load (dm/tools/snowdrop_pools.py, hle_svc.c): param packs xs | xb<<5 | (field>>3)<<10
        OBS_SNOWDROP_PAGES = 28,                                        // Snowdrop large allocator's 64 KB page limit (w5) right before init (dm/tools/snowdrop_pools.py, hle_svc.c)
        OBS_MONOLITH_REGION = 29,                                       // Monolith 60 GB allocator wrapper's size load (x0) (dm/tools/monolith_region.py, hle_svc.c): param = static call-site count
-       OBS_MAX = 30 };
+       OBS_RE_ENGINE_REGION = 30,                                      // Switch 2 RE Engine virtual allocator (32 GB) and QueryMemoryInfo GPU budget cap (16 GB) loads (dm/tools/re_engine_region.py, hle_svc.c): param = reg | (is_gpu_cap << 5)
+       OBS_MAX = 31 };
 // A gate number's bits from 8 up are a parameter for its callback (OBS_REGION_GOT: the register that holds the address). Callbacks read the registers; a write to x0–x29 takes
 // effect when the gate returns (entry.S restores them from the frame), which OBS_STDALLOC_INIT and OBS_UE_REGION do
 void gate_obs_set(int id, void (*fn)(uint64_t *regs, int param));

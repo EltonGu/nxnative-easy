@@ -5,10 +5,12 @@
 #   game.py pso-gpus (resolve iOS offline pipeline archive GPU architectures from DM_PSO_GPUS; default none);
 #   game.py dir <id> (print the profile folder); game.py link <id> <link> (point a symlink at the profile folder: make cannot take paths with spaces)
 #   From Python: import game; g = game.load() (takes DM_GAME; there is no default game: unset is an error that lists the profiles); game.by_title(title ID); g.get / g.words / g.int / g.builds() / g.table(file name)
-# DM_GAMES_DIR (folders separated by os.pathsep: ':', ';' on Windows, where ':' is part of a drive letter) adds profile folders outside the repository, searched after dm/games: the NSP script writes a provisional profile for a game without one into
+# DM_GAMES_DIR (folders separated by os.pathsep: ':', ';' on Windows, where ':' is part of a drive letter; a JSON array of path strings when any folder holds os.pathsep or starts with '[',
+#   or a single existing folder path even when it holds os.pathsep, e.g. a macOS folder whose Finder name holds '/') adds profile folders outside the repository, searched after dm/games:
+#   the NSP script writes a provisional profile for a game without one into
 #   <NSP folder>/<id>_build/profile/<id>/ and points DM_GAMES_DIR at <id>_build/profile, so the shader tools, the host build and build_ipa.sh all find it.
 #   DM_GAMES_FIRST=1 searches DM_GAMES_DIR before dm/games (the NSP script's --provisional: a provisional profile for a game that has one in dm/games, to test the guesses)
-import gzip, os, re, sys
+import gzip, json, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -96,8 +98,38 @@ class Game:
         return [tuple(w.split('=', 1)) for w in self.words(key)]
 
 
-def extra_dirs():   # profile folders outside the repository (DM_GAMES_DIR), searched after dm/games
-    return [Path(p) for p in os.environ.get('DM_GAMES_DIR', '').split(os.pathsep) if p]   # as the NSP script joins them (E:\... would split at its drive colon)
+def parse_games_dir(value):
+    """Parse a DM_GAMES_DIR string into profile-root Paths.
+    Accepts a JSON array of path strings (used when any entry holds os.pathsep or starts with '['), a single existing directory path even when it holds os.pathsep
+    (Finder shows ':' in a name as '/'), or the usual os.pathsep-separated list."""
+    if not value: return []
+    if value.startswith('['):
+        try:
+            items = json.loads(value)
+        except ValueError:
+            items = None
+        if isinstance(items, list) and all(isinstance(p, str) for p in items):
+            return [Path(p) for p in items if p]
+    if os.pathsep in value and Path(value).is_dir():
+        return [Path(value)]
+    return [Path(p) for p in value.split(os.pathsep) if p]
+
+
+def join_games_dir(dirs):
+    """Format profile-root directories for DM_GAMES_DIR, preserving order and dropping blanks and duplicates.
+    Uses os.pathsep when every entry is plain; switches to a JSON array when any entry holds os.pathsep or starts with '['."""
+    out = []
+    for d in dirs:
+        s = str(d) if d else ''
+        if s and s not in out: out.append(s)
+    if not out: return ''
+    if any(os.pathsep in s or s.startswith('[') for s in out):
+        return json.dumps(out)
+    return os.pathsep.join(out)
+
+
+def extra_dirs(env=None):   # profile folders outside the repository (DM_GAMES_DIR), searched after dm/games
+    return parse_games_dir((os.environ if env is None else env).get('DM_GAMES_DIR', ''))
 
 
 def search_dirs():   # dm/games, then DM_GAMES_DIR; DM_GAMES_FIRST=1 the other way round
@@ -230,8 +262,7 @@ def header_one(g):
     if g.get('render_cond', ''): print(f'{g.id}: render_cond is ignored: the host evaluates NVN conditional rendering for every game', file=sys.stderr)   # a profile written before the key went (a build folder's derived one)
     if g.get('tex_flush_upload', ''): print(f'{g.id}: tex_flush_upload is ignored: host flush upload is on for every game with GPU-write checks', file=sys.stderr)
     if g.get('tex_copy_staging', ''): print(f'{g.id}: tex_copy_staging is ignored: submit-time buffer-to-texture snapshots cover CPU staging', file=sys.stderr)
-    tdu = g.get('tex_dirty_upload', 'off')   # a registered texture the CPU writes after init without any flush is uploaded too (dirty pages, hle_nvn.c nvn_ft_written): on / off
-    if tdu not in ('on', 'off'): sys.exit(f'{g.id}: tex_dirty_upload must be on or off: {tdu}')
+    if g.get('tex_dirty_upload', ''): print(f'{g.id}: tex_dirty_upload is ignored: host dirty-page texture upload is on for every game (DM_NVN_DIRTY_UPLOAD=0 turns it off)', file=sys.stderr)
     iw = g.get('invalidate_wait', 'off')   # InvalidateMappedRange waits for overlapping queued GPU writes (nvn_queue.inc; DM_NVN_INVALIDATE_WAIT overrides): on / off
     if iw not in ('on', 'off'): sys.exit(f'{g.id}: invalidate_wait must be on or off: {iw}')
     if g.get('tex_dyn_slots', ''): print(f'{g.id}: tex_dyn_slots is ignored: the translator proves dynamic c2 buffer-texture slot arrays per shader', file=sys.stderr)   # a profile written before the key went (a build folder's derived one)
@@ -304,7 +335,6 @@ def header_one(g):
          f'#define DM_GAME_OPMODE {int(om == "console")}',
          f'#define DM_GAME_PERF_BOOST {int(pm == "boost")}',
          f'#define DM_GAME_SHADER_KEY_SKIP_OFF {sko:#x}', f'#define DM_GAME_SHADER_KEY_SKIP_LEN {skl:#x}',
-         f'#define DM_GAME_TEX_DIRTY_UPLOAD {int(tdu == "on")}',
          f'#define DM_GAME_INVALIDATE_WAIT {int(iw == "on")}',
          f'#define DM_GAME_UPSCALER_KEYS {q(",".join(ups))}', f'#define DM_GAME_UPSCALER_N {len(ups)}',
          *([f'#define DM_GAME_NVN_API_MAJOR {api.split(".")[0]}', f'#define DM_GAME_NVN_API_MINOR {api.split(".")[1]}'] if g.get('device_api', '') else []),   # without the key: by the SDK version (hle_nvn.c nvn_api)

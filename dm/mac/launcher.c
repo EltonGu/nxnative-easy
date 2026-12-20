@@ -87,6 +87,62 @@ static int bundle_directory(char *out, size_t size, const char *contents, const 
     return !stat(out, &st) && S_ISDIR(st.st_mode);
 }
 
+static int name_cmp(const void *a, const void *b) {
+    return strcmp(*(const char *const *)a, *(const char *const *)b);
+}
+
+// Packed RomFS mod folders (--romfs-overlay → Mods.bundle/.../mods/<NNN>, in priority order): layered after any DM_ROMFS_OVERLAY from the launch environment or env.txt, matching dm/ios/Sources/main.m.
+static void packed_romfs_overlays(const char *contents, const char *res) {
+    char dir[PATH_MAX];
+    if (!bundle_directory(dir, sizeof dir, contents, res, "Mods", "mods")) return;
+    DIR *d = opendir(dir);
+    if (!d) return;
+    char **names = NULL; size_t n = 0, cap = 0;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (e->d_name[0] == '.') continue;
+        char mod[PATH_MAX]; struct stat st;
+        int len = snprintf(mod, sizeof mod, "%s/%s", dir, e->d_name);
+        if (len < 0 || (size_t)len >= sizeof mod || stat(mod, &st) || !S_ISDIR(st.st_mode)) continue;
+        if (n == cap) {
+            size_t ncap = cap ? cap * 2 : 8;
+            char **grown = realloc(names, ncap * sizeof *grown);
+            if (!grown) break;
+            names = grown; cap = ncap;
+        }
+        char *copy = strdup(e->d_name);
+        if (!copy) break;
+        names[n++] = copy;
+    }
+    closedir(d);
+    if (!n) { free(names); return; }
+    if (n > 1) qsort(names, n, sizeof *names, name_cmp);
+    const char *extra = getenv("DM_ROMFS_OVERLAY");
+    char *merged = NULL;
+    int ok = 1;
+    if (extra && *extra) {
+        merged = strdup(extra);
+        if (!merged) ok = 0;
+    }
+    for (size_t i = 0; i < n; i++) {
+        char mod[PATH_MAX];
+        int len = ok ? snprintf(mod, sizeof mod, "%s/%s", dir, names[i]) : -1;
+        if (len > 0 && (size_t)len < sizeof mod) {
+            char *next = NULL;
+            if (asprintf(&next, "%s%s%s", merged ? merged : "", merged ? ":" : "", mod) >= 0) {
+                free(merged); merged = next;
+                fprintf(stderr, "launcher: packed mod folder %s\n", names[i]);
+            } else {
+                ok = 0;
+            }
+        }
+        free(names[i]);
+    }
+    free(names);
+    if (ok && merged) setenv("DM_ROMFS_OVERLAY", merged, 1);
+    free(merged);
+}
+
 static void mkdirs(const char *path) {   // mkdir -p
     char p[PATH_MAX]; snprintf(p, sizeof p, "%s", path);
     for (char *s = p + 1; *s; s++) if (*s == '/') { *s = 0; mkdir(p, 0755); *s = '/'; }
@@ -335,6 +391,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "launcher: %s (%s), host %s\n", name, id, host);
     CFArrayRef rules = setting_rules();   // the settings the launch environment already set: the window shows them, fixed
     for (CFIndex i = 0; rules && i < CFArrayGetCount(rules); i++) { char env[128]; if (rule_env(CFArrayGetValueAtIndex(rules, i), env, sizeof env) && getenv(env)) add_key(&g_launch_keys, env); }
+    if (getenv("DM_MIC_DEVICE")) add_key(&g_launch_keys, "DM_MIC_DEVICE");
     snprintf(p, sizeof p, "%s/env.txt", sup); env_file(p);
     snprintf(p, sizeof p, "%s/env.txt", dm); env_file(p);
     setenv("DM_ENV_FILE_KEYS", g_file_keys ? g_file_keys : "", 1); setenv("DM_ENV_LAUNCH_KEYS", g_launch_keys ? g_launch_keys : "", 1);
@@ -366,6 +423,7 @@ int main(int argc, char **argv) {
         setenv("DM_NVN_RUNTIME_SOURCE", "1", 0);
     }
     if (bundle_directory(p, sizeof p, contents, res, "AddOnContent", "aoc")) setenv("DM_AOC_DIR", p, 0);
+    packed_romfs_overlays(contents, res);
     if (bundle_directory(p, sizeof p, contents, res, "PipelineArchive", "pso")) setenv("DM_PSO_BUNDLE", p, 0);   // the bases of every shader pair: the first start builds none
     if (bundle_directory(p, sizeof p, contents, res, "GameDataPrograms", "romfs_programs")) setenv("DM_ROMFS_PROGRAMS", p, 0);
     snprintf(p, sizeof p, "%s/control.nacp", res); if (!stat(p, &st) && S_ISREG(st.st_mode)) setenv("DM_CONTROL_NACP", p, 0);
