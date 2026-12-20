@@ -408,7 +408,8 @@ class BuildStampTests(unittest.TestCase):
             root = Path(temporary).resolve()
             repo = root / 'repo'
             dm = repo / 'dm'
-            dm.mkdir(parents=True)
+            (dm / 'tools').mkdir(parents=True)
+            shutil.copy2(REPO / 'dm/tools/dm_credit.py', dm / 'tools')
             tracked = dm / 'marker.txt'
             tracked.write_text('clean\n')
             for args in (['init', '-q'], ['config', 'user.name', 'Test'], ['config', 'user.email', 'test@example.com'],
