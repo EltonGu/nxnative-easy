@@ -35,6 +35,17 @@
       "caption": "13 Sentinels: Aegis Rim~5 GB"
     },
     {
+      "id": "010059B017F9E000",
+      "name": "30XX",
+      "versions": [
+        "1.3.6"
+      ],
+      "notes": "dm/games/010059B017F9E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100A83022A22000",
       "name": "Absolum",
       "versions": [
@@ -520,6 +531,29 @@
       "caption": ""
     },
     {
+      "id": "010023201421E000",
+      "name": "Atelier Firis: The Alchemist and the Mysterious Journey DX",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/010023201421E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100512005AD2000",
+      "name": "Atelier Lydie & Suelle: The Alchemists and the Mysterious Paintings",
+      "versions": [
+        "1.0.0",
+        "1.0.7"
+      ],
+      "notes": "dm/games/0100512005AD2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01001A5014220000",
       "name": "Atelier Lydie & Suelle: The Alchemists and the Mysterious Paintings DX",
       "versions": [
@@ -586,6 +620,17 @@
       "caption": ""
     },
     {
+      "id": "0100D8701421C000",
+      "name": "Atelier Sophie: The Alchemist of the Mysterious Book DX",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100D8701421C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100544020572000",
       "name": "Atelier Yumia: The Alchemist of Memories & the Envisioned Land",
       "versions": [
@@ -627,6 +672,28 @@
       "notes": "dm/games/01002CD00A51C000/README.md",
       "console": "switch1",
       "artwork": "docs/images/baba-is-you.jpg",
+      "caption": ""
+    },
+    {
+      "id": "040055202608A000",
+      "name": "Back to the Dawn",
+      "versions": [
+        "V2.0.0.33-RC"
+      ],
+      "notes": "dm/games/040055202608A000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E98006F22000",
+      "name": "Bad North",
+      "versions": [
+        "2.00"
+      ],
+      "notes": "dm/games/0100E98006F22000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -941,7 +1008,8 @@
       "id": "010081A00EE62000",
       "name": "Boomerang Fu",
       "versions": [
-        "1.3.7"
+        "1.3.7",
+        "1.4.0"
       ],
       "notes": "dm/games/010081A00EE62000/README.md",
       "console": "switch1",
@@ -1043,6 +1111,28 @@
         "1.0.0"
       ],
       "notes": "dm/games/0100DBF01000A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100A9101418C000",
+      "name": "BUSTAFELLOWS",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100A9101418C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F6F0207CC000",
+      "name": "BUSTAFELLOWS season2",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100F6F0207CC000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1202,6 +1292,17 @@
       "caption": ""
     },
     {
+      "id": "0100B04026946000",
+      "name": "Chained Beasts",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/0100B04026946000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100C510166F0000",
       "name": "Chained Echoes",
       "versions": [
@@ -1241,6 +1342,17 @@
         "1.0.3"
       ],
       "notes": "dm/games/0100AC20128AC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100D8800B87C000",
+      "name": "Cities: Skylines - Nintendo Switch Edition",
+      "versions": [
+        "1.0.3.37670"
+      ],
+      "notes": "dm/games/0100D8800B87C000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1298,6 +1410,17 @@
       ],
       "notes": "dm/games/010026501B4C6000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "040023502410A000",
+      "name": "Cronos: The New Dawn",
+      "versions": [
+        "?"
+      ],
+      "notes": "dm/games/040023502410A000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -1506,6 +1629,39 @@
         "1.1.0"
       ],
       "notes": "dm/games/0100E5E01C098000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010071800BA98000",
+      "name": "Darksiders II Deathinitive Edition",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/010071800BA98000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F8F014190000",
+      "name": "Darksiders III",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/0100F8F014190000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E1400BA96000",
+      "name": "Darksiders Warmastered Edition",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100E1400BA96000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2083,6 +2239,17 @@
       "caption": ""
     },
     {
+      "id": "01009D60076F6000",
+      "name": "Enter the Gungeon",
+      "versions": [
+        "2.1.92"
+      ],
+      "notes": "dm/games/01009D60076F6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100F9600E746000",
       "name": "ESP Ra.De. Ψ",
       "versions": [
@@ -2105,6 +2272,17 @@
       "caption": ""
     },
     {
+      "id": "0100DD30110CC000",
+      "name": "Exit the Gungeon",
+      "versions": [
+        "2.1.3"
+      ],
+      "notes": "dm/games/0100DD30110CC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01004200189F4000",
       "name": "Factorio",
       "versions": [
@@ -2112,6 +2290,17 @@
       ],
       "notes": "dm/games/01004200189F4000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400B7A02454A000",
+      "name": "Fallout 4 Anniversary Edition",
+      "versions": [
+        "1.11.290.0"
+      ],
+      "notes": "dm/games/0400B7A02454A000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -2144,6 +2333,17 @@
         "v262144"
       ],
       "notes": "dm/games/040041E0212AE000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04005550254B8000",
+      "name": "FATAL FRAME II: Crimson Butterfly REMAKE",
+      "versions": [
+        "1.04.00"
+      ],
+      "notes": "dm/games/04005550254B8000/README.md",
       "console": "switch2",
       "artwork": null,
       "caption": ""
@@ -2458,6 +2658,17 @@
       "caption": ""
     },
     {
+      "id": "0100C1800A9B6000",
+      "name": "GO VACATION",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100C1800A9B6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100C3C012718000",
       "name": "Grand Theft Auto III – The Definitive Edition",
       "versions": [
@@ -2552,6 +2763,17 @@
         "1.3.19000"
       ],
       "notes": "dm/games/010003402954C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100538012496000",
+      "name": "Grindstone",
+      "versions": [
+        "1.1.35"
+      ],
+      "notes": "dm/games/0100538012496000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2800,6 +3022,17 @@
       "caption": ""
     },
     {
+      "id": "010027F017B12000",
+      "name": "Inscryption",
+      "versions": [
+        "1.34.0"
+      ],
+      "notes": "dm/games/010027F017B12000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100D2D009028000",
       "name": "INSIDE",
       "versions": [
@@ -2900,6 +3133,17 @@
       "caption": ""
     },
     {
+      "id": "0100D7000C2C6000",
+      "name": "Katamari Damacy REROLL",
+      "versions": [
+        "1.2"
+      ],
+      "notes": "dm/games/0100D7000C2C6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010029600D56A000",
       "name": "Katana ZERO",
       "versions": [
@@ -2922,12 +3166,34 @@
       "caption": ""
     },
     {
+      "id": "0100327005C94000",
+      "name": "Kentucky Route Zero: TV Edition",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100327005C94000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100F2900B3E2000",
       "name": "Killer Queen Black",
       "versions": [
         "1.67"
       ],
       "notes": "dm/games/0100F2900B3E2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100650018FE0000",
+      "name": "Kingdom Come: Deliverance - Royal Edition",
+      "versions": [
+        "1.9.6H"
+      ],
+      "notes": "dm/games/0100650018FE0000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3083,6 +3349,17 @@
         "1.0.1"
       ],
       "notes": "dm/games/010052A00B5D2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010073C01AF34000",
+      "name": "LEGO® Horizon Adventures™",
+      "versions": [
+        "1.4.0"
+      ],
+      "notes": "dm/games/010073C01AF34000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -3640,6 +3917,17 @@
       "caption": ""
     },
     {
+      "id": "04008A90274EC000",
+      "name": "Minecraft: Nintendo Switch 2 Edition",
+      "versions": [
+        "26.60"
+      ],
+      "notes": "dm/games/04008A90274EC000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01006BD001E06000",
       "name": "Minecraft: Nintendo Switch Edition",
       "versions": [
@@ -3789,6 +4077,28 @@
         "1.0.26"
       ],
       "notes": "dm/games/0100F2200C984000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "040094B02455C000",
+      "name": "MOUSE: P.I. For Hire",
+      "versions": [
+        "1.2.2"
+      ],
+      "notes": "dm/games/040094B02455C000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C4C00E73E000",
+      "name": "Moving Out",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/0100C4C00E73E000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4201,6 +4511,17 @@
       "caption": ""
     },
     {
+      "id": "0100C5D01128E000",
+      "name": "OlliOlli World",
+      "versions": [
+        "1.3.1b"
+      ],
+      "notes": "dm/games/0100C5D01128E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100BE1025DA8000",
       "name": "Opus Magnum: Complete Edition",
       "versions": [
@@ -4306,6 +4627,17 @@
         "1.1.1"
       ],
       "notes": "dm/games/01009B900401E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BC2004FF4000",
+      "name": "Owlboy",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/0100BC2004FF4000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -5106,6 +5438,39 @@
       "caption": ""
     },
     {
+      "id": "0100C1E01666E000",
+      "name": "RichMan 10",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100C1E01666E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100ACB0187C0000",
+      "name": "RichMan11",
+      "versions": [
+        "1.0.7"
+      ],
+      "notes": "dm/games/0100ACB0187C0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010068B0185E8000",
+      "name": "Richman 4 Fun",
+      "versions": [
+        "1.8"
+      ],
+      "notes": "dm/games/010068B0185E8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01002FF008C24000",
       "name": "Ring Fit Adventure",
       "versions": [
@@ -5722,6 +6087,28 @@
       "caption": ""
     },
     {
+      "id": "0100BDA014578000",
+      "name": "Space Marshals 2",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100BDA014578000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100FC10159EC000",
+      "name": "Space Marshals 3",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100FC10159EC000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010042B015582000",
       "name": "Spelunker HD Deluxe",
       "versions": [
@@ -5839,6 +6226,17 @@
       ],
       "notes": "dm/games/010065301A2E0000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400C3F0272EE000",
+      "name": "Starsand Island",
+      "versions": [
+        "1.0.0.15234.219951"
+      ],
+      "notes": "dm/games/0400C3F0272EE000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -6230,6 +6628,17 @@
       "caption": ""
     },
     {
+      "id": "010067300E024000",
+      "name": "Super Mega Baseball 3",
+      "versions": [
+        "1.8.0"
+      ],
+      "notes": "dm/games/010067300E024000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010001701248C000",
       "name": "Super Monkey Ball Banana Mania",
       "versions": [
@@ -6419,6 +6828,28 @@
       "caption": ""
     },
     {
+      "id": "010081B01777C000",
+      "name": "THEATRHYTHM FINAL BAR LINE",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/010081B01777C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010021C000B6A000",
+      "name": "The Binding of Isaac: Afterbirth+",
+      "versions": [
+        "1.7.17"
+      ],
+      "notes": "dm/games/010021C000B6A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01009BC00C38A000",
       "name": "The Binding of Isaac: Rebirth",
       "versions": [
@@ -6436,6 +6867,17 @@
         "1.0.4"
       ],
       "notes": "dm/games/0100D1C01B5B6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010013401ABDC000",
+      "name": "The Cosmic Wheel Sisterhood",
+      "versions": [
+        "1.1.1"
+      ],
+      "notes": "dm/games/010013401ABDC000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -6673,6 +7115,28 @@
       "caption": ""
     },
     {
+      "id": "0100DC300AC78000",
+      "name": "The Messenger",
+      "versions": [
+        "2.0.3"
+      ],
+      "notes": "dm/games/0100DC300AC78000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100009013566000",
+      "name": "There Is No Game: Wrong Dimension",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100009013566000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01009F301D746000",
       "name": "The Rise of the Golden Idol",
       "versions": [
@@ -6872,6 +7336,17 @@
       "caption": ""
     },
     {
+      "id": "0100A73016576000",
+      "name": "Tinykin",
+      "versions": [
+        "1.1.1"
+      ],
+      "notes": "dm/games/0100A73016576000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100092021C80000",
       "name": "Tomb Raider: Definitive Edition",
       "versions": [
@@ -6889,6 +7364,17 @@
         "1.1.4"
       ],
       "notes": "dm/games/010024601BB16000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BC101C896000",
+      "name": "Tomb Raider IV-VI Remastered",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100BC101C896000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -7242,6 +7728,17 @@
         "1.14.111"
       ],
       "notes": "dm/games/010089A0197E4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010002800B818000",
+      "name": "Velocity 2X",
+      "versions": [
+        "1.0.10"
+      ],
+      "notes": "dm/games/010002800B818000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -7651,6 +8148,17 @@
       "notes": "dm/games/01006000040C2000/README.md",
       "console": "switch1",
       "artwork": "docs/images/yoshis-crafted-world.jpg",
+      "caption": ""
+    },
+    {
+      "id": "01006BE029808000",
+      "name": "ZENONIA 1",
+      "versions": [
+        "1.1.1"
+      ],
+      "notes": "dm/games/01006BE029808000/README.md",
+      "console": "switch1",
+      "artwork": null,
       "caption": ""
     }
   ]

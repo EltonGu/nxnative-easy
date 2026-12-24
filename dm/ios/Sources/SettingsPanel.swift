@@ -60,6 +60,7 @@ struct SettingsPanelView: View {
     @State private var cat: PanelCategory = PANEL_CAT_CONTROL   // the panel opens on 操控 (the gear is reached for the pad and the editor most often)
     @State private var layout = Int(dm_pad_layout())
     @State private var launch = Date()                    // a tick to redraw after an action changes ephemeral state (prewarm)
+    @State private var showQuitConfirmation = false
 
     // Below this width the side rail (168 pt) would squeeze the rows on a narrow screen — a phone held upright (DM_ROTATION
     // = portrait is a launcher choice) — so the categories move to a horizontal bar on top and the rows take the full width.
@@ -95,6 +96,16 @@ struct SettingsPanelView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .alert("退出游戏", isPresented: $showQuitConfirmation) {
+            Button("取消", role: .cancel) {}
+            Button("退出", role: .destructive) {
+                onClose()
+                dismiss()
+                front_ios_quit()
+            }
+        } message: {
+            Text("确定要退出当前游戏吗？未保存的进度可能会丢失。")
+        }
     }
 
     // Left rail: the title and the four categories, the current one picked in the launcher's orange.
@@ -218,6 +229,11 @@ struct SettingsPanelView: View {
         Group {
             Button(action: onScreenshot) { Label(GameMenuText.screenshot.text, systemImage: "camera") }
                 .buttonStyle(.bordered)
+            Button { showQuitConfirmation = true } label: {
+                Label("退出游戏", systemImage: "rectangle.portrait.and.arrow.right")
+            }
+            .buttonStyle(.bordered)
+            .tint(.red)
             Button("完成") { onClose(); dismiss() }
                 .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
         }
