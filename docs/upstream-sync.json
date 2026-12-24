@@ -21,18 +21,18 @@
       "title": "Make repeated IPA and Mac app builds incremental (#279)"
     }
   ],
-  "note": "Integrated upstream f7e37e30ad on 2026-12-17 (161 commits since 39c183536b). Preserved Easy launchers, controls, updater, identities, guarded exports and immutable cloud saves. The bilingual catalog contains 659 applications.",
-  "integrated_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
+  "note": "Integrated upstream da92e9ce16 on 2026-12-24 (317 commits since f7e37e30ad). Preserved Easy Chinese launchers and game settings, panel-driven exit and save continuity, four touch layouts, picture modes, immutable cloud saves and updater identities. The bilingual catalog contains 740 applications.",
+  "integrated_head": "da92e9ce16612adbc9a037d3f8419605c928c455",
   "latest_full_integration": {
-    "from_fork": "6dbcaaeb5a41bae77dcbfbf3a4a3ec657d71d14d",
-    "previous_integrated_head": "39c183536b3e58aeb1727deb107f32efe5810c06",
-    "upstream_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
-    "commit_count": 161,
-    "catalog_games": 659,
-    "switch1": 601,
-    "switch2": 58,
-    "translation_chain": "c59c1f994e00",
-    "review": "docs/upstream-reviews/2026-12-17.md"
+    "from_fork": "d3069c417c1eccc2462e207c8435a23302c7fc21",
+    "previous_integrated_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
+    "upstream_head": "da92e9ce16612adbc9a037d3f8419605c928c455",
+    "commit_count": 317,
+    "catalog_games": 740,
+    "switch1": 666,
+    "switch2": 74,
+    "translation_chain": "05618cc95e83",
+    "review": "docs/upstream-reviews/2026-12-24.md"
   },
   "latest_incremental_integration": {
     "upstream_head": "8334fdfb50a9900d8a5fc950d099fde46d85135f",

@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 431,
-  "version": "1.0.76",
+  "number": 432,
+  "version": "1.0.77",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -79,11 +79,19 @@
     "428": "1.0.73",
     "429": "1.0.74",
     "430": "1.0.75",
-    "431": "1.0.76"
+    "431": "1.0.76",
+    "432": "1.0.77"
   },
-  "revision": "3181f57d000777705819f4f1288635edac710859",
-  "upstream": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
+  "revision": "5e6aa695eafe1e921d7500ecf547a95cd6a99107",
+  "upstream": "da92e9ce16612adbc9a037d3f8419605c928c455",
   "entries": [
+    {
+      "number": 432,
+      "version": "1.0.77",
+      "revision": "5e6aa695eafe1e921d7500ecf547a95cd6a99107",
+      "date": "2026-12-24T13:28:26+08:00",
+      "title": "Merge seedds/nxnative da92e9ce into Easy retaining Chinese panels, input mapping and save continuity"
+    },
     {
       "number": 431,
       "version": "1.0.76",
@@ -244,13 +252,6 @@
       "revision": "20252426aa5480e9af1646cbbc3016f9aeef6680",
       "date": "2026-12-12T13:03:24+08:00",
       "title": "iOS: add the four-category settings panel; the gear menu opens it"
-    },
-    {
-      "number": 408,
-      "version": "1.0.53",
-      "revision": "47a90c1e7c461f1b498933ca8d16114e90e7d765",
-      "date": "2026-12-12T11:38:27+08:00",
-      "title": "mac settings panel: four categories with a left rail"
     }
   ],
   "sources": {
@@ -960,6 +961,11 @@
     "75374ebeacfd83e3987e7eb1bb3b2ff4f2669ea8": 428,
     "7ec8ea087e112315d05604d247cecbde6625034e": 429,
     "ad132b1d2ad695f883389447421ef9d1bbeacd2c": 430,
-    "3181f57d000777705819f4f1288635edac710859": 431
+    "3181f57d000777705819f4f1288635edac710859": 431,
+    "801ed4d1920adf1c79cfa0f26180cf7888ffb88c": 431,
+    "3bf0a2862e7308c7c5541e05131e30ce683cde35": 431,
+    "dbdaf27fa636f7445a8c00b549a6eb0d338dcd0e": 431,
+    "d3069c417c1eccc2462e207c8435a23302c7fc21": 431,
+    "5e6aa695eafe1e921d7500ecf547a95cd6a99107": 432
   }
 }
