@@ -2014,6 +2014,16 @@ class GlslcCapture(Base):
         self.assertTrue(nsp.GLSLC_KEYS.startswith('5:A'))   # the first press comes well within the run (GLSLC_SECS)
         self.assertEqual(sorted(p.name for p in (ex / 'glslc_capture').iterdir()), ['0123456789abcdef.glslc'])
 
+    def test_capture_boot_mounts_the_add_ons(self):   # a DLC program loaded by the update (Isaac: Repentance.nro) compiles its own shaders
+        g = game.Game(self.src); ex = self.tmp / 'extract/v0'; (ex / 'RomFS').mkdir(parents=True); logs = self.tmp / 'logs'; logs.mkdir()
+        out = bytearray(0x48); out[:4] = b'\x91\x68\x86\x19'; out[0x44:0x48] = (0x48).to_bytes(4, 'little')
+        aoc = self.tmp / 'aoc'; aoc.mkdir(); seen = {}
+        def boot(host, patched, henv, rd, log, secs, done):
+            seen.update(henv); cap = Path(henv['DM_GLSLC_CAPTURE']); cap.mkdir(parents=True); (cap / '0123456789abcdef.glslc').write_bytes(out); return None
+        with mock.patch.object(nsp, 'build_mac_host'), mock.patch.object(nsp, 'boot_mac', side_effect=boot), mock.patch.object(nsp, 'PROG'):
+            nsp.capture_glslc(REPO, {'v0': ex}, 'v0', self.tmp / 'patched', self.tmp / 'work', {}, logs, g, aoc=aoc)
+        self.assertEqual(seen.get('DM_AOC_DIR'), str(aoc))
+
     def test_interactive_capture_uses_the_profile_route_and_requires_an_output(self):
         with (self.src / 'game.tsv').open('a') as f:
             f.write('glslc_capture_route\t75\t18:L+R,21:A\tRacer\n')

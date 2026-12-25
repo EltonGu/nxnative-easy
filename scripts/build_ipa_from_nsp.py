@@ -2706,9 +2706,10 @@ def host_stopped(log, rc, secs):   # a capture run whose host stopped by itself 
              + tail)
 
 
-def capture_glslc(repo, dirs, pkg_ver, patched, work, env, logs, g):
+def capture_glslc(repo, dirs, pkg_ver, patched, work, env, logs, g, aoc=None):
     """A game that compiles some shaders at run time with its own GLSLC (Fire Emblem: Three Houses; profile_guess.py shader_sources), so no game file holds them. The game boots in the Mac host
     (headless and silent) with DM_GLSLC_CAPTURE (dm/host/hle_glslc.c), which writes each output to <version dir>/glslc_capture, where shader_split.py reads them; the outputs are the same on every run.
+    aoc mounts the add-ons as in a normal boot: a game whose update loads its DLC program (The Binding of Isaac: Afterbirth+ -> Repentance.nro) compiles those programs' shaders too.
     dirs: {shader version: its extraction}; a folder that already holds every file the profile's shader map names is reused.
     The source/import heuristic can also detect a compiler used only on cache misses. With no output captured in a surviving boot, return the submitted shader keys for
     verification against the offline split (check_glslc_coverage). Known capture files remain required. This proves coverage of the observed boot only, not later gameplay"""
@@ -2739,6 +2740,7 @@ def capture_glslc(repo, dirs, pkg_ver, patched, work, env, logs, g):
         shmap.write_text('# GLSLC capture: observe submitted shaders\n')
     # everything the run writes stays in <id>_build (DM_ROOT is already there): a fresh save and temporary storage, no shader libraries yet, the observation map (the host looks beside itself by default)
     henv = dict(env, DM_ROMFS=str(rfs.source(d)), DM_SAVE=str(rd / 'save'), DM_TEMP=str(rd / 'temp'), DM_MSL_DIR=str(rd / 'msl'), DM_NVN_SHMAP=str(shmap), DM_GLSLC_CAPTURE=str(cap), DM_KEYS=keys)
+    if aoc: henv['DM_AOC_DIR'] = str(aoc)
     if keyboard: henv['DM_KBD'] = keyboard
     PROG.set(step='booting the game', done=0, total=len(want) if want else None, unit='shaders')
     say(f'booting the game in the Mac host to capture the shaders it compiles at run time → {d / "glslc_capture"}')
@@ -5183,7 +5185,7 @@ def _main(args, cleanup):
     if nd := captured_nros(patched): env = dict(env, DM_NRO_DIR=str(nd))
     if (provisional or derived) and HEAP_CHECK and not args.no_heap_check and pg.has_va(game / 'ExeFS') and not region_checked(g, patched, mac) and apple_silicon():   # where its address regions reach (a derived build too: the registered builds' cuts do not reach it)
         PROG.add(1); g = region_check(repo, game, patched, work, env, logs, g, mac, aoc=aoc)
-    observed_glslc = capture_glslc(repo, {v: dirs[v] for v in sv}, pkg_ver, patched, work, env, logs, g) if glslc else None
+    observed_glslc = capture_glslc(repo, {v: dirs[v] for v in sv}, pkg_ver, patched, work, env, logs, g, aoc=aoc) if glslc else None
     dlc_uedec = not uedec and gfx == 'nvn' and _dlc_has_ue_archives(dlc_roms, game / 'ExeFS/main', repo)
     if dlc_uedec: PROG.add(1)
     if uedec or dlc_uedec:
