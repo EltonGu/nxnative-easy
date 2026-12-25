@@ -476,6 +476,7 @@ static void handover_holders(void) {
     NVNtexture c = {0}; CHECK(h_nvnTextureInitialize(&c, &tb), "hand-over: a new texture object over the same storage");
     id<MTLTexture> tc = tex_mtl((const tex_t *)&c);
     CHECK(tc && tc != ta, "hand-over: the new object gets a texture of its own");
+    atomic_store(&g_sub_open, g_fence + 1);   // the package's pool texture is referenced by this submission
     CHECK(mtl_wait(mtl_sub_commit(), 5000000000ull), "hand-over: submission completed");
     settle();
     CHECK(resident(ta), "hand-over: the package's release leaves the texture resident for its serials");
@@ -509,7 +510,9 @@ static void retire_after_completion(void) {
     fence();
     os_unfair_lock_lock(&g_smu); uint32_t w1 = own_stats_locked().retire_wait; os_unfair_lock_unlock(&g_smu);
     CHECK(resident(x) && w1 == w0 + 1, "retire: its fence passed, an entry still holds it: it stays resident and waits in the owner");
+    atomic_store(&g_sub_open, g_fence + 1);   // the entry's last encodings are in the submission now being encoded
     serial_del(k);   // the last entry goes: handed back behind the submission in flight
+    atomic_store(&g_sub_open, 0);
     os_unfair_lock_lock(&g_smu); uint32_t w2 = own_stats_locked().retire_wait; os_unfair_lock_unlock(&g_smu);
     defer_drain();
     CHECK(resident(x) && w2 == w0, "retire: handed back, it stays resident until the submission in flight when its last entry went completes");

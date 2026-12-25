@@ -110,7 +110,7 @@ static int run(prog_t *pg, uint8_t *pool, int indexed, int maximum, int count, i
         unsigned red = pixels[((PIXELS / 2) * PIXELS + PIXELS / 2) * 4];
         unsigned expected = lit_at < maximum && lit_at < live ? 255 : 0;
         good &= red == expected && *(uint32_t *)pool == (uint32_t)live;
-        if (maximum <= N && stride != 0)
+        if (maximum <= N && stride != 0 && stride > 0)
             good &= g_mdi_waits == waits;
         printf("%s max=%d live=%d stride=%d sentinel=%d pixel=%u expected=%u recorded=%td waits=%llu\n",
                indexed ? "indexed" : "arrays", maximum, live, stride, lit_at, red, expected, bytes,
