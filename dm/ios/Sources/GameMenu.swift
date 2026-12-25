@@ -8,7 +8,7 @@ var gameMenuModel: LauncherModel?   // the settings screen's model (Launcher.swi
 
 // Front ends supply DM_GAME_MENU_TEXT in this order. Keep each position stable for older front ends.
 enum GameMenuText: Int, CaseIterable {
-    case moreSettings, controllerLayout, tap, fixedSetting, screenshot, cheats, cheatsOn, cheatsReload
+    case moreSettings, controllerLayout, tap, fixedSetting, screenshot, cheats, cheatsOn, cheatsReload, quitGame
 
     var english: String {
         switch self {
@@ -20,6 +20,7 @@ enum GameMenuText: Int, CaseIterable {
         case .cheats: return "金手指"
         case .cheatsOn: return "全部金手指"
         case .cheatsReload: return "重载"
+        case .quitGame: return "退出游戏"
         }
     }
 
@@ -84,6 +85,9 @@ private func gameMenuItems() -> [UIMenuElement] {
     if dm_cheats_found() != 0 {
         items.append(UIMenu(title: GameMenuText.cheats.text, children: cheatRows()))
     }
+    // Last, in its own section: lets games holding Horizon's exit lock flush buffered saves on ExitRequest before exiting
+    let quit = UIAction(title: GameMenuText.quitGame.text, image: UIImage(systemName: "rectangle.portrait.and.arrow.right"), attributes: .destructive) { _ in front_ios_quit() }
+    items.append(UIMenu(options: .displayInline, children: [quit]))
     return items
 }
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""dmsh_rewrite.sb_fits: shaders whose bounded storage buffers are all c[0] SBUFP / UBOP get the function constant dm_sb_fits
-(dmsh_abi.h DMSH_SB_FITS_FC). Set (nvn_mtl.m sb_checked_need: every bounded binding is an aligned SBUFP / UBOP of known size
-inside its direct Metal buffer), it folds each length-table test to true so the compiler drops the bounds checks; unset or false,
-the shader keeps every check. Sparse storage lookup is guarded separately by dm_sparse_off (DMSH_SPARSE_OFF_FC). Runs without the translator."""
+"""dmsh_rewrite.sb_fits: shaders with bounded storage buffers (c[0] SBUFP / UBOP and unsized SBUFU / SBUFQ) get the function
+constant dm_sb_fits (dmsh_abi.h DMSH_SB_FITS_FC). Set (nvn_mtl.m sb_checked_need: every bounded c[0] binding is an aligned
+SBUFP / UBOP of known size inside its direct Metal buffer, and every SBUFU / SBUFQ binding is an aligned whole-pool ordinary
+memory pool), it folds each length-table test to true so the compiler drops the bounds checks; unset or false, the shader keeps
+every check. Sparse storage lookup is guarded separately by dm_sparse_off (DMSH_SPARSE_OFF_FC). Runs without the translator."""
 import re, sys, unittest
 from pathlib import Path
 
@@ -95,6 +96,33 @@ class SbFits(unittest.TestCase):
         self.assertEqual(len(re.findall(r'(?<!\|\| )\(uint\([^()\n]+\) \+ \(\*spvDescriptorSet0\.[a-z]+_c%d\)\._m0\[' % B, out)), 0,
                          'a length-table test left unwrapped after wide_loads')
         self.assertEqual(dmsh_rewrite.sb_fits(out), out, 'not idempotent after wide_loads')
+
+    def test_wraps_helper_function_storage_param_only(self):
+        # Helper functions take constant-buffer refs directly (e.g. fp_c27._m0[...]) instead of (*spvDescriptorSet0.fp_c27)._m0[...].
+        sb_ref = 'fp_c%d._m0[%%d].%%s' % B
+        cb_ref = 'fp_c5._m0[0]'
+        sb_cmp = '(uint(_7) + %s) < %s' % (sb_ref % (0, 'x'), sb_ref % (0, 'y'))
+        sb_sub = '_3 + %s < %s' % (sb_ref % (1, 'x'), sb_ref % (1, 'y'))
+        cb_cmp = '(uint(_7) + %s.x) < %s.y' % (cb_ref, cb_ref)
+        src = (HEAD +
+               'static uint helper(constant _len& fp_c%d, constant _cb& fp_c5, int _7, uint _3)\n{\n'
+               '    bool _a = %s;\n'
+               '    bool _c = %s;\n'
+               '    if (%s)\n'
+               '        return (_a && _c) ? 1u : 0u;\n'
+               '    return 0u;\n}\n'
+               'kernel void main0(device uint* o [[buffer(0)]]) { o[0] = 0u; }\n') % (B, sb_cmp, cb_cmp, sb_sub)
+        out = dmsh_rewrite.sb_fits(src)
+        self.assertIn('[[function_constant(%d)]]' % abi.SB_FITS_FC, out)
+        self.assertIn('bool _a = (dm_sb_fits_on || %s);' % sb_cmp, out)
+        self.assertIn('if ((dm_sb_fits_on || %s))' % sb_sub, out)
+        self.assertIn('bool _c = %s;' % cb_cmp, out, 'non-storage parameter comparison must stay untouched')
+        self.assertEqual(out.count('dm_sb_fits_on || '), 2)
+        self.assertEqual(dmsh_rewrite.sb_fits(out), out, 'not idempotent on helper-function param')
+
+        bad = src.replace(sb_cmp, '(_7 + %s) < %s' % (sb_ref % (0, 'x'), sb_ref % (0, 'y')))
+        with self.assertRaises(ValueError):
+            dmsh_rewrite.sb_fits(bad)
 
 
 if __name__ == '__main__':
