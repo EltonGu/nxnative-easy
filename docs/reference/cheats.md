@@ -233,6 +233,17 @@ The host side is what [docs/development.md, Cheats](../development.md#cheats) st
 | Frozen addresses | `dmnt:cht` list, written after each pass | no such list; `freeze` is compiled into cheats, plus host-only never-decrease | different | Overlay freezes have no equivalent; compiled freezes behave like cheats. |
 | Writes into main's code | allowed by the debug write SVC | on the Mac, through a writable alias of the image, with an icache flush, except into a word the rewriter changed or moved (`main.changed.tsv`: its sites, cuts, lock acquires, and the windows and spin waits that run from copies), which turns the cheat off with the reason; refused whole without that list (modules from an older rewriter). On the iPhone never: its code pages are the app's signed pages | different | Most code patches apply on the Mac. One that writes over a rewritten word, often the off half of a pair putting the Switch's original instruction back over the rewriter's branch, would undo the site (an SVC or TLS read running natively) or never run, so it stays off. On the iPhone only data cheats run. |
 
+## iOS cheat platform gate
+
+The iOS gate has four separate cases:
+
+1. **Runtime code modification or injection is excluded.** A TXT cheat that writes an executable page, patches an instruction, loads native code from `Documents`, or depends on a writable code alias does not enter an iOS package. The iOS app's signed code pages cannot be changed while the game runs. Such a row may remain visible as refused/disabled for diagnostics, but it is not an iOS-supported cheat.
+2. **Ordinary TXT data cheats may enter only after address and executor checks.** Keep a conditional, key-driven, freeze or other data write only when static analysis for the exact build proves that every target is a writable game-data address, the structure and pointer path are complete, and the host executor supports the operations and memory type. A normal data write is not exempt: check its width, alignment, region, module, lifetime and failure behavior. A missing check excludes the row from the iOS package and iOS cheat list.
+3. **Built-in `CHEAT_SWITCH` is a build-time exception, not runtime injection.** The trusted profile and `patch_nso.py` compile the original and enabled code paths before signing; the running app changes only a writable selector byte. It may enter iOS only when the title ID, main build ID and module build ID are exact, all sites and original words were validated, and the packaged descriptor passes `cheat_package_check.py`. It still requires per-feature behavioral verification for the target build.
+4. **Evidence and delivery.** Per-version static analysis and executor checks are mandatory for ordinary data cheats and built-in switch descriptors. Matching-version iOS device smoke testing is release-quality evidence and should be recorded when a device is available; it is not a substitute for the static/build-ID checks. Put only the retained rows and validated built-in descriptors into the IPA and iOS list. Never use `DM_CHEATS_ANY_BUILD=1` for release packaging.
+
+This gate supersedes any blanket rule that labels every code-related effect as an iOS exclusion: runtime code writes remain excluded, while pre-signed `CHEAT_SWITCH` paths are allowed under their exact-build checks.
+
 ## Built-in switches for signed code
 
 - **Symptom:** A code-writing TXT cheat cannot be toggled on iPhone, and a periodic data write may be too late to prevent damage.
