@@ -561,6 +561,10 @@ static void read_layout(module_t *m, const char *dir) {
     char line[256], key[48]; unsigned long v; unsigned seen = 0;
     while (fgets(line, sizeof line, f)) {
         if (sscanf(line, "# %47s %lx", key, &v) != 2) die("%s: the output comes from an old rewriter; rewrite the modules again with dm/tools/patch_nso.py", path);
+        if (!strcmp(key, "CHEAT_SWITCH")) {
+            if (!dm_switch_parse(m, line)) die("%s: invalid switch descriptor", path);
+            continue;
+        }
         if (!strcmp(key, "ARCH")) m->is_arm32 = (v == 0x32 || v == 32);
         else if (!strcmp(key, "TR_CODE_SIZE")) m->tr_code_size = (uint32_t)v;
         else if (!strcmp(key, "FALLBACK_COUNT")) (void)v;

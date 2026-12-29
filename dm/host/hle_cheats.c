@@ -90,6 +90,8 @@
 #define ATM_PROGRAM 0x400      // ... and words of all enabled cheats together (the load report warns past them)
 
 typedef struct {
+    uint8_t *selector;
+    char switch_key[128];
     char name[NAME_MAX];       // the [Name] / {Name} header line, trimmed
     uint32_t ins[INS_MAX];     // the cheat's code words, one program run per pass
     int nins;
@@ -955,6 +957,7 @@ static void states_save(void);
 // dead or label entry, not a master in safe mode (they wait for the player too), not a plain cheat that is off. One
 // place for the pass and for the dry run, which replays the same order
 static int pass_runs(const cheat_t *c, int half) {
+    if (c->selector) return 0;
     if (c->broken || c->dead || c->label) return 0;
     if ((half == 0) != (c->master != 0)) return 0;
     if (half == 0 && atomic_load(&g_safe)) return 0;
@@ -1034,6 +1037,7 @@ static void tick_start(void) {
 
 // The key of a cheat in <build>.enabled and <build>.values: its name, "Name #2" for the second entry of that name, …
 static void cheat_key(const cheat_t *c, char *out, size_t n) {
+    if (c->selector) { snprintf(out, n, "%s", c->switch_key); return; }
     if (c->dup) snprintf(out, n, "%s #%d", c->name, c->dup + 1); else snprintf(out, n, "%s", c->name);
 }
 
@@ -1091,6 +1095,11 @@ static void seen_set(const char *path) {
 // to leave safe mode with. The verdict is taken here, under g_lock; the file itself is written by the files queue, where
 // it checks g_exiting again: a flag queued just before a clean exit must not come back after the exit removed it
 static void running_update(void) {
+    // The guest reads the byte at the gameplay site, not once per frame.
+    for (int i = 0; i < g_ncheat; ++i) {
+        cheat_t *c = &g_cheat[i];
+        if (c->selector) __atomic_store_n(c->selector, c->on && atomic_load(&g_master) && !atomic_load(&g_safe), __ATOMIC_RELEASE);
+    }
 #if TARGET_OS_IPHONE
     return;
 #endif
@@ -1163,10 +1172,13 @@ static int states_parse(FILE *f, uint8_t *want) {
         for (int i = 0; i < g_ncheat && hit < 0; i++) {
             const cheat_t *c = &g_cheat[i];
             char k[NAME_MAX + 16]; cheat_key(c, k, sizeof k);
-            if (!c->master && !c->label && !want[i] && !strcmp(k, s)) hit = i;
+            // Pilot keys omitted only the title. Compare the complete remaining
+            // identity and upgrade to the title-qualified form on the next save.
+            int legacy = c->selector && !strncmp(s, "@switch:", 8) && !strcmp(s + 8, k + 8 + 17);
+            if (!c->master && !c->label && !want[i] && (legacy || !strcmp(k, s))) hit = i;
         }
         for (int i = 0; i < g_ncheat && hit < 0; i++)
-            if (!g_cheat[i].master && !g_cheat[i].label && !want[i] && !strcmp(g_cheat[i].name, s)) hit = i;
+            if (!g_cheat[i].selector && !g_cheat[i].master && !g_cheat[i].label && !want[i] && !strcmp(g_cheat[i].name, s)) hit = i;
         if (hit >= 0) { if (!want[hit]) n++; want[hit] = 1; }
     }
     return n;
@@ -1248,7 +1260,7 @@ static void states_load(void) {
     }
     for (int k = 0; k < g_non; k++)
         for (int i = 0; i < g_ncheat; i++)
-            if (!g_cheat[i].master && !g_cheat[i].label && !strcasecmp(g_cheat[i].name, g_on[k])) g_cheat[i].on = 1;
+            if (!g_cheat[i].selector && !g_cheat[i].master && !g_cheat[i].label && !strcasecmp(g_cheat[i].name, g_on[k])) g_cheat[i].on = 1;
 }
 
 // ---------- typed values the panel may set ("ask") ----------
@@ -1768,7 +1780,51 @@ static void sources_scan(void) {
 
 // (Re)load: choose the file, note the other builds, parse, read the meta file and the values, link pairs, restore the
 // states, build the report. Called at init and from "Reload cheats" (safe mode and the master switch stay as they are)
+struct dm_switch {
+    unsigned long off;
+    char title[17], main[33], module[33], id[33], label[97];
+};
+
+int dm_switch_parse(module_t *m, const char *line) {
+    struct dm_switch d = {0};
+    int n = 0;
+    if (m->nswitch >= 32 || sscanf(line, "# CHEAT_SWITCH\t%lx\t%16[0-9A-F]\t%32[0-9a-f]\t%32[0-9a-f]\t%32[a-z0-9_-]\t%96[^\t\r\n]%n",
+            &d.off, d.title, d.main, d.module, d.id, d.label, &n) != 6 || strcmp(line + n, "\n") ||
+            strlen(d.title) != 16 || strlen(d.main) != 32 || strlen(d.module) != 32) return 0;
+    struct dm_switch *rows = realloc(m->switches, (m->nswitch + 1) * sizeof d);
+    if (!rows) return 0;
+    m->switches = rows;
+    rows[m->nswitch++] = d;
+    return 1;
+}
+
+// NROs stay mapped across unloads. Their data reset stops before the key
+// page; only that module's compiled paths can observe its selectors.
+static void append_switches(void) {
+    const char *main = dm_main_build();
+    for (int i = 0; i < g_nmod; ++i) {
+        module_t *m = &g_mod[i];
+        if (!m->nswitch || !m->base || m->is_arm32 || m->key_page_size != 0x4000 ||
+            m->key_page_off > m->size || m->size - m->key_page_off < 0x8000) continue;
+        uint64_t page = m->key_page_off + 0x4000;
+        if (m->patch_off >= 0 && (uint64_t)m->patch_off < page + 0x4000) continue;
+        for (unsigned j = 0; j < m->nswitch && g_ncheat < CHEAT_MAX; ++j) {
+            const struct dm_switch *d = &m->switches[j];
+            if (d->off != page + j || strcmp(g_tid, d->title) || strcmp(main, d->main) || strcmp(m->build_id, d->module)) continue;
+            cheat_t *c = &g_cheat[g_ncheat++];
+            memset(c, 0, sizeof *c);
+            c->pair = -1;
+            c->selector = m->base + d->off;
+            snprintf(c->switch_key, sizeof c->switch_key, "@switch:%s:%s:%s:%s", g_tid, main, d->module, d->id);
+            snprintf(c->name, sizeof c->name, "%s", d->label);
+            snprintf(c->section, sizeof c->section, "Built-in");
+        }
+    }
+}
+
 static void load_all(void) {
+    for (int i = 0; i < g_ncheat; ++i)
+        if (g_cheat[i].selector) __atomic_store_n(g_cheat[i].selector, 0, __ATOMIC_RELEASE);
     g_ncheat = 0; g_ncand = 0; g_nothers = 0; g_path[0] = 0; g_nskip = 0; g_have_meta = 0;
     g_junk = g_junk_line = g_glued = 0; g_carried[0] = 0; g_version[0] = 0; g_meta_src[0] = 0;
     memset(g_static, 0, sizeof g_static);   // the reference clears its static registers when it loads cheats
@@ -1807,6 +1863,13 @@ static void load_all(void) {
             for (int i = 0; i < g_nothers; i++) { strlcat(list, " ", sizeof list); strlcat(list, g_others[i], sizeof list); }
             LOG("cheats: %s: %d .txt of other builds in the folder:%s", g_dir, g_nothers, list);
         }
+        append_switches();
+        if (g_ncheat) {
+            if (g_dir[0]) mkdir(g_dir, 0755);
+            states_load();
+            atomic_store(&g_active, 1);
+            watch_start();
+        }
         report_build();
         running_update();   // no cheat runs now: a reload that lost its file must not leave the safe-mode flag behind
         return;
@@ -1828,6 +1891,7 @@ static void load_all(void) {
     meta_load(g_path);
     pairs_link();
     values_load();
+    append_switches();
     states_load();
     // the summary: masters are always on, a broken / empty cheat never runs, the rest keep the menu's saved state
     int on = 0, bad = 0, masters = 0, labels = 0;
@@ -2091,7 +2155,8 @@ int dm_cheat_preview(int i, char *out, size_t cap) {
     pthread_mutex_lock(&g_lock);
     cheat_t *c = &g_cheat[i];
     g_dry_out = out; g_dry_cap = cap; g_dry_len = 0; g_dry_writes = 0;
-    if (c->label) dry_line("a label, not a cheat");
+    if (c->selector) dry_line("Built-in switch; changes future gameplay events only");
+    else if (c->label) dry_line("a label, not a cheat");
     else if (c->broken || c->dead) dry_line("does not run:%s", c->why);
     else if (c->nd) {
         unsigned w = type_width(c->type); uint64_t cur = 0; char where[48], now[48], mx[48];

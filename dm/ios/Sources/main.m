@@ -239,13 +239,16 @@ static NSString *program_env(void);
 // The cheats a build shipped (<App>/cheats, stage_resources.sh) into Documents/cheats (writable, so <build>.enabled and
 // <build>.values persist and the Files app can edit them), then DM_CHEATS. Copies a bundled file only when Documents has
 // none of that name, so a player's edited copy is never overwritten. DM_CHEATS points at Documents/cheats whenever that
-// folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files; only when both are
-// absent does it stay unset.
+// folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files. The folder is
+// always created so built-in CHEAT_SWITCH descriptors can be discovered on a first launch.
 static void cheats_boot(NSString *res, NSString *doc) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
     NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
     NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
+    // Always create and expose the folder: built-in CHEAT_SWITCH descriptors do not
+    // carry a traditional .txt file, but the host still needs DM_CHEATS set to load them.
+    [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
     for (NSString *f in files) {   // copy files (not a stray folder) only when Documents has none of that name
         BOOL dir = NO;
         if ([fm fileExistsAtPath:[bundleCheats stringByAppendingPathComponent:f] isDirectory:&dir] && dir) continue;
@@ -254,8 +257,7 @@ static void cheats_boot(NSString *res, NSString *doc) {
         [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
         [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
     }
-    if (files.count || [fm fileExistsAtPath:dest])
-        setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
+    setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
 }
 static int boot_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;

@@ -2506,11 +2506,12 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
     PROG.set(step=', '.join(mods) + (f' and {len(nros)} NROs' if nros else ''), done=0, total=len(names), unit='modules')
     cores = max(2, os.cpu_count() or 4)
     jobs = max(1, min(cores, 2 * cores // max(1, len(names))))   # patch_nso.py workers per module, so parallel rewrites don't oversubscribe
+    switch_main = build_id(src['main']) if 'main' in src else ''
     rewrite_env = dict(env, DM_REWRITE_J=str(workers if workers is not None else jobs))
     try:
         proc_group.run_parallel(
             names, cores,
-            lambda m: [str(py), str(repo / 'dm/tools/patch_nso.py'), str(src[m]), str(tmp), m],
+            lambda m: [str(py), str(repo / 'dm/tools/patch_nso.py'), str(src[m]), str(tmp), m, switch_main],
             lambda m: logs / f'rewrite_{m}.log',
             env=rewrite_env, tool='patch_nso.py',
             on_done=lambda done: PROG.set(done=done),
