@@ -723,6 +723,61 @@ int main(int argc, char **argv) {
     rm("1111111111111111.txt"); load_all();
     CHECK(!dm_cheats_found() && !exists(".cheats-running-0100000000000000"), "a reload that finds no file removes the flag: nothing runs now");
 
+    // Built switches have private selector bytes, not VM programs or text writes.
+    {
+        uint8_t *page = calloc(1, 0x14000);
+        uint8_t *saved = m->base; m->base = page; m->size = 0x14000;
+        const char *bid = m->build_id;
+        char line[256];
+        snprintf(line, sizeof line, "# CHEAT_SWITCH\t0x10000\t0100000000000000\t%s\t%s\thp\tHP\n", bid, bid);
+        CHECK(dm_switch_parse(m, line), "parse built HP");
+        snprintf(line, sizeof line, "# CHEAT_SWITCH\t0x10001\t0100000000000000\t%s\t%s\tgil\tGil\n", bid, bid);
+        CHECK(dm_switch_parse(m, line), "parse built gil");
+        snprintf(line, sizeof line, "# CHEAT_SWITCH\t0x10002\t0100000000000000\t%s\t%032d\twrong\tWrong\n", bid, 0);
+        CHECK(dm_switch_parse(m, line), "parse mismatched module");
+        snprintf(line, sizeof line, "# CHEAT_SWITCH\t0x10003\t0100000000000001\t%s\t%s\tother\tOther\n", bid, bid);
+        CHECK(dm_switch_parse(m, line), "parse other title");
+        load_all();
+        CHECK(at("Other", 0) < 0 && !page[0x10003], "wrong title cannot expose or apply a switch");
+        if (g_ncheat != 2) return 1;
+        load_all();
+        CHECK(dm_cheats_found() && g_ncheat == 2 && at("Wrong", 0) < 0, "built rows without TXT, module verified");
+        dm_cheat_toggle(at("HP", 0));
+        CHECK(page[0x10000] == 1 && !page[0x10001], "independent switches");
+        CHECK(!strcmp(get("1111111111111111.enabled"), "@switch:0100000000000000:1111111111111111aaaaaaaaaaaaaaaa:1111111111111111aaaaaaaaaaaaaaaa:hp\n"), "persist full identity");
+        module_t prev = *s;
+        s->base = calloc(1, 0xc000); s->size = 0xc000;
+        strcpy(s->build_id, "2222222222222222bbbbbbbbbbbbbbbb");
+        snprintf(line, sizeof line, "# CHEAT_SWITCH\t0x8000\t0100000000000000\t%s\t%s\thp\tHP\n", bid, s->build_id);
+        CHECK(dm_switch_parse(s, line), "same name in another module");
+        load_all();
+        CHECK(g_ncheat == 3 && page[0x10000] && !s->base[0x8000], "restart restores only the matching module");
+        dm_cheat_toggle(at("HP", 1));
+        dm_cheat_toggle(at("Gil", 0));
+        dm_cheats_master_set(0);
+        CHECK(!page[0x10000] && !page[0x10001] && !s->base[0x8000], "master clears every module");
+        dm_cheats_master_set(1);
+        CHECK(page[0x10000] && page[0x10001] && s->base[0x8000], "master restores independent module selections");
+        files_drain();  // Finish the two queued toggles before replacing their state with a pilot file.
+        snprintf(line, sizeof line, "@switch:%s:%s:hp\n", bid, s->build_id);
+        put("1111111111111111.enabled", line); load_all();
+        CHECK(!page[0x10000] && s->base[0x8000], "legacy key matches exact module only");
+        snprintf(line, sizeof line, "@switch:0100000000000001:%s:%s:hp\n", bid, bid);
+        put("1111111111111111.enabled", line); load_all();
+        CHECK(!page[0x10000] && !s->base[0x8000], "wrong title preference ignored");
+        s->nswitch = 0; load_all(); free(s->switches); free(s->base); *s = prev;
+        dm_cheat_toggle(at("HP", 0));
+        dm_cheats_master_set(0); CHECK(!page[0x10000], "master stops switches");
+        dm_cheats_master_set(1); CHECK(page[0x10000], "master restores switches");
+        put("1111111111111111.txt", "[R]\n04000000 000043F8 00000001\n");
+        dm_cheats_reload();
+        CHECK(g_ncheat == 3 && page[0x10000] && at("R", 0) >= 0, "mixed reload preserves built preference");
+        put("1111111111111111.enabled", "Gil\n"); dm_cheats_reload();
+        CHECK(!page[0x10000] && !page[0x10001], "reload clears old selectors; label cannot enable a switch");
+        free(m->switches); m->switches = NULL; m->nswitch = 0;
+        load_all(); m->base = saved; m->size = IMG; free(page);
+    }
+
     // ---- Atmosphère's limits in the report ----
     size_t cap = 0x200 * 9 + 64; char *big = malloc(cap); size_t o = (size_t)snprintf(big, cap, "[Big]\n");
     for (int k = 0; k < 0x200; k++) o += (size_t)snprintf(big + o, cap - o, "20000000\n");

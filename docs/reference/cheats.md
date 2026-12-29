@@ -233,6 +233,13 @@ The host side is what [docs/development.md, Cheats](../development.md#cheats) st
 | Frozen addresses | `dmnt:cht` list, written after each pass | no such list; `freeze` is compiled into cheats, plus host-only never-decrease | different | Overlay freezes have no equivalent; compiled freezes behave like cheats. |
 | Writes into main's code | allowed by the debug write SVC | on the Mac, through a writable alias of the image, with an icache flush, except into a word the rewriter changed or moved (`main.changed.tsv`: its sites, cuts, lock acquires, and the windows and spin waits that run from copies), which turns the cheat off with the reason; refused whole without that list (modules from an older rewriter). On the iPhone never: its code pages are the app's signed pages | different | Most code patches apply on the Mac. One that writes over a rewritten word, often the off half of a pair putting the Switch's original instruction back over the rewriter's branch, would undo the site (an SVC or TLS read running natively) or never run, so it stays off. On the iPhone only data cheats run. |
 
+## Built-in switches for signed code
+
+- **Symptom:** A code-writing TXT cheat cannot be toggled on iPhone, and a periodic data write may be too late to prevent damage.
+- **Cause:** Signed instructions cannot be changed while running. The gameplay module can also be a separate NRO, not main.
+- **Fix:** Define `CHEAT_SWITCHES` in the trusted profile's `patches.py`, keyed by `(title ID, main build ID, module build ID)`. Each feature contains a stable ID, display label and sites `(module offset, expected word, replacement words)`. The rewriter checks the sites together, reserves a separate data byte per emitted feature and builds both paths before signing. It skips modules already using the state page. The loader reads `CHEAT_SWITCH` descriptors; the existing Cheats list exposes them as Built-in even without TXT. Master off selects the original path. This affects future events, not values already saved. Adding new behavior requires rebuilding, not importing native code from Documents.
+- **Found on:** [Final Fantasy X, highway boss](../../dm/games/0100FE500D0CA000/README.md#mac-gameplay).
+
 ## Porting cheats between builds
 
 ### Pointer bases in .bss refused as outside the image

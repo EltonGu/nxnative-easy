@@ -24,7 +24,7 @@ if capstone.cs_version()[0] != 5:   # the rewriter uses Capstone 5's names (CS_A
     sys.exit(f'[RED] Capstone {capstone.__version__} is unsupported; the rewriter requires Capstone 5.x. Run: {shlex.join([sys.executable, "-m", "pip", "install", "capstone>=5,<6"])}')
 from capstone import *
 from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
-import exefs_patch, fps_target, mod_layout, nso, nso_asm, nso_code, nso_syms
+import cheat_switch, exefs_patch, fps_target, mod_layout, nso, nso_asm, nso_code, nso_syms
 from nso_asm import *   # the instruction encoders (B, ADRP, LDRX, ...), shared with the per-build patch files
 
 # The NSP script terminates a failed or cancelled rewrite with SIGTERM. Exit through the pool's context manager so it reaps the workers too.
@@ -159,7 +159,7 @@ patch_paths = {}
 for path in PATCH_FILES: patch_paths.setdefault(os.path.realpath(path), path)   # repeated roots and symlinks name the same file, not competing build claims
 PATCH_FILES = list(patch_paths.values())
 def load_patches():
-    tables, where = {'CUTS': {}, 'ALIAS_CUTS': {}, 'OBS': {}, 'FRAME_STEP': {}, 'STUBS': {}, 'MATCH_CUTS': {}, 'MATCH_FRAME_STEP': {}, 'MATCH_STUBS': {}, 'SDK_MATCH_CUTS': {}, 'SDK_MATCH_STUBS': {}, 'CAPABILITIES': {}}, {}
+    tables, where = {'CHEAT_SWITCHES': {}, 'CUTS': {}, 'ALIAS_CUTS': {}, 'OBS': {}, 'FRAME_STEP': {}, 'STUBS': {}, 'MATCH_CUTS': {}, 'MATCH_FRAME_STEP': {}, 'MATCH_STUBS': {}, 'SDK_MATCH_CUTS': {}, 'SDK_MATCH_STUBS': {}, 'CAPABILITIES': {}}, {}
     for n, path in enumerate(PATCH_FILES):
         spec = importlib.util.spec_from_file_location(f'patches_{n}', path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
         for kind, table in tables.items():
@@ -265,7 +265,13 @@ if FPS_CUTS and TIMING_PAGE - min(0, PATCH_OFF) >= 1 << 32:
 HAS_STUB_SCRATCH = any(r.get('scratch') for r, *_ in STUB_MATCHES + SHARED_STUB_MATCHES)
 if HAS_STUB_SCRATCH and TIMING_PAGE - min(0, PATCH_OFF) >= 1 << 32:
     sys.exit(f'[RED] {NAME}: stub scratch page is out of range')
-if HAS_FRAME_STEP or LIQUID_SITES or LEVEL5_STARTUP or FPS_CUTS or HAS_STUB_SCRATCH:
+# Switches own the state page exclusively. Never reuse frame-step or scratch slots.
+SWITCH_MAIN = BUILD_ID if NAME == 'main' else (sys.argv[4] if len(sys.argv) > 4 else '')
+SWITCHES = []
+if not (HAS_FRAME_STEP or LIQUID_SITES or LEVEL5_STARTUP or FPS_CUTS or HAS_STUB_SCRATCH or TWO) and TIMING_PAGE - min(0, PATCH_OFF) < 1 << 32:
+    SWITCHES = cheat_switch.plan_switches(PATCHES['CHEAT_SWITCHES'], SWITCH_MAIN, BUILD_ID,
+                                           memoryview(IMG)[:TEXT_END], ())
+if HAS_FRAME_STEP or LIQUID_SITES or LEVEL5_STARTUP or FPS_CUTS or HAS_STUB_SCRATCH or SWITCHES:
     if FAR: IMAGE_SIZE = TIMING_PAGE + 0x4000
     elif PATCH_OFF == TIMING_PAGE: PATCH_OFF += 0x10000
 ALIAS_APPLIED = [c for c in cuts if c[0] in ALIAS_OFFS]
@@ -2289,6 +2295,25 @@ for g in spin_regions: spin_emit(g)
 if os.environ.get('DM_SPIN_LIST'):
     for T, bes, n in spin_sites: print(f'{NAME} spin wait {T:#x} ({n} instructions), back-edges ' + ' '.join(f'{b:#x}' for b in bes))
 
+# Resolve last so a cut, copied window or spin rewrite wins over the entire feature.
+switch_rows = []
+for key, label, sites in SWITCHES:
+    def available(off, original):
+        return (code_ok(off) and off not in kinds and not in_windows(off)
+                and not any(a <= off < a + len(old) // 2 for a, old, _, _ in cuts)
+                and not any(o in globals().get('EXEFS_WRITTEN', ()) for o in range(off, off + 4))
+                and struct.unpack_from('<I', IMG, off)[0] == original)
+    if len(switch_rows) >= 32 or not all(available(o, w) for o, w, _ in sites):
+        continue
+    selector = TIMING_PAGE + len(switch_rows)
+    for off, original, replacements in sites:
+        use_area(off)
+        entry = here()
+        for word in cheat_switch.trampoline(off, entry, selector, original, replacements):
+            emit(word)
+        stub_put(off, [BX(off, entry)], 'switch: ' + key, 'cheat_switch')
+    switch_rows.append((selector, key, label))
+
 os.makedirs(outdir, exist_ok=True)
 P = lambda ext: os.path.join(outdir, f'{NAME}.{ext}')
 patch = patch_front
@@ -2366,6 +2391,8 @@ with open(P('fixups.tsv'), 'w') as f:
         if CRYENGINE_FPS[1] is not None:
             f.write(f'# CRY_RENDER_PERIOD\t{CRYENGINE_FPS[1]:#x}\n')
     if LEVEL5_STARTUP: f.write(f'# FPS_STARTUP_INTERVAL\t{TIMING_PAGE:#x}\n')
+    for selector, key, label in switch_rows:
+        f.write(cheat_switch.descriptor(selector, SWITCH_MAIN, BUILD_ID, key, label))
     if FPS_CUTS: f.write(f'# FPS_CUT_MODE\t{TIMING_PAGE:#x}\n')
     if LIQUID_SITES: f.write(f'# LIQUID_RENDER_PERIOD\t{TIMING_PAGE:#x}\n')
     if MONOLITH_INTERVAL is not None: f.write(f'# MONOLITH_INTERVAL\t{MONOLITH_INTERVAL:#x}\n')   # native wait and simulation interval (monolith_fps.py)

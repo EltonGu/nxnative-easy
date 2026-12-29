@@ -131,6 +131,8 @@ typedef struct {
     uint64_t criterion_mode_off, criterion_step_ptr;   // Criterion's 60 fps mode flag and game step/timer root pointer (fps_target.py); 0 = none
     uint32_t criterion_ticks_off;   // ticks/10 (+0) and ticks (+8) offsets within [criterion_step_ptr]
     uint64_t fps_startup_interval;   // timing-page byte the engine's startup interval read selects; 0 = no stub
+    struct dm_switch *switches;
+    unsigned nswitch;
     uint64_t fps_cut_mode;     // timing-page byte selecting runtime 60 fps MATCH_CUTS (1 = 60 fps, 0 = original); 0 = none
     uint64_t fps_low_rate_flag; // 1-byte <40 fps mode flag in main's writable data paired with fps_target_ptr (Anvil, fps_target.py); 0 = none
     uint32_t fps_target_field;
@@ -187,6 +189,7 @@ typedef struct {
     arm32_mod_desc_t arm32_desc;
 } module_t;
 
+int dm_switch_parse(module_t *m, const char *line);
 extern module_t *g_mod;         // allocated once from the NSO list and NRO manifest; module addresses stay stable
 extern int g_nmod;
 // main's build ID (empty if none): code with fixed addresses in a game's module runs only on the build they were found in
