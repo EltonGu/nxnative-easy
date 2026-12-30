@@ -31,7 +31,31 @@ def _safe(word):
     return word & 0x3f800000 == 0x11000000 and (word >> 5) & 31 not in (18, 29, 30, 31)
 
 
+def _check_site(sites):
+    if (not isinstance(sites, list) or len(sites) != 1 or not isinstance(sites[0], list)
+            or len(sites[0]) != 3):
+        raise InstructionRefusal('single instruction site required')
+    off, original, enabled = sites[0]
+    if type(off) is not int or off < 0 or off % 4:
+        raise InstructionRefusal('invalid instruction alignment')
+    if not isinstance(enabled, list) or len(enabled) != 1:
+        raise InstructionRefusal('single replacement word required')
+    if (not _safe(original) or not _safe(enabled[0]) or original == enabled[0]
+            or (enabled[0] != 0xd503201f and (enabled[0] ^ original) & 0x8000001f)):
+        raise InstructionRefusal('unsupported instruction preservation')
+
+
+def _check_feature(key, label, source):
+    if (not isinstance(key, str) or not re.fullmatch('[a-z0-9_-]{1,32}', key)
+            or not isinstance(label, str) or not label.strip() or not label.isprintable()
+            or len(label.encode()) > 96 or not isinstance(source, str)
+            or not re.fullmatch('[0-9a-f]{64}', source)):
+        raise InstructionRefusal('invalid feature identity')
+
+
 def checked_group(row, module, occupied):
+    if not isinstance(row, dict):
+        raise InstructionRefusal('invalid IR')
     identity = row.get('identity') or {}
     bid = module.build_id[:16].hex()
     title = os.path.basename(os.environ.get('DM_GAME', '').rstrip('/')).upper()
@@ -40,11 +64,7 @@ def checked_group(row, module, occupied):
             or identity.get('bindings') != [dict(module='main', build_id=bid)]):
         raise InstructionRefusal('wrong title/main/module identity')
     key, label = row.get('id'), row.get('label')
-    if (not isinstance(key, str) or not re.fullmatch('[a-z0-9_-]{1,32}', key)
-            or not isinstance(label, str) or not label.strip() or not label.isprintable()
-            or len(label.encode()) > 96 or not isinstance(row.get('source_sha256'), str)
-            or not re.fullmatch('[0-9a-f]{64}', row['source_sha256'])):
-        raise InstructionRefusal('invalid feature identity')
+    _check_feature(key, label, row.get('source_sha256'))
     ops = row.get('operations')
     if not isinstance(ops, list) or len(ops) != 1 or not isinstance(ops[0], dict):
         raise InstructionRefusal('single instruction required')
@@ -66,10 +86,9 @@ def checked_group(row, module, occupied):
         raise InstructionRefusal('changed original word')
     if ('main', off) in occupied:
         raise InstructionRefusal('selected site conflict')
-    if (not _safe(original[0]) or not _safe(enabled[0]) or original == enabled
-            or (enabled[0] != 0xd503201f and (enabled[0] ^ original[0]) & 0x8000001f)):
-        raise InstructionRefusal('unsupported instruction preservation')
-    return [key, label, [[off, original[0], enabled]]]
+    sites = [[off, original[0], enabled]]
+    _check_site(sites)
+    return [key, label, sites]
 
 
 def validate_instruction_sites(ir_record: dict, module: object, occupied: set[tuple[str, int]]) -> tuple[bool, str]:
@@ -81,9 +100,16 @@ def validate_instruction_sites(ir_record: dict, module: object, occupied: set[tu
 
 
 def descriptor_group(program, item):
+    if (not isinstance(program, dict) or not isinstance(item, dict)
+            or not isinstance(program.get('title_id'), str) or not isinstance(program.get('main_build_id'), str)
+            or not isinstance(program.get('modules'), list)
+            or any(not isinstance(b, dict) or 'build_id' not in b for b in program['modules'])):
+        raise InstructionRefusal('invalid generated program or descriptor')
     title, bid = program['title_id'], program['main_build_id']
     binding = dict(module='main', build_id=bid)
     group = [item.get('feature_id'), item.get('label'), item.get('sites')]
+    _check_feature(group[0], group[1], item.get('source_sha256'))
+    _check_site(group[2])
     selector = item.get('selector')
     if (not re.fullmatch('[0-9A-F]{16}', title) or not re.fullmatch('[0-9a-f]{32}', bid)
             or (item.get('title_id'), item.get('main_build_id'), item.get('module_build_id')) != (title, bid, bid)
@@ -127,8 +153,13 @@ def build_instruction_switch(ir_record: dict, module_path: Path, output_dir: Pat
         key, label, sites = group = checked_group(ir_record, module, selected_sites or set())
         bid = module.build_id[:16].hex()
         title = ir_record['identity']['title_id']
-        _check_changed(output_dir / 'main.changed.tsv', bid, sites[0][0])
-        if any(output_dir.glob('main.*')):
+        try:
+            serialized = json.dumps(ir_record, allow_nan=False)
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise InstructionRefusal('invalid IR serialization') from exc
+        baseline = output_dir / 'main.changed.tsv'
+        _check_changed(baseline, bid, sites[0][0])
+        if any(path != baseline for path in output_dir.glob('main.*')):
             raise InstructionRefusal('candidate output conflict')
         source = cheat_switch.digest(group)
         plan = dict(platform='ios', title_id=title, main_build_id=bid, review_sha256=ir_record['source_sha256'],
@@ -138,7 +169,7 @@ def build_instruction_switch(ir_record: dict, module_path: Path, output_dir: Pat
             folder = Path(tmp)
             selection, candidate = folder / 'plan.json', folder / 'candidate.json'
             selection.write_text(json.dumps(plan))
-            candidate.write_text(json.dumps(ir_record))
+            candidate.write_text(serialized)
             result = subprocess.run([sys.executable, '-B', Path(__file__).with_name('patch_nso.py'),
                                      module_path, folder, 'main', bid, selection, candidate], capture_output=True)
             if result.returncode:
@@ -148,6 +179,8 @@ def build_instruction_switch(ir_record: dict, module_path: Path, output_dir: Pat
             feature = dict(label=label, source_sha256=source, _sites=sites, payload=payload)
             verify_module(folder, 'main', bid, [feature], dict(plan, plan_sha256=cheat_switch.digest(plan)))
             for path in folder.glob('main.*'):
+                if path.name == baseline.name and baseline.exists():
+                    continue  # This is caller-supplied input, not a previous candidate.
                 path.rename(output_dir / path.name)
         return dict(feature_id=key, label=label, module='main', title_id=title, main_build_id=bid,
                     module_build_id=bid, selector=payload['selector'], sites=sites, group_sha256=source,

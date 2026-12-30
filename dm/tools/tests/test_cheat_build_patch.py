@@ -69,6 +69,41 @@ class InstructionSwitch(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 cheat_switch.generated_catalog(program, {}, [dict(result, **{field: None})])
 
+    def test_consistent_digest_does_not_authorize_unsafe_site(self):
+        result = self.build()
+        program = dict(title_id=TITLE, main_build_id=BID, modules=[self.binding])
+        for sites in ([[9, SUB, [NOP]]], [[8, SUB, [NOP, 0x14000001]]], [[8, SUB, [0x14000001]]],
+                      [[8, SUB, [NOP]], [12, SUB, [NOP]]], [[8, 0xd65f03c0, [NOP]]], []):
+            bad = dict(result, sites=sites, group_sha256=cheat_switch.digest(['hp', 'HP', sites]))
+            with self.subTest(sites=sites), self.assertRaises(backend.InstructionRefusal):
+                cheat_switch.generated_catalog(program, {}, [bad])
+
+    def test_malformed_inputs(self):
+        for item in (None, 42, []):
+            with self.subTest(item=item):
+                with self.assertRaisesRegex(backend.InstructionRefusal, 'invalid IR'):
+                    backend.build_instruction_switch(item, self.src, self.out)
+                self.assertEqual(backend.validate_instruction_sites(item, self.module, set()), (False, 'invalid IR'))
+        for item in (object(), float('nan')):
+            with patch.dict(self.row, extra=item), self.assertRaisesRegex(backend.InstructionRefusal, 'serialization'):
+                self.build()
+        program = dict(title_id=TITLE, main_build_id=BID, modules=[self.binding])
+        descriptor = self.build()
+        for args in ((None, {}, [descriptor]), ({}, {}, [descriptor]), (dict(program, modules=[None]), {}, [descriptor]),
+                     (program, {}, [None]), (program, None, [descriptor]), (program, {}, None),
+                     (program, {'CHEAT_SWITCHES': []}, [descriptor])):
+            with self.subTest(args=args), self.assertRaisesRegex(backend.InstructionRefusal, 'invalid'):
+                cheat_switch.generated_catalog(*args)
+
+    def test_disjoint_baseline_preserved(self):
+        self.out.mkdir()
+        baseline = self.out / 'main.changed.tsv'
+        contents = f'# BUILD_ID\t{BID}\n0xc\t0x4\n'
+        baseline.write_text(contents)
+        self.assertEqual(self.build()['sites'], [[8, SUB, [NOP]]])
+        self.assertEqual(baseline.read_text(), contents)
+        self.assertTrue((self.out / 'main.patched.bin').is_file())
+
     def test_existing_profile_overlap(self):
         profile = {(TITLE, BID, BID): [('other', 'Other', [[8, SUB, [NOP]]])]}
         (self.src.parent / TITLE / 'patches.py').write_text(f'CHEAT_SWITCHES = {profile!r}\n')

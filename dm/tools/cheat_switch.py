@@ -51,14 +51,26 @@ def descriptor(selector, main_bid, module_bid, key, label):
 
 def generated_catalog(program, profile, descriptors):
     """Feed audited candidates into the ordinary review path; never grant a review."""
-    from cheat_build_patch import descriptor_group
+    from cheat_build_patch import InstructionRefusal
+    try:
+        if not isinstance(descriptors, (list, tuple)) or not isinstance(program, dict):
+            raise InstructionRefusal('invalid generated catalog')
+        return _generated_catalog(program, profile, descriptors)
+    except InstructionRefusal:
+        raise
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise InstructionRefusal('invalid generated catalog') from exc
+
+
+def _generated_catalog(program, profile, descriptors):
+    from cheat_build_patch import descriptor_group, InstructionRefusal
     groups = {identity: list(rows) for identity, rows in profile.get('CHEAT_SWITCHES', {}).items()}
     for item in descriptors:
         identity, group = descriptor_group(program, item)
         rows = groups.setdefault(identity, [])
         if any(key == group[0] or any(s[0] == group[2][0][0] for s in sites)
                for key, _, sites in rows):
-            raise ValueError('generated switch conflict')
+            raise InstructionRefusal('generated switch conflict')
         rows.append(group)
     return catalog(program, dict(profile, CHEAT_SWITCHES=groups))
 
