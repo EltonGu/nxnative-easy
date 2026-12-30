@@ -53,11 +53,61 @@ def audit(root: Path, build_id: str) -> dict[str, object]:
     }
 
 
+def check_package_policy(manifest, report, package_mode):
+    """Cross-check external classification against the actual executable record union."""
+    from cheat_ir import audit_summary
+    from cheat_orchestration import MARKER, PENDING, candidate_notes, filter_package_records
+    program = report['program']
+    if report['version'] != 1 or any(program.get(k, '') != manifest.get(k, '') for k in
+            ('title_id', 'main_build_id', 'platform', 'embed_tag', 'modules', 'review_sha256')):
+        raise ValueError('wrong cheat audit identity')
+    rows = report['records']
+    summary = report['summary']
+    if summary.get('package_mode') != package_mode or any(summary.get(k) != v for k, v in audit_summary(rows).items()):
+        raise ValueError('wrong cheat audit mode or totals')
+    if 'retained' in summary and summary['retained'] != sum(r['retained'] for r in rows):
+        raise ValueError('wrong retained count')
+    kept, _ = filter_package_records(rows, platform=manifest['platform'], package_mode=package_mode)
+    allowed = {r['source_key'] for r in kept}
+    actual = {key: f['backend'] for f in manifest['features'] for key in f['payload']['records']}
+    retained = {r['source_key'] for r in rows if r['retained']}
+    if retained != set(actual) or not retained <= allowed or len(retained) != sum(r['retained'] for r in rows):
+        raise ValueError('cheat audit retention mismatch')
+    for row in rows:
+        if not row['retained']:
+            continue
+        if row['backend'] != actual[row['source_key']] or not retained.issuperset(row.get('dependencies', [])):
+            raise ValueError('cheat audit payload mismatch')
+        if row['status'] == PENDING and (row.get('marker') != MARKER or row['backend'] != 'precompiled_switch'):
+            raise ValueError('unmarked pending iOS build patch')
+    if report.get('candidate_notes') != candidate_notes(rows):
+        raise ValueError('missing or stale candidate notes')
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="work folder or unpacked app to inspect")
     parser.add_argument("--build-id", required=True, help="main NSO build ID, first 16 hex digits")
+    parser.add_argument('--package-mode', choices=('production', 'development', 'candidate'))
+    parser.add_argument('--cheat-audit', type=Path, help='independent coverage report for package policy')
     args = parser.parse_args(argv)
+    if args.package_mode or args.cheat_audit:
+        if not getattr(args, 'expected_manifest', None) or not args.cheat_audit:
+            parser.error('package policy requires --expected-manifest and --cheat-audit')
+        if args.cheat_audit.resolve().is_relative_to(args.root.resolve()):
+            parser.error('cheat audit must come from outside package')
+        try:
+            expected = _load(args.expected_manifest)
+            report = _load(args.cheat_audit)
+            programs = expected.get('programs', [expected])
+            reports = report.get('programs', [report])
+            if len(reports) != len(programs):
+                raise ValueError('wrong number of cheat audits')
+            for manifest, audit_record in zip(programs, reports):
+                check_package_policy(manifest, audit_record, args.package_mode or 'production')
+        except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
+            print(f'cheat-package-check: ERROR: {exc}', file=sys.stderr)
+            return 2
     try:
         result = audit(args.root, args.build_id)
     except (OSError, ValueError) as exc:

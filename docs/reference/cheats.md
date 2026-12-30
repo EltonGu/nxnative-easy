@@ -244,6 +244,17 @@ The iOS gate has four separate cases:
 
 This gate supersedes any blanket rule that labels every code-related effect as an iOS exclusion: runtime code writes remain excluded, while pre-signed `CHEAT_SWITCH` paths are allowed under their exact-build checks.
 
+### Coverage and package modes
+
+`prepare_release_features` writes a version-1 `<destination>.audit.json` beside, not inside, staged resources. Count source records, not menu entries: a shared dependency appears once. The report records source keys, ordinals, IDs, labels, operations, build and review evidence, retention, refusal reasons and totals by status and platform. Only executable features and their required payload records belong in the version-1 manifest; diagnostic labels and reasons do not belong in the panel.
+
+- `ios-runtime-ready` requires the exact-build writable-data and executor evidence above. `ios-build-patch-ready` requires an exact title, full main and module IDs, original words and aligned text sites, no rewritten or conflicting sites, validated selector, descriptor, fixups and payload, plus matching-build behavior and disabled-state restoration for release.
+- `ios-build-patch-pending-test` means the static checks passed but matching-build device validation is outstanding. Mark it in the trusted switch review's `status`. **Production (default) excludes it before rewrite.** Development and candidate may retain it only with the explicit awaiting-validation marker and `candidate_notes` entry in the report; copy those notes into the candidate handoff. Do not promote until enabled behavior and restoration have both been verified.
+- `mac-runtime-ready` (IR: `mac-data-ready` or `mac-code-ready`) and `mac-only` require Mac executor checks and the changed-word guard for code. Mac does not inherit iOS approval.
+- `unsupported-static` means missing proof or unsupported operations; `unsupported-platform` means a forbidden mechanism; `conflict` means incompatible features or sites. These and unknown statuses remain report-only, as do groups missing required records.
+
+For policy certification, pass `--expected-manifest EXPECTED --cheat-audit REPORT --package-mode production` to `cheat_package_check.py` with the unpacked root. Use `candidate` or `development` only for test builds. Both inputs must be external; tagged programs use parallel `programs` arrays. The legacy manifest-only check verifies resources but cannot establish device-test status. `--build-id` is inventory only.
+
 ## Built-in switches for signed code
 
 - **Symptom:** A code-writing TXT cheat cannot be toggled on iPhone, and a periodic data write may be too late to prevent damage.

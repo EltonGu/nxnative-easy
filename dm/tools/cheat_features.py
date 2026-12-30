@@ -366,6 +366,16 @@ def prepare(program: dict, sources: dict, profile: dict, rows: list[dict]):
     draft, rejected = resolve(program, rows + switches, reviews)
     from cheat_ir import classify_rows
     ir_records, ir_rejected = classify_rows(program, rows + switches, reviews, platform=program['platform'])
+    # Only trusted switch reviews can narrow legacy switch admission. TXT metadata
+    # cannot promote a rejected record to a signed patch.
+    for item in ir_records:
+        review = reviews.get('records', {}).get(item['source_key'], {})
+        if program['platform'] == 'ios' and item['backend'] == 'precompiled_switch' and item['status'] == 'ios-runtime-ready':
+            item['status'] = review.get('status', 'ios-build-patch-ready')
+        if review.get('id'):
+            item['id'] = reviews.get('aliases', {}).get(review['id'], review['id'])
+        if review.get('bindings'):
+            item['identity']['bindings'] = review['bindings']
     draft['_ir_records'] = ir_records
     draft['_ir_rejected'] = ir_rejected
     if program.get('arch') == 'arm32' and (draft['features'] or late):
@@ -408,7 +418,8 @@ def finalize(draft: dict, modules: Path, resources: Path) -> dict:
     """Verify stamped rewrite outputs and filtered files, before copying or embedding."""
     from cheat_release import finalize_program
     try:
-        return finalize_program(draft, Path(modules), Path(resources))
+        return finalize_program({k: v for k, v in draft.items() if not k.startswith('_ir_')},
+                                Path(modules), Path(resources))
     except (OSError, KeyError, TypeError) as exc:
         raise ValueError(f'invalid release inputs: {exc}') from exc
 
