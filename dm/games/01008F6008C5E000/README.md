@@ -138,7 +138,7 @@ adjusting the script's frame-time value. [PokeV-Recomp #48](https://github.com/d
 
 ## Cheat audit
 
-The exact Violet 4.0.0 source was audited row by row: [cheat coverage report](../../../docs/reports/cheats/01008F6008C5E000-709bfd6611529864-v4.0.0.md). The report accounts for 65 substantive `source.cheats.toml` rows (81 entries minus 16 section placeholders). Four Mac candidates and one iOS data candidate remain pending behavior and disabled restoration tests; no cheat switch is enabled in this profile yet.
+The exact Violet 4.0.0 source was audited row by row: [cheat coverage report](../../../docs/reports/cheats/01008F6008C5E000-709bfd6611529864-v4.0.0.md). The sibling TXT contains 65 substantive rows (81 headers minus 16 section placeholders). One iOS development switch was generated and statically checked. Its behavior and disabled restoration remain untested. The pilot retains no release features on either platform.
 
 ## Open
 
