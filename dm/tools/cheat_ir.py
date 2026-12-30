@@ -15,8 +15,8 @@ UNSUPPORTED_STATIC = 'unsupported-static'
 _OPERATION_NAMES = {
     'store_static': 'data_write',
     'store_pointer': 'data_write',
-    'load': 'data_write',
-    'compare': 'data_write',
+    'load': 'load',
+    'compare': 'compare',
 }
 
 
@@ -71,7 +71,15 @@ def classify_rows(program: dict, rows: list[dict], reviews: dict, *, platform: s
     import cheat_features
 
     effective = dict(program, platform=platform)
-    draft, resolver_rejected = cheat_features.resolve(effective, rows, reviews or {})
+    source_keys = [row.get('key') for row in rows]
+    duplicate_keys = {key for key in source_keys if source_keys.count(key) > 1}
+    ids = [row.get('id') for row in rows]
+    duplicate_ids = {ident for ident in ids if ident and ids.count(ident) > 1}
+    unique_rows = []
+    for row in rows:
+        if row.get('key') not in {item.get('key') for item in unique_rows}:
+            unique_rows.append(row)
+    draft, resolver_rejected = cheat_features.resolve(effective, unique_rows, reviews or {})
     rejected_by_key = {item.get('key'): item for item in resolver_rejected}
     accepted = {
         key
@@ -82,13 +90,28 @@ def classify_rows(program: dict, rows: list[dict], reviews: dict, *, platform: s
     for row in rows:
         key = row.get('key')
         review = (reviews or {}).get('records', {}).get(key, {})
-        code = any(target.get('kind') == 'code' for target in review.get('targets', []))
+        target_kinds = {target.get('kind') for target in review.get('targets', [])}
+        if len(target_kinds.intersection({'code', 'data'})) > 1:
+            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC,
+                                 'mixed code and data targets'))
+            continue
+        if key in duplicate_keys:
+            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, 'duplicate source key'))
+            continue
+        if row.get('id') in duplicate_ids:
+            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, 'duplicate stable ID'))
+            continue
+        code = target_kinds == {'code'}
         op = _operation(row, code=code)
         if not op:
             item = _base(row, effective, platform, UNSUPPORTED_STATIC, 'unknown operation')
             rejected.append(item)
             continue
         if key in accepted:
+            if platform == 'ios' and code:
+                rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC,
+                                     'code target unsupported on ios', operations=op))
+                continue
             status = MAC_CODE_READY if platform == 'mac' and code else (
                 MAC_DATA_READY if platform == 'mac' else IOS_RUNTIME_READY)
             records.append(_base(row, effective, platform, status, operations=op))
@@ -103,8 +126,13 @@ def audit_summary(records: list[dict]) -> dict:
     """Count IR rows by platform and status for an auditable build report."""
     by_status = Counter(item.get('status') for item in records)
     by_platform = Counter(item.get('platform') for item in records)
+    by_platform_status = Counter((item.get('platform'), item.get('status')) for item in records)
     return {
         'total': len(records),
         'by_status': dict(sorted(by_status.items())),
         'by_platform': dict(sorted(by_platform.items())),
+        'by_platform_status': {
+            f'{platform}:{status}': count
+            for (platform, status), count in sorted(by_platform_status.items())
+        },
     }

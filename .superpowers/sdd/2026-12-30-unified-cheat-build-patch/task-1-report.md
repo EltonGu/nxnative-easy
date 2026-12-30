@@ -21,3 +21,9 @@ Operations normalize data VM operations to `data_write` and reviewed code operat
 ## Concerns
 
 The orchestration audit is returned in the Python release result and is not inserted into `cheat_features.json`, preserving the existing data VM manifest contract. The broader orchestration test requires `build_ipa_from_nsp` import setup when run directly without the repository's usual test path configuration; this is an invocation environment issue, not a failure in the focused cheat suite.
+
+## Fix round 1
+
+Applied reviewer findings: duplicate source keys and stable IDs now fail closed with one rejected IR item per source row; load and compare operations remain explicitly named instead of being converted to `data_write`; mixed code/data targets are rejected, and code classification is derived from the reviewed target kind per row; orchestration returns both `audit` and complete `audit_records`; `audit_summary` now includes `by_platform_status` joint counts; tests cover duplicate rows, duplicate IDs, identity mismatch, mixed targets, and operation preservation.
+
+Verification command: `PYTHONPATH=dm/tools:dm/tools/tests python3 -m unittest dm.tools.tests.test_cheat_ir dm.tools.tests.test_cheat_features dm.tools.tests.test_cheat_package_check -q` → 39 tests passed.

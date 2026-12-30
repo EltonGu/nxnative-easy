@@ -61,6 +61,48 @@ class CheatIR(unittest.TestCase):
         self.assertTrue(all(item['status'] == 'unsupported-static' for item in rejected))
         self.assertEqual(len({item['ordinal'] for item in rejected}), len(rows))
 
+    def test_duplicate_source_key_and_duplicate_id_are_rejected(self):
+        row, = self.parse('[Odd]\n' + STORE)
+        duplicate = dict(row)
+        records, rejected = classify_rows(IOS, [row, duplicate], {}, platform='ios')
+        self.assertEqual(records, [])
+        self.assertEqual(len(rejected), 2)
+        self.assertTrue(all(item['reason'] == 'duplicate source key' for item in rejected))
+
+        second, = self.parse('[Other]\n' + STORE)
+        second['id'] = row['id']
+        second['key'] = 'txt:1'
+        records, rejected = classify_rows(IOS, [row, second], {}, platform='ios')
+        self.assertEqual(records, [])
+        self.assertEqual(len(rejected), 2)
+        self.assertTrue(all(item['reason'] == 'duplicate stable ID' for item in rejected))
+
+    def test_load_and_compare_are_preserved(self):
+        row, = self.parse('[Odd]\n' + STORE)
+        row['accesses'] = [{'operation': 'load', 'width': 4, 'region': 'main', 'offset': 4},
+                           {'operation': 'compare', 'width': 4, 'region': 'main', 'offset': 8}]
+        records, rejected = classify_rows(IOS, [row], {}, platform='ios')
+        self.assertEqual(records, [])
+        self.assertEqual(rejected[0]['reason'], 'missing review or stable ID')
+        self.assertEqual(rejected[0]['operations'], [{'operation': 'load', 'width': 4, 'region': 'main', 'offset': 4},
+                                                     {'operation': 'compare', 'width': 4, 'region': 'main', 'offset': 8}])
+
+    def test_mixed_code_and_data_targets_fail_closed(self):
+        row, = self.parse('[Mixed]\n' + STORE)
+        review = reviewed(row, targets=[dict(TARGET, kind='code'), dict(TARGET, offset=8, kind='data')],
+                          changed_words_checked=True)
+        row['accesses'] = [dict(row['accesses'][0]), dict(row['accesses'][0], offset=8)]
+        records, rejected = classify_rows(MAC, [row], {'records': {'txt:0': review}}, platform='mac')
+        self.assertEqual(records, [])
+        self.assertEqual(rejected[0]['reason'], 'mixed code and data targets')
+
+    def test_identity_mismatch_is_fail_closed(self):
+        row, = self.parse('[Gold]\n' + STORE)
+        records, rejected = classify_rows(dict(IOS, title_id='0' * 16), [row],
+                                          {'records': {'txt:0': reviewed(row)}}, platform='ios')
+        self.assertEqual(records, [])
+        self.assertEqual(rejected[0]['reason'], 'review identity, digest or executor mismatch')
+
     def test_unknown_operation_is_unsupported_and_summary_counts(self):
         row, = self.parse('[Odd]\n' + STORE)
         row['accesses'][0]['operation'] = 'mystery'
@@ -71,3 +113,4 @@ class CheatIR(unittest.TestCase):
         self.assertEqual(summary['total'], 1)
         self.assertEqual(summary['by_status']['unsupported-static'], 1)
         self.assertEqual(summary['by_platform']['ios'], 1)
+        self.assertEqual(summary['by_platform_status']['ios:unsupported-static'], 1)

@@ -64,7 +64,8 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
     if audit_after is not None:
         audit_after(expected_path, expected)
     return dict(draft=draft, expected=expected, expected_path=expected_path, manifest=manifest,
-                rejected=rejected, audit=audit, selection=selection, digest=digest, resources=destination)
+                rejected=rejected, audit=audit, audit_records=ir_records, selection=selection,
+                digest=digest, resources=destination)
 
 
 def release_feature_inputs(exefs, module_names, nro_inputs, title_id, main_build_id, platform, *, embed_tag='', arch='aarch64'):
