@@ -11,7 +11,8 @@ Scarlet's with Violet's title, name, IPA name, build row and shader tables.
 Playable on the Mac: language, look and name selection, the academy settings,
 the opening, the Paldea flyover, getting up in the bedroom, walking, camera
 control, the main menu and autosave, and reloading that save. iPhone testing
-is pending; no IPA has been built yet.
+is pending. The unsigned IPA from the [historical cheat pilot](#cheat-audit)
+has not been installed or behavior-tested on a device.
 The registered build is 1.0.0. Select it with
 `scripts/build_ipa_from_nsp.py <NSP folder> -k <prod.keys> -p v0` (add
 `--platform mac` for a Mac build). The supplied 4.0.0 update (`v786432`)
@@ -138,12 +139,60 @@ adjusting the script's frame-time value. [PokeV-Recomp #48](https://github.com/d
 
 ## Cheat audit
 
-The exact Violet 4.0.0 source was audited row by row: [cheat coverage report](../../../docs/reports/cheats/01008F6008C5E000-709bfd6611529864-v4.0.0.md). The sibling TXT contains 65 substantive rows (81 headers minus 16 section placeholders). One iOS development switch was generated and statically checked. Its behavior and disabled restoration remain untested. The pilot retains no release features on either platform.
+**Exact-build cheat coverage — Violet 4.0.0 only.** The [exact-build profile](patches.py)
+for main build `709bfd66115298640155fcc4979dba15` maps all **64 gameplay
+source rows** into **17 switch groups**. A rewrite of the extracted
+main emitted all 17 exact-build descriptors across 55 patch sites. Restore
+is a separate source row: disabling a group selects its verified stock
+path for subsequent calls; it does not undo prior gameplay or save changes.
+
+An interim unsigned 16-group IPA passed strict package checking. That check
+predates the timing group and is not evidence for a final 17-group package,
+delivery, or Mac/iPhone gameplay. See the
+[current candidate audit](../../../docs/reports/cheats/01008F6008C5E000-709bfd6611529864-v4.0.0.md#current-candidate)
+for scoped risks and the earlier [single-word pilot](../../../docs/reports/cheats/01008F6008C5E000-709bfd6611529864-v4.0.0.md#historical-single-word-pilot)
+for historical evidence.
+
+
+### Amber Glass candidate acceptance — 2026-12-30
+
+Current package evidence for the reviewed Amber Glass UI supersedes the interim
+16-group package count above. Normal-entry Mac and iOS candidate builds passed
+64/64 source-row coverage. Strict package checks for `709BFD6611529864` passed
+with `txt=0` and `switches=17` on the mounted DMG and extracted IPA. Both contain
+35,937/35,937 shaders. The 12,604,717,520-byte DMG passed code-signature and CRC
+verification, and the IPA passed `unzip -qt`. The DMG exceeds 10 GiB, so the
+iOS delivery is split with matching RomFS. These checks do not establish
+cheat effects or reset behavior during gameplay. Separately, on 2026-12-30 the
+user confirmed that all cheats passed on Mac and iOS, both with cheats enabled
+and after disabling them to restore stock behavior. This is user attestation
+for the matching-build candidate, not an independent test run.
+
+Independent source review accepted the frozen Mac panel
+`5d8fb45e04f3aa1bbc7d1dce3df058d33fe3284ad4d6848b6a1eadad111d5055` and iOS panel
+`052d7acf2b779dd217337513e71968af013d8075db15b97f70dcf3408e7548c5`.
+The host suite passed 265/265, scoped UI/model tests passed 17/17, and the
+native Mac fixture passed 20/20, including reopen, resize and master-state
+accessibility. The actual iPhoneOS source set typechecked. No simulator
+runtime was available for iOS visual or interaction validation.
+
+Quick regression against HEAD passed Violet's 35,937 shader checks and the
+other locally available profile, Final Fantasy X/X-2, passed 5,752 with no
+changed MSL. The default merge-base comparison marked both CHANGED against an
+older shader chain. Neither profile had a boot route, so the regression did
+not cover gameplay. A separately coordinated isolated smoke of the bundled Mac
+`dmhost` published 17 runnable, 0 broken groups for `709BFD6611529864`, all off.
+It reached `nnMain` and frame 1,500 at a reported 60 fps, then completed a
+controlled exit with status 0. Individual cheat effects and reset behavior were
+not tested and remain open.
+
+The verified IPA's `romfs.id` index is `f07a3808a5763746`, size 9,958,381,570
+bytes. Its feature and save-compatibility manifests exactly match verified17.
 
 ## Open
 
-- iPhone gameplay, device memory and touch controls are untested; no IPA has
-  been built. Build its iOS shaders with Scarlet's iOS libraries as prefill
+- iPhone gameplay, device memory and touch controls are untested.
+  Build iOS shaders with Scarlet's iOS libraries as prefill
   (`DMSH_PREFILL=<Scarlet Mac root>=<Scarlet iOS root>`) when they are on
   disk.
 - Outdoor exploration and battles have not been validated, as on Scarlet.

@@ -32,6 +32,12 @@ def control(path, disp):   # control.nacp with the display version at 0x3060
     path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(bytes(0x3060) + disp.encode().ljust(0x10, b'\0') + bytes(0xa0))
 
 
+def _prepare_without_cheats(program, sources, profile, txt, modules, destination, selection, rewrite, **kwargs):
+    """Run the fixture rewrite without auditing nonexistent packaged modules."""
+    rewrite(selection, 'fixture')
+    return {'expected': dict(program, features=[]), 'audit_path': destination.with_suffix('.audit.json')}
+
+
 class ProvisionalVersionSelection(unittest.TestCase):
     def test_stale_base_profile_never_silently_ignores_update(self):
         with self.assertRaisesRegex(nsp.BuildError, "profile-out.*Refusing to silently"):
@@ -2278,6 +2284,7 @@ class DlcDecoderSources(unittest.TestCase):
                  mock.patch.object(nsp, 'extract_dump', side_effect=fake_extract), mock.patch.object(nsp, 'check_formats'), \
                  mock.patch.object(nsp, 'check_versions_aarch64'), mock.patch.object(nsp, 'build_mismatch', return_value=[]), \
                  mock.patch.object(nsp, 'build_sources', return_value=src_stub), mock.patch.object(nsp, 'extract_aoc', return_value=aoc), \
+                 mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats), \
                  mock.patch.object(nsp, 'rewrite', return_value=g), mock.patch.object(nsp, 'chain_header'), \
                  mock.patch.object(nsp, 'build_mac_host', return_value=work / 'tools/dmhost') as build_host, \
                  mock.patch.object(nsp, 'split_shaders', side_effect=fake_split), \

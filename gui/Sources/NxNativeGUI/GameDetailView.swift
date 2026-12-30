@@ -1061,15 +1061,8 @@ struct GameDetailView: View {
     }
 
     private func toggleCheat(buildFile: CheatBuildFile, entry: CheatEntry, enabled: Bool) {
-        var enabledKeys = buildFile.entries
-            .filter { $0.kind == .cheat && $0.enabled }
-            .map(\.id)
-        if enabled {
-            if !enabledKeys.contains(entry.id) { enabledKeys.append(entry.id) }
-        } else {
-            enabledKeys.removeAll { $0 == entry.id }
-        }
-        try? CheatsStore.writeEnabledKeys(enabledKeys, to: buildFile.enabledFileURL)
+        // On conflict discard the stale gesture and reload; never replay it on a new identity.
+        try? CheatsStore.setEnabled(enabled, key: entry.id, in: buildFile)
         reloadCheats()
     }
 

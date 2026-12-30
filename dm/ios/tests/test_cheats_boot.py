@@ -37,13 +37,32 @@ class CheatsBoot(unittest.TestCase):
         self.assertIn("cheats_boot", self.s)
         self.assertIn("cheats_boot(res, doc);", self.s)
 
-    def test_call_before_chdir_and_before_host_start(self):
-        # DM_CHEATS must be set before the host reads it (dm_host_preload_start)
+    def test_standalone_clears_inherited_program_tag(self):
+        self.assertIn('unsetenv("DM_EMBED_TAG")', self.s)
+        self.assertIn('unsetenv("DM_PROGRAM")', self.s)
+
+    def test_call_after_active_program_selection_and_before_host_start(self):
+        # Binding must use the trusted DM_EMBED_TAG selected by program_env, and finish before preload reads cheats.
         call = self.s.index("cheats_boot(res, doc);")
-        chdir = self.s.index("chdir(doc.fileSystemRepresentation);")
+        program = self.s.index("NSString *dm = program_env();")
         host = self.s.index("dm_host_preload_start(g_argc")
-        self.assertLess(call, chdir, "cheats_boot must run before chdir")
+        self.assertGreater(call, program, "cheats_boot must bind after active program selection")
         self.assertLess(call, host, "DM_CHEATS must be set before dm_host_preload_start")
+
+    def test_tagged_resource_root_is_bound(self):
+        body = _helper_body(self.s)
+        self.assertIn("DM_EMBED_TAG", body)
+        self.assertIn("[res stringByAppendingPathComponent:tag]", body)
+        self.assertIn("setenv(\"DM_CHEATS\", dest.fileSystemRepresentation, 1)", body)
+        self.assertIn("dm_cheats_bind_program(programRoot.fileSystemRepresentation, true)", body)
+        self.assertIn("NSString *bundleCheats = [programRoot stringByAppendingPathComponent:@\"cheats\"]", body)
+
+    def test_ios_bundle_only_manifest_and_immutable_sources(self):
+        body = _helper_body(self.s)
+        self.assertIn("dm_cheats_bind_program", body)
+        self.assertIn("true", body)
+        self.assertIn("cheat_features.json", body)
+        self.assertIn("bundled_only", body)
 
     def test_helper_copies_only_missing_and_points_at_documents(self):
         body = _helper_body(self.s)
@@ -51,10 +70,8 @@ class CheatsBoot(unittest.TestCase):
         self.assertIn("Documents", self.s)  # doc comes from NSDocumentDirectory
         # never overwrite an edited copy
         self.assertIn("fileExistsAtPath:to", body)
-        # DM_CHEATS is set when the bundle shipped files OR Documents/cheats already exists (a build
-        # that ships none must not disable a player's own files, review finding #1)
-        self.assertIn("if (files.count || [fm fileExistsAtPath:dest])", body)
-        self.assertIn("setenv(\"DM_CHEATS\", dest.fileSystemRepresentation, 1);", body)
+        # Preferences remain in Documents, while immutable resources are bound separately.
+        self.assertIn("dm_cheats_bind_program", body)
 
     def test_helper_compiles_standalone(self):
         body = _helper_body(self.s)

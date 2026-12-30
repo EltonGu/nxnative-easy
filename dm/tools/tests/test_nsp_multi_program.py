@@ -1,16 +1,21 @@
 """Provisional multi-program packing (build_ipa_from_nsp.py): sibling discovery via nx_extract --list and same-family NUPs, 32-bit ARM sibling skipping,
 shared provisional profile root, child-before-combined-host build order on mac-app / mac / ios, and programs.tsv / DM_PROGRAMS handoff."""
 import contextlib
+from hashlib import sha256
 import importlib.util
+import json
 import os
 from pathlib import Path
+import plistlib
 import shutil
+import struct
 import sys
 import tempfile
 import types
 from typing import Any
 import unittest
 from unittest import mock
+import zipfile
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / 'dm/games'))
@@ -177,6 +182,24 @@ class ProvisionalMultiProgram(unittest.TestCase):
         self.assertEqual(g0.get('programs'), f'6={APP + 6:016X}')
 
 
+def embedded_host(sections):
+    """Thin arm64 fixture with one aligned page per synthetic module section."""
+    page = 0x4000
+    commands = bytearray()
+    data = bytearray()
+    for segment, entries in sections.items():
+        start = page + len(data)
+        size = page * len(entries)
+        commands.extend(struct.pack('<II16s4Q4I', 0x19, 72 + 80 * len(entries), segment,
+                                    start, size, start, size, 7, 5, len(entries), 0))
+        for name, content in entries:
+            offset = page + len(data)
+            commands.extend(struct.pack('<16s16sQQI28x', name, segment, offset, len(content), offset))
+            data.extend(content)
+    header = struct.pack('<8I', 0xfeedfacf, 0x100000c, 0, 2, len(sections), len(commands), 0, 0)
+    return (header + commands).ljust(page, b'\0') + data
+
+
 class EndToEndBuildOrder(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp()).resolve()
@@ -206,8 +229,11 @@ class EndToEndBuildOrder(unittest.TestCase):
         def fake_extract(nx, keys, ex, ver, b, u, logs, app, repo, **_kw):
             dst = ex / ver
             (dst / 'ExeFS').mkdir(parents=True, exist_ok=True)
-            (dst / 'ExeFS/main').write_bytes(b'NSO0' + bytes(0x3c) + bytes.fromhex('11' * 16))
-            (dst / 'ExeFS/sdk').write_bytes(b'NSO0' + bytes(0x3c) + bytes.fromhex('22' * 16))
+            for name, bid in (('main', '11' * 16), ('sdk', '22' * 16)):
+                header = bytearray(0x100)
+                header[:4] = b'NSO0'
+                header[0x40:0x50] = bytes.fromhex(bid)
+                (dst / 'ExeFS' / name).write_bytes(header)
             (dst / 'RomFS').mkdir(parents=True, exist_ok=True)
             (dst / 'RomFS/marker.bin').write_bytes(b'data')
             (dst / 'html').mkdir(parents=True, exist_ok=True)
@@ -229,19 +255,79 @@ class EndToEndBuildOrder(unittest.TestCase):
         def fake_mac_app(py, repo, out, app, work, game, patched, host, font, ios, aoc, gfx, lang, g, *rest, **kw):
             programs = rest[9]
             events.append(('mac_app', g.id, sorted(programs)))
-            out.mkdir(parents=True, exist_ok=True)
+            res = out / 'Contents/Resources'
+            shutil.copytree(work / 'features', res)
+            shutil.copytree(patched, res / 'dm', dirs_exist_ok=True)
+            rows = [f'0\t{g.id}\t{patched}\t{game}\t{ios}\t{gfx}\t{work / "features"}\n'] + [f'{n}\t{child["profile"]}\t{child["patched"]}\t{child["romfs"]}\t{child["msl"]}\t{child["gfx"]}\t{child["feature_root"]}\n' for n, child in programs.items()]
+            (res / 'dm/programs.tsv').write_text('# program\tprofile\trewritten modules\tRomFS\tiOS shaders\tgraphics API\tfeature root\n' + ''.join(rows))
+            for n, child in programs.items():
+                dest = res / 'dm' / f'p{n}'
+                shutil.copytree(child['patched'], dest)
+                shutil.copytree(child['feature_root'], dest, dirs_exist_ok=True)
+                if not (dest / 'cheat_features.json').exists():
+                    shutil.copy(child['feature_root'] / 'dm' / f'p{n}' / 'cheat_features.json', dest / 'cheat_features.json')
 
         def fake_build_ipa(cmd, log, env=None, **kw):
             assert env is not None
             events.append(('build_ipa', env.get('GAME'), env.get('PROGRAMS_TSV'), env.get('DM_GAMES_DIR', '')))
             out_ipa = Path(cmd[-1])
-            out_ipa.write_bytes(b'ipa')
+            app = self.tmp / 'Payload/Game.app'
+            shutil.copytree(env['DM_RESOURCE_FEATURES'], app)
+            sections = {b'__TEXT': []}
+            programs = []
+            for row in Path(env['PROGRAMS_TSV']).read_text().splitlines():
+                if row.startswith('#'):
+                    continue
+                n, _, modules, *_ = row.split('\t')
+                programs.append(n)
+                dest = app / 'dm' / f'p{n}'
+                dest.mkdir(parents=True, exist_ok=True)
+                feature_source = Path(env['DM_RESOURCE_FEATURES']) / 'dm' / f'p{n}'
+                if feature_source.is_dir():
+                    shutil.copytree(feature_source, dest, dirs_exist_ok=True)
+                for name in ('main', 'sdk'):
+                    shutil.copy(Path(modules) / f'{name}.fixups.tsv', dest)
+                    image = (Path(modules) / f'{name}.patched.bin').read_bytes()
+                    tag = f'p{n}'
+                    stem = tag + name
+                    sections[b'__TEXT'].extend([(f'__dm{stem}x0'.encode(), image[:0x4000]),
+                                                (f'__dm{stem}x1'.encode(), image[0x8000:])])
+                    sections[f'__DM{tag}{name}W'.encode()] = [(b'__img', image[0x4000:0x8000])]
+            # build_ipa.sh derives the numeric program inventory from six-column PROGRAMS_TSV.
+            # Keep this independent of feature-resource contents, matching production.
+            table_programs = []
+            for row in Path(env['PROGRAMS_TSV']).read_text().splitlines():
+                if row.startswith('#') or not row.strip():
+                    continue
+                table_programs.append(row.split('\t', 1)[0])
+            (app / 'dm/programs.txt').write_text(''.join(n + '\n' for n in table_programs))
+            (app / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable': 'Game'}))
+            (app / 'Game').write_bytes(embedded_host(sections))
+            with zipfile.ZipFile(out_ipa, 'w') as archive:
+                for path in app.rglob('*'):
+                    if path.is_file():
+                        archive.write(path, path.relative_to(self.tmp))
             return 0
 
-        def fake_rewrite(py, repo, exefs, patched, env, logs, g, prov, **_kw):
+        def fake_rewrite(py, repo, exefs, patched, env, logs, g, prov, *, selection_file, selection_digest, **_kw):
+            from cheat_switch import digest
             events.append(('rewrite', g.id))
             patched.mkdir(parents=True, exist_ok=True)
-            (patched / 'main.patched.bin').write_bytes(b'code')
+            selection = selection_file.read_bytes()
+            self.assertEqual(sha256(selection).hexdigest(), selection_digest)
+            plan = digest(json.loads(selection))
+            for name in ('main', 'sdk'):
+                bid = (exefs / name).read_bytes()[0x40:0x50].hex()
+                # One page each for text, writable data and the patch area.
+                image = bytes.fromhex(bid).ljust(0xc000, b'\0')
+                (patched / f'{name}.patched.bin').write_bytes(image)
+                headers = [f'# BUILD_ID\t{bid}', f'# CHEAT_PLAN\t{plan}',
+                           f'# CHEAT_IMAGE\t{sha256(image).hexdigest()}',
+                           '# TEXT_END\t0x4000', '# PATCH_OFF\t0x8000']
+                if name == 'main' and platform != 'ios':
+                    (patched / 'main.changed.tsv').write_bytes(b'')
+                    headers.append(f'# CHEAT_CHANGED\t{sha256(b"").hexdigest()}')
+                (patched / f'{name}.fixups.tsv').write_text('\n'.join(headers) + '\n')
             return g
 
         def fake_vk_shaders(py, repo, roots, sh, env, logs, g, mac=False, provisional=False, dlc_roms=()):
@@ -319,6 +405,50 @@ class EndToEndBuildOrder(unittest.TestCase):
         rows = [ln for ln in Path(ipa_event[2]).read_text().splitlines() if not ln.startswith('#')]
         self.assertEqual([r.split('\t')[:2] for r in rows], [['0', f'{APP:016X}'], ['6', f'{APP + 6:016X}']])
 
+    def test_ios_rejects_child_manifest_changed_after_finalize(self):
+        other_programs = nsp.other_programs
+
+        def tamper_child(*args, **kwargs):
+            programs = other_programs(*args, **kwargs)
+            manifest = programs[6]['feature_root'] / 'dm/p6/cheat_features.json'
+            staged = json.loads(manifest.read_text(encoding='utf-8'))
+            staged['review_sha256'] = '0' * 64
+            manifest.write_text(json.dumps(staged), encoding='utf-8')
+            return programs
+
+        with mock.patch.object(nsp, 'other_programs', side_effect=tamper_child):
+            with self.assertRaisesRegex(ValueError, 'manifest mismatch'):
+                self.run_provisional_collection('ios')
+
+    def test_ios_archives_filtered_txt_at_each_program_root(self):
+        from test_cheat_features import GOLD, STORE, read_txt, review
+
+        bid = '11' * 16
+        retained = {0: GOLD, 6: '[Child Gold]\n' + STORE}
+        inputs = nsp.release_feature_inputs
+
+        def reviewed_inputs(py, repo, app, game, g, patched, work, *args, **kwargs):
+            txt = work / 'cheats' / (bid[:16] + '.txt')
+            if not txt.exists():
+                txt.parent.mkdir(parents=True, exist_ok=True)
+                txt.write_text(retained[app - APP] + '[Unreviewed]\n' + STORE, encoding='utf-8')
+                row, _ = read_txt(txt)
+                record = review(row, title_id=f'{app:016X}', main_build_id=bid,
+                                bindings=[dict(module='main', build_id=bid)])
+                reviews = {'records': {row['key']: record}}
+                (g.dir / 'patches.py').write_text(f'CHEAT_REVIEWS = {reviews!r}\n', encoding='utf-8')
+            return inputs(py, repo, app, game, g, patched, work, *args, **kwargs)
+
+        with mock.patch.object(nsp, 'release_feature_inputs', side_effect=reviewed_inputs):
+            self.run_provisional_collection('ios')
+        ipa, = self.nsps.rglob('*.ipa')
+        with zipfile.ZipFile(ipa) as archive:
+            paths = {f'Payload/Game.app/p{n}/cheats/{bid[:16]}.txt': text.encode()
+                     for n, text in retained.items()}
+            self.assertCountEqual([name for name in archive.namelist() if '/cheats/' in name], paths)
+            for name, data in paths.items():
+                self.assertEqual(archive.read(name), data)
+
     def test_child_shader_capture_can_mount_program_zero_romfs(self):
         with mock.patch.dict(os.environ):
             os.environ.pop('DM_PROGRAMS', None)
@@ -341,13 +471,16 @@ class PackAppProgramsTsv(unittest.TestCase):
         for p in ('patched/main.patched.bin', 'patched/main.fixups.tsv', 'romfs/marker', 'msl/k.metallib', 'tables/shader_map.tsv', 'font/a.ttf',
                   'p6/patched/main.patched.bin', 'p6/patched/main.fixups.tsv', 'p6/romfs/data', 'p6/msl/k.metallib'):
             (tmp / p).write_bytes(b'x')
+        (tmp / 'feature-root').mkdir()
+        (tmp / 'feature-root/dm/p6').mkdir(parents=True)
+        (tmp / 'feature-root/dm/p6/cheat_features.json').write_text('{"version":1,"files":{},"features":[],"outputs":{},"sections":{},"platform":"mac","arch":"aarch64","main_build_id":"0000000000000000","nro_sha256":null,"embed_tag":"p6"}')
         args = types.SimpleNamespace(
             out=str(tmp / 'Vol9.app'), host=str(tmp / 'dmhost'), patched=str(tmp / 'patched'), romfs=str(tmp / 'romfs'),
             msl=str(tmp / 'msl'), tables=str(tmp / 'tables'), font=str(tmp / 'font'), title_id=f'{APP:016X}',
             name='Vol.9', version='1.0', bundle_id=f'org.nxnative.{APP:016x}', category='public.app-category.games',
             marker='marker', lang='en-US', sign='-', aoc=None, icon=None, pso=None, pso_pairs=None, env_file=None,
             settings=None, html=None, control_nacp=None, msl_name=None, runtime_python=None, cheats=None,
-            program=['\t'.join(['6', str(tmp / 'p6/patched'), str(tmp / 'p6/romfs'), str(tmp / 'p6/msl'), str(tmp / 'p6/tables'), str(tmp / 'p6/html')])],
+            program=['\t'.join(['6', str(tmp / 'p6/patched'), str(tmp / 'p6/romfs'), str(tmp / 'p6/msl'), str(tmp / 'p6/tables'), str(tmp / 'p6/html'), str(tmp / 'feature-root')])],
         )
         with mock.patch.object(pack_app, 'min_os', return_value='15.0'), \
              mock.patch.object(pack_app, 'build_launcher', side_effect=lambda dst, *a: dst.write_bytes(b'launcher')), \

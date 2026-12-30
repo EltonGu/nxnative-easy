@@ -22,6 +22,7 @@
 extern char **environ;
 
 int dm_main(int argc, char **argv);   // dm/host/main.c compiled in with -Dmain=dm_main
+bool dm_cheats_bind_program(const char *resource_root, bool bundled_only);
 UIViewController *front_ios_root(void);
 UIInterfaceOrientationMask front_ios_app_orientations(void);   // front_ios.m: the orientations Rotation allows (DM_ROTATION)
 void front_ios_focus_event(int ev);
@@ -242,8 +243,12 @@ static NSString *program_env(void);
 // folder exists (a build with no cheats leaves a player's own files usable) or the bundle holds files. The folder is
 // always created so built-in CHEAT_SWITCH descriptors can be discovered on a first launch.
 static void cheats_boot(NSString *res, NSString *doc) {
+    // Manifest: dm/<tag>/cheat_features.json is immutable app data; Documents/cheats stores preferences (bundled_only=true).
+    extern bool dm_cheats_bind_program(const char *, bool);
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *bundleCheats = [res stringByAppendingPathComponent:@"cheats"];
+    NSString *tag = [NSString stringWithUTF8String:getenv("DM_EMBED_TAG") ?: ""];
+    NSString *programRoot = tag.length ? [res stringByAppendingPathComponent:tag] : res;
+    NSString *bundleCheats = [programRoot stringByAppendingPathComponent:@"cheats"];
     NSString *dest = [doc stringByAppendingPathComponent:@"cheats"];
     NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:bundleCheats error:nil];
     // Always create and expose the folder: built-in CHEAT_SWITCH descriptors do not
@@ -257,7 +262,9 @@ static void cheats_boot(NSString *res, NSString *doc) {
         [fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil];
         [fm copyItemAtPath:[bundleCheats stringByAppendingPathComponent:f] toPath:to error:nil];
     }
+    // iOS executes only immutable app resources described by the selected program manifest. Documents/cheats is preferences only.
     setenv("DM_CHEATS", dest.fileSystemRepresentation, 1);
+    dm_cheats_bind_program(programRoot.fileSystemRepresentation, true);
 }
 static int boot_env(void) {
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -299,6 +306,7 @@ static int boot_env(void) {
     if (credit_digest.length) setenv("DM_CREDIT_EXPECT_DIGEST", credit_digest.UTF8String, 0);
     NSString *dm = program_env();
     if (!dm) { romfs_identity_report(doc); fprintf(stderr, "boot: game files not found (Documents/romfs.img, Documents/romfs or <App>/romfs)\n"); dm_session_events_end_boot_failed(); return 0; }
+    cheats_boot(res, doc);   // bind immutable features for the selected program, then expose writable preferences
     setenv("DM_SAVE", [doc stringByAppendingPathComponent:@"save"].fileSystemRepresentation, 0);
     setenv("DM_TEMP", [doc stringByAppendingPathComponent:@"temp"].fileSystemRepresentation, 0);
     // All programs share the application's complete save container and content identity.
@@ -312,7 +320,6 @@ static int boot_env(void) {
     aoc_locate();   // add-on content: Documents/aoc, else <App>/aoc; an empty Documents/aoc explicitly selects no DLC
     NSString *pso = [res stringByAppendingPathComponent:@"pso"];   // the pipeline archive made offline (build_ipa.sh, dm/gfx/tools/pso_offline.py): the shader pairs' bases, which the device then does not build
     if ([fm fileExistsAtPath:pso]) setenv("DM_PSO_BUNDLE", pso.fileSystemRepresentation, 0);
-    cheats_boot(res, doc);   // shipped cheats → Documents/cheats + DM_CHEATS (before the host reads it)
     chdir(doc.fileSystemRepresentation);
     g_argv[0] = strdup("dmhost"); g_argv[1] = strdup(dm.fileSystemRepresentation); g_argc = 2;
     dm_host_preload_start(g_argc, g_argv);   // Module tables / relocation / takeover run early in the background, in parallel with UIKit startup (and the launcher: the settings it sets are read when the game starts)
@@ -367,6 +374,9 @@ static NSString *program_env(void) {
         if ([rows writeToFile:ptsv atomically:YES encoding:NSUTF8StringEncoding error:nil]) setenv("DM_PROGRAMS", ptsv.fileSystemRepresentation, 0);
         fprintf(stderr, "boot: program %d of %s (%zu bytes of launch parameter)\n", n, [[plist stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] stringByReplacingOccurrencesOfString:@"\n" withString:@" "].UTF8String, d.length > 4 ? (size_t)d.length - 4 : 0);
     } else {
+        // A standalone app must not inherit a launcher tag from its process environment.
+        unsetenv("DM_EMBED_TAG");
+        unsetenv("DM_PROGRAM");
         // RestartProgram of a single-program app saves its opaque parameter before asking the player to reopen.
         NSString *record = [doc stringByAppendingPathComponent:@"restart_param.bin"];
         NSString *param = [doc stringByAppendingPathComponent:@"launch_param.bin"];

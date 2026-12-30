@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Reads and writes Atmosphère-format cheat files and host toggle state in
@@ -27,6 +28,64 @@ public struct CheatBuildFile: Identifiable, Hashable, Sendable {
     public let fileURL: URL
     public let enabledFileURL: URL
     public let entries: [CheatEntry]
+    fileprivate let titleID: String
+    fileprivate let snapshot: CheatSnapshot
+}
+
+// Keep missing and empty distinct. Only the host owns the identity journal.
+fileprivate struct CheatSnapshot: Hashable, Sendable {
+    let identities: Data?
+    let enabled: Data?
+    let definitions: Data
+
+    private static func optionalData(_ url: URL) throws -> Data? {
+        do { return try Data(contentsOf: url) }
+        catch CocoaError.fileReadNoSuchFile { return nil }
+    }
+
+    static func locked<T>(enabledURL: URL, definitionsURL: URL, _ body: (CheatSnapshot) throws -> T) throws -> T {
+        let base = enabledURL.deletingPathExtension().appendingPathExtension("identities")
+        let fd = open(base.appendingPathExtension("lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
+        defer { close(fd) }
+        guard flock(fd, LOCK_EX) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        defer { flock(fd, LOCK_UN) }
+        var info = stat()
+        guard lstat(base.appendingPathExtension("pending").path, &info) == -1, errno == ENOENT else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return try body(CheatSnapshot(identities: optionalData(base.appendingPathExtension("json")),
+                                      enabled: optionalData(enabledURL), definitions: Data(contentsOf: definitionsURL)))
+    }
+
+    struct Sidecar: Decodable {
+        let version, generation: Int
+        let active: String
+        let mappings: [String: String]
+    }
+
+    func entries(titleID: String, buildID: String) throws -> [CheatEntry] {
+        guard let text = String(data: definitions, encoding: .utf8),
+              let keys = String(data: enabled ?? Data(), encoding: .utf8) else { throw CocoaError(.fileReadCorruptFile) }
+        let names = CheatsStore.enabledKeys(keys)
+        guard let identities else { return CheatsStore.parseCheatText(text, enabledKeys: names) }
+        let state = try JSONDecoder().decode(Sidecar.self, from: identities)
+        let main = state.active.dropFirst(titleID.count + 1)
+        guard state.version == 1, state.generation >= 0, state.active.hasPrefix(titleID + ":"),
+              main.count == 32, main.allSatisfy(\.isHexDigit), main.prefix(16).uppercased() == buildID else { return [] }
+        let rows = CheatsStore.parseCheatText(text, enabledKeys: [])
+        let byKey = Dictionary(grouping: rows, by: \.id)
+        let byIdentity = Dictionary(grouping: state.mappings.keys, by: { state.mappings[$0] })
+        let selected = Set(names)
+        return rows.compactMap { row in
+            guard row.isToggleable, byKey[row.id]?.count == 1,
+                  let identity = state.mappings[row.id], identity.hasPrefix(state.active + ":"),
+                  byIdentity[identity]?.count == 1 else { return nil }
+            var entry = row
+            entry.enabled = selected.contains(row.id)
+            return entry
+        }
+    }
 }
 
 public struct CheatsOverview: Sendable, Equatable {
@@ -103,13 +162,8 @@ public enum CheatsStore {
         return URL(fileURLWithPath: rawPath, isDirectory: true, relativeTo: baseDir).standardizedFileURL
     }
 
-    public static func loadOverview(cheatsFolder: URL, titleID: String) -> CheatsOverview {
-        let rootURL = cheatsFolder.standardizedFileURL
-        let upperID = titleID.uppercased()
+    private static func winningDefinitions(rootURL: URL, upperID: String) -> [(stem: String, url: URL)] {
         let fm = FileManager.default
-        let masterOff = fm.fileExists(atPath: rootURL.appendingPathComponent(".cheats-off-\(upperID)").path)
-        let safeMode = fm.fileExists(atPath: rootURL.appendingPathComponent(".cheats-running-\(upperID)").path)
-
         // Scan in host precedence order (dm/host/hle_cheats.c scan_dirs): flat root first, then Atmosphère trees.
         // Deduplicate by uppercase build ID before display sorting so flat definitions win over nested ones.
         let searchDirs: [URL] = [
@@ -141,23 +195,29 @@ public enum CheatsStore {
             }
         }
 
-        let files: [CheatBuildFile] = selectedURLs
+        return selectedURLs
+    }
+
+    public static func loadOverview(cheatsFolder: URL, titleID: String) -> CheatsOverview {
+        let rootURL = cheatsFolder.standardizedFileURL
+        let upperID = titleID.uppercased()
+        let fm = FileManager.default
+        let masterOff = fm.fileExists(atPath: rootURL.appendingPathComponent(".cheats-off-\(upperID)").path)
+        let safeMode = fm.fileExists(atPath: rootURL.appendingPathComponent(".cheats-running-\(upperID)").path)
+
+        let files: [CheatBuildFile] = winningDefinitions(rootURL: rootURL, upperID: upperID)
             .sorted { $0.stem.localizedCaseInsensitiveCompare($1.stem) == .orderedAscending }
             .compactMap { pair in
                 let stem = pair.stem
                 let url = pair.url
                 // The host always reads and writes <BUILD_ID>.enabled in the cheats root, even for nested definitions.
                 let enabledURL = rootURL.appendingPathComponent("\(stem).enabled")
-                let enabledNames = readEnabledFile(at: enabledURL)
-                guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-                let entries = parseCheatText(content, enabledKeys: enabledNames)
-                return CheatBuildFile(
-                    id: url.standardizedFileURL.path,
-                    buildID: stem,
-                    fileURL: url,
-                    enabledFileURL: enabledURL,
-                    entries: entries
-                )
+                return try? CheatSnapshot.locked(enabledURL: enabledURL, definitionsURL: url) { snapshot in
+                    let entries = try snapshot.entries(titleID: upperID, buildID: stem)
+                    guard snapshot.identities == nil || !entries.isEmpty else { return nil }
+                    return CheatBuildFile(id: url.standardizedFileURL.path, buildID: stem, fileURL: url,
+                                          enabledFileURL: enabledURL, entries: entries, titleID: upperID, snapshot: snapshot)
+                }
             }
 
         return CheatsOverview(
@@ -263,17 +323,40 @@ public enum CheatsStore {
 
     public static func readEnabledFile(at url: URL) -> [String] {
         guard let content = try? String(contentsOf: url, encoding: .utf8) else { return [] }
-        return content
+        return enabledKeys(content)
+    }
+
+    fileprivate static func enabledKeys(_ content: String) -> [String] {
+        content
             .split(whereSeparator: \.isNewline)
             .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
     }
 
-    public static func writeEnabledKeys(_ keys: [String], to url: URL) throws {
-        let dir = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let body = keys.isEmpty ? "" : keys.joined(separator: "\n") + "\n"
-        try body.write(to: url, atomically: true, encoding: .utf8)
+    public static func setEnabled(_ enabled: Bool, key: String, in build: CheatBuildFile) throws {
+        try CheatSnapshot.locked(enabledURL: build.enabledFileURL, definitionsURL: build.fileURL) { current in
+            let rows = build.entries.filter(\.isToggleable)
+            // A flat import can supersede a nested definition without changing any snapshot bytes.
+            let root = build.enabledFileURL.deletingLastPathComponent()
+            let winner = winningDefinitions(rootURL: root, upperID: build.titleID).first { $0.stem == build.buildID }
+            guard winner?.url.standardizedFileURL == build.fileURL.standardizedFileURL,
+                  current == build.snapshot, rows.filter({ $0.id == key }).count == 1 else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            var keys = enabledKeys(String(decoding: current.enabled ?? Data(), as: UTF8.self))
+            if current.identities != nil {
+                // Managed keys match exactly; never apply legacy display-name fallback.
+                keys.removeAll { $0 == key }
+                if enabled { keys.append(key) }
+            } else {
+                // Canonicalize repeated legacy names while retaining host-only selections.
+                let known = Set(rows.flatMap { [$0.id, $0.displayName] })
+                keys.removeAll { known.contains($0) }
+                keys += rows.filter { $0.id == key ? enabled : $0.enabled }.map(\.id)
+            }
+            let body = keys.isEmpty ? "" : keys.joined(separator: "\n") + "\n"
+            try Data(body.utf8).write(to: build.enabledFileURL, options: .atomic)
+        }
     }
 
     public static func setMasterSwitchOff(_ off: Bool, cheatsFolder: URL, titleID: String) throws {

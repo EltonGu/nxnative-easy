@@ -7,6 +7,21 @@
 import AppKit
 import SwiftUI
 
+// The game window handles opening. Only intercept its number-row shortcut here
+// when the panel itself owns the keystroke, never in a field editor or sheet.
+private final class SettingsWindow: NSPanel {
+    var onHide: (() -> Void)?
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 29, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+           attachedSheet == nil, !(firstResponder is NSText) {
+            if !event.isARepeat { onHide?() }
+            return
+        }
+        super.sendEvent(event)
+    }
+}
+
 // The process-wide panel: created on the first dm_mac_panel_toggle, kept for the process's lifetime (like the classic
 // panel), so re-opening it is instant and the SwiftUI runtime starts only when the panel is first opened.
 final class MacSettingsPanel {
@@ -26,6 +41,7 @@ final class MacSettingsPanel {
         guard let m = model else { return false }
         buildWindowIfNeeded(m)
         syncLevel(level)
+        NotificationCenter.default.post(name: Notification.Name("DmCheatChoicesChanged"), object: nil)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         visible = true
@@ -58,12 +74,13 @@ final class MacSettingsPanel {
         let categories = (0..<panel_category_count()).map { PanelCategory(rawValue: UInt32($0)) }
         let root = MacSettingsPanelView(m: m, categories: categories, onDone: { [weak self] in self?.hide() })
         let host = NSHostingView(rootView: root)
-        let win = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600),
+        let win = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600),
                           styleMask: [.titled, .closable, .resizable, .utilityWindow],
                           backing: .buffered, defer: false)
         win.title = "游戏设置"
         win.collectionBehavior = [.fullScreenAuxiliary]
         win.contentView = host
+        win.onHide = { [weak self] in self?.hide() }
         win.isReleasedWhenClosed = false   // hide, do not destroy: reopening reuses the SwiftUI tree
         win.setFrameAutosaveName("DmMacSettingsPanel")
         win.center()

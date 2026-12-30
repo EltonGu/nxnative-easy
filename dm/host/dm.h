@@ -3,6 +3,7 @@
 #include <pthread.h>
 #include <errno.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -133,6 +134,7 @@ typedef struct {
     uint64_t fps_startup_interval;   // timing-page byte the engine's startup interval read selects; 0 = no stub
     struct dm_switch *switches;
     unsigned nswitch;
+    _Atomic int cheat_retiring;  // selector unavailable from pre-unload until relocation completes
     uint64_t fps_cut_mode;     // timing-page byte selecting runtime 60 fps MATCH_CUTS (1 = 60 fps, 0 = original); 0 = none
     uint64_t fps_low_rate_flag; // 1-byte <40 fps mode flag in main's writable data paired with fps_target_ptr (Anvil, fps_target.py); 0 = none
     uint32_t fps_target_field;
@@ -331,6 +333,21 @@ int dm_amiibo_scan(const char *path);            // 1 when loaded onto the reade
 void dm_amiibo_remove(void);                     // Take the amiibo off the reader (signals deactivate if found/mounted)
 int dm_amiibo_name(char *out, size_t cap);       // Copy the scanned amiibo's display name into out; 1 when one is on the reader, 0 when none
 // Cheats (hle_cheats.c): Atmosphère-format cheat code files applied to the running game (docs/development.md "Cheats")
+typedef struct { const char *module, *build_id, *key; uint64_t selector; } dm_cheat_binding_t;
+typedef struct { int value; const char *id, *label; } dm_cheat_choice_t;
+typedef struct { const char *id, *label, *category, *sha256, *metadata_sha256; int primary, default_choice, v2; unsigned step_lo, step_hi; uint32_t step_up, step_down; int nbindings; const dm_cheat_binding_t *bindings; int nrecords; const int *records; int nchoices; const dm_cheat_choice_t *choices; } dm_cheat_feature_t;
+bool dm_cheats_bind_program(const char *resource_root, bool bundled_only); // Bind immutable per-program manifest before cheat loading
+void dm_cheats_clear_program(void);
+void dm_cheats_module_ready(module_t *m);
+void dm_cheats_module_unloading(module_t *m);   // while the selector page is still accessible
+bool dm_cheats_manifest_bound(void);
+bool dm_cheats_bundled_only(void);
+bool dm_cheats_manifest_refresh(void);
+int dm_cheats_manifest_count(void);
+const dm_cheat_feature_t *dm_cheats_manifest_row(int i);
+const char *dm_cheats_manifest_text(bool metadata);
+const char *dm_cheats_manifest_title(void);
+const char *dm_cheats_manifest_main_build(void);
 void dm_cheats_init(void);            // Called once in host_preload after loading the modules (main.c): reads DM_CHEATS and friends, loads the build's file
 void dm_cheats_present(void);         // Per presented frame (called from hle_os.c dm_guest_frame_tick): applies the enabled cheats once
 // The Cheats submenu's rows (front_mac.m, Mac window only). Readers of the list of cheats; the front end copies the strings out immediately
@@ -344,6 +361,12 @@ const char *dm_cheat_name_at(int i);
 const char *dm_cheat_why_at(int i);   // The disabled state's reason (" (unsupported opcode N)", " (off: ...)"); "" when plain
 int dm_cheat_kind_at(int i);          // 0 a plain row (click toggles), 1 master (always on, no toggle), 2 disabled (broken or killed at run time), 3 a label (credits, a section marker)
 int dm_cheat_on_at(int i);
+int dm_cheat_choice_count_at(int row);
+// Saved/default choice even while disabled; 0 for a non-choice row. The execution
+// byte is separate: zero while disabled, and may step transiently while active.
+int dm_cheat_choice_selected_at(int row);
+int dm_cheat_choice_label_at(int row, int value, char *out, size_t capacity);
+int dm_cheat_choice_set(int row, int value);
 void dm_cheat_toggle(int i);          // The click on a plain row: flips the cheat (an on / off pair as one switch) and rewrites <build ID>.enabled
 void dm_cheats_reload(void);          // "Reload cheats": re-reads the file (the same path), so edits during play need no re-launch
 // What the panel shows beyond the menu (hle_cheats.c header: labels and sections, the meta file of scripts/cheat_anchor.py)
@@ -360,6 +383,7 @@ int dm_cheat_value_set(int i, const char *text);      // set it (its type, its b
 const char *dm_cheat_value_bounds(int i);             // "min..max" (a side empty when open), "" when it takes none
 int dm_cheats_master(void);           // the master switch (off: no cheat runs; kept in the folder's .cheats-off)
 void dm_cheats_master_set(int on);
+int dm_cheats_reset_all(void);       // 1 if all managed rows were reset and saved; preserves master and safe mode
 int dm_cheats_safe(void);             // safe mode: the last run ended without a clean exit while cheats were on, so all start off
 void dm_cheats_safe_restore(void);    // leave safe mode: the masters and the saved toggles come back
 const char *dm_cheats_report(void);   // the load report: counts, duplicate names, ignored lines, carried-over toggles, Atmosphère's limits

@@ -22,13 +22,17 @@ def resolve_feature_txt(folder, build_id):
 PACKAGE_MODES = ('development', 'candidate', 'production')
 PENDING = 'ios-build-patch-pending-test'
 MARKER = 'Awaiting matching-build device validation and disabled-state restoration'
+MAC_MARKER = 'Awaiting matching-build device validation on Mac for statically reviewed precompiled switch'
+MAC_PENDING = 'mac-build-patch-pending-test'
 
 
-def filter_package_records(records: list[dict], *, platform: str, package_mode: str) -> tuple[list[dict], list[dict]]:
+def filter_package_records(records: list[dict], *, platform: str, package_mode: str, expected_identity: dict | None = None) -> tuple[list[dict], list[dict]]:
     """Partition classified IR, never promoting unknown statuses or orphaned groups."""
     if platform not in ('ios', 'mac') or package_mode not in PACKAGE_MODES:
         raise ValueError('invalid platform or package mode')
     allowed = {'mac-runtime-ready', 'mac-only', 'mac-data-ready', 'mac-code-ready'}
+    if platform == 'mac' and package_mode == 'candidate':
+        allowed.add(MAC_PENDING)
     if platform == 'ios':
         allowed = {'ios-runtime-ready', 'ios-build-patch-ready'}
         if package_mode != 'production':
@@ -36,14 +40,39 @@ def filter_package_records(records: list[dict], *, platform: str, package_mode: 
     rows = []
     for source in records:
         status = source.get('status')
+        backend = source.get('backend')
         keep = source.get('platform', platform) == platform and status in allowed
-        if status in (PENDING, 'ios-build-patch-ready') and source.get('backend', 'precompiled_switch') != 'precompiled_switch':
+        unreviewed_switch = (platform == 'ios' and backend == 'precompiled_switch'
+                             and status == 'ios-runtime-ready')
+        identity = source.get('identity', {})
+        missing_patch_evidence = (platform == 'ios' and backend == 'precompiled_switch'
+                                  and status == 'ios-build-patch-ready'
+                                  and not (source.get('behavior_tested') is True
+                                           and source.get('disabled_restore_tested') is True
+                                           and source.get('validation_build_id') == identity.get('main_build_id')
+                                           and identity.get('title_id') and identity.get('main_build_id')))
+        mac_switch = platform == 'mac' and backend == 'precompiled_switch'
+        identity_matches = (expected_identity is None or
+                            (identity.get('title_id') == expected_identity.get('title_id') and
+                             identity.get('main_build_id') == expected_identity.get('main_build_id')))
+        missing_mac_evidence = (mac_switch and status != MAC_PENDING
+                                and not (source.get('behavior_tested') is True
+                                         and source.get('disabled_restore_tested') is True
+                                         and source.get('validation_build_id') == identity.get('main_build_id')
+                                         and identity.get('title_id') and identity.get('main_build_id')
+                                         and identity_matches))
+        if unreviewed_switch or missing_patch_evidence or missing_mac_evidence:
+            keep = False
+        if status in (PENDING, MAC_PENDING, 'ios-build-patch-ready') and source.get('backend', 'precompiled_switch') != 'precompiled_switch':
             keep = False
         row = dict(source, retained=keep)
-        if keep and status == PENDING:
-            row['marker'] = MARKER
+        if keep and status in (PENDING, MAC_PENDING):
+            row['marker'] = MAC_MARKER if status == MAC_PENDING else MARKER
         elif not keep and not row.get('reason'):
-            row['reason'] = f'{status} excluded from {platform} {package_mode}'
+            row['reason'] = ('unreviewed iOS switch status' if unreviewed_switch else
+                             'missing build-patch validation evidence' if missing_patch_evidence else
+                             'missing Mac precompiled switch validation evidence' if missing_mac_evidence else
+                             f'{status} excluded from {platform} {package_mode}')
         rows.append(row)
     while True:
         keys = {r.get('source_key') for r in rows if r['retained']}
@@ -56,7 +85,8 @@ def filter_package_records(records: list[dict], *, platform: str, package_mode: 
 
 
 def candidate_notes(records):
-    return [f"{r['source_key']}: {MARKER}" for r in records if r.get('retained') and r['status'] == PENDING]
+    return [f"{r['source_key']}: {r.get('marker', MAC_MARKER if r['status'] == MAC_PENDING else MARKER)}"
+            for r in records if r.get('retained') and r['status'] in (PENDING, MAC_PENDING)]
 
 
 def write_cheat_audit(path: Path, program: dict, records: list[dict], summary: dict) -> Path:
@@ -72,7 +102,8 @@ def write_cheat_audit(path: Path, program: dict, records: list[dict], summary: d
 def _apply_policy(draft, rows, rejected, package_mode):
     import cheat_features
     records = draft.pop('_ir_records') + draft.pop('_ir_rejected')
-    kept, excluded = filter_package_records(records, platform=draft['platform'], package_mode=package_mode)
+    kept, excluded = filter_package_records(records, platform=draft['platform'], package_mode=package_mode,
+                                            expected_identity=draft)
     allowed = {r['source_key'] for r in kept}
     draft['features'] = [f for f in draft['features'] if allowed.issuperset(f['payload']['records'])]
     retained = {key for f in draft['features'] for key in f['payload']['records']}
@@ -101,19 +132,24 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
     from tool_inputs import switch_inputs
     from cheat_package_check import audit_program, check_package_policy
 
-    rows = []
-    if txt_path is not None:
-        try:
-            rows = cheat_features.read_txt(Path(txt_path))
-        except ValueError as exc:
-            if 'invalid UTF-8 TXT excluded' not in str(exc):
-                raise
-            diagnostic(str(exc))
-    draft, rejected = cheat_features.prepare(program, sources, profile, rows)
     destination = Path(destination)
     audit_path = Path(audit_path) if audit_path is not None else destination.with_name(destination.name + '.audit.json')
     if audit_path.resolve().is_relative_to(destination.resolve()):
         raise ValueError('audit report must be outside package resources')
+    rows = []
+    if txt_path is not None:
+        try:
+            rows = cheat_features.read_txt(Path(txt_path))
+        except cheat_features.InvalidUTF8 as exc:
+            # No trustworthy row boundaries: account for the entire source once.
+            failure = dict(source_key='txt:source', label=exc.path.name, ordinal=None,
+                           source_sha256=exc.source_sha256, platform=program['platform'],
+                           backend='data_vm', status='unsupported-static', retained=False, reason=str(exc))
+            summary = dict(audit_summary([failure]), package_mode=package_mode, retained=0)
+            write_cheat_audit(audit_path, program, [failure], summary)
+            diagnostic(str(exc))
+            raise
+    draft, rejected = cheat_features.prepare(program, sources, profile, rows)
     ir_records = _apply_policy(draft, rows, rejected, package_mode)
     selection = switch_inputs(draft)
     selection_path = Path(selection_path)

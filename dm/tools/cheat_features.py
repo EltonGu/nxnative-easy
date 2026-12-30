@@ -9,6 +9,7 @@ import csv
 from hashlib import sha256
 from pathlib import Path
 import re
+import struct
 
 
 _REGIONS = ('main', 'heap', 'alias', 'aslr', 'absolute')
@@ -149,13 +150,20 @@ def _link(rows):
                 row['role'] = 'restore'
 
 
+class InvalidUTF8(ValueError):
+    def __init__(self, path, source, error):
+        super().__init__(f'invalid UTF-8 TXT excluded: {path}: {error}')
+        self.path = path
+        self.source_sha256 = sha256(source).hexdigest()
+
+
 def read_txt(path: Path) -> list[dict]:
     source = path.read_bytes()
     text = source.removeprefix(b'\xef\xbb\xbf')
     try:
         text.decode('utf-8')
     except UnicodeDecodeError as exc:
-        raise ValueError(f'invalid UTF-8 TXT excluded: {path}: {exc}') from exc
+        raise InvalidUTF8(path, source, exc) from exc
     companion = path.with_suffix('.meta.tsv')
     meta = companion.read_bytes() if companion.exists() else None
     metadata = defaultdict(list)
@@ -278,6 +286,11 @@ def resolve(program: dict, candidates: list[dict], reviews: dict) -> tuple[dict,
             raise ValueError(f'conflicting record {key}')
         rows[key] = row
         review = reviews.get('records', {}).get(key)
+        if isinstance(review, dict) and 'steps' in review:
+            from cheat_variant_binding import metadata
+            if row['backend'] != 'precompiled_switch':
+                raise ValueError('steps require a choice switch')
+            metadata(dict(row.get('choice_metadata', {}), steps=review['steps']))
         ident = (review or {}).get('id', row['id'])
         ids[key] = reviews.get('aliases', {}).get(ident, ident)
         bindings[key] = ((review or {}).get('bindings', main) if row['backend'] == 'data_vm'
@@ -316,6 +329,11 @@ def resolve(program: dict, candidates: list[dict], reviews: dict) -> tuple[dict,
         feature = dict(id=ids[key], label=row['label'], category=row['category'],
                        backend=row['backend'], bindings=bindings[key], source_sha256=row['source_sha256'],
                        payload=dict(resource=row['resource'], records=keys, sha256=None))
+        if row['backend'] == 'precompiled_switch' and 'choice_metadata' in row:
+            feature['payload'].update(row['choice_metadata'])
+            review = reviews.get('records', {}).get(key) or {}
+            if 'steps' in review:
+                feature['payload']['steps'] = dict(review['steps'])
         if row['backend'] == 'data_vm':
             feature.update(ordinal=row['ordinal'], name_ordinal=row['name_ordinal'],
                            meta_sha256=row['meta_sha256'])
@@ -343,6 +361,63 @@ def resolve(program: dict, candidates: list[dict], reviews: dict) -> tuple[dict,
     return dict(program, version=1, features=list(features.values())), rejected
 
 
+def _superseded_rows(program, rows, switches, reviews):
+    """Reserve reviewed raw effects even if production later filters a pending switch."""
+    owners = {}
+    for switch in switches:
+        review = reviews['records'].get(switch['key'])
+        if not review or 'supersedes' not in review or _refusal(program, switch, review, switch['bindings']):
+            continue
+        claims = review['supersedes']
+        if not isinstance(claims, list) or not claims:
+            raise ValueError('invalid TXT supersession list')
+        for claim in claims:
+            if (not isinstance(claim, dict) or set(claim) != {'source_sha256', 'ordinal'} or
+                    not _hex(claim['source_sha256'], 64) or type(claim['ordinal']) is not int or
+                    not 0 <= claim['ordinal'] < _MAX_TXT_RECORDS):
+                raise ValueError('invalid TXT supersession identity')
+            key = (claim['source_sha256'].lower(), claim['ordinal'])
+            if key in owners:
+                raise ValueError('duplicate TXT supersession')
+            owners[key] = switch['key']
+    result = []
+    for row in rows:
+        owner = owners.get((row['source_sha256'], row['ordinal']))
+        result.append(dict(row, error=f'superseded by {owner}') if owner else row)
+    return result
+
+
+def _mac_package_rows(rows, header, switches, reviews):
+    """Apply package-only constraints before both resolver passes, leaving imports alone."""
+    text, size = struct.unpack_from('<II', header, 0x14)
+    ro, ro_size = struct.unpack_from('<II', header, 0x24)
+    data, data_size, bss = struct.unpack_from('<III', header, 0x34)
+    # main_rx_end() rounds up to the host page. Be safe on both 4K and 16K Macs.
+    rx_end = (text + size + 0x3fff) & ~0x3fff
+    spans = []
+    if text == 0 and size and size <= ro <= ro + ro_size <= data and data + data_size + bss <= 1 << 32:
+        spans = [(max(rx_end, ro), ro + ro_size), (max(rx_end, data), data + data_size + bss)]
+    # Reserve exact-build sites even when the switch is still candidate-only:
+    # production must not silently fall back to its original runtime patch.
+    sites = {site[0] for switch in switches if not switch.get('error')
+             and switch['bindings'][0]['module'] == 'main' for site in switch['sites']}
+
+    def refusal(row):
+        review = reviews['records'].get(row['key'])
+        for access in row['accesses']:
+            off, width = access['offset'], access['width']
+            if access['region'] == 'main' and access['operation'].startswith('store') and any(
+                    off < site + 4 and site < off + width for site in sites):
+                return 'write overlaps precompiled switch site'
+        if review is None and (not row['accesses'] or any(
+                a['dynamic'] or a['region'] != 'main' or a['offset'] % a['width'] or not any(
+                    lo <= a['offset'] and a['offset'] + a['width'] <= hi for lo, hi in spans)
+                for a in row['accesses'])):
+            return 'unreviewed Mac target outside proven writable main data'
+
+    return [dict(row, error=row.get('error') or refusal(row)) for row in rows]
+
+
 def prepare(program: dict, sources: dict, profile: dict, rows: list[dict]):
     """Release entry to resolve. Take module IDs from actual rewrite inputs, including NROs."""
     import cheat_switch
@@ -358,20 +433,22 @@ def prepare(program: dict, sources: dict, profile: dict, rows: list[dict]):
             if header[16:20] != b'NRO0' or name == 'main':
                 raise ValueError('unknown module format')
             late[name] = cheat_switch.file_digest(path)
+        if name == 'main':
+            main_header = header
         modules.append(dict(module=name, build_id=header[64:80].hex()))
     if dict(module='main', build_id=program['main_build_id']) not in modules:
         raise ValueError('source main build mismatch')
     program = dict(program, modules=modules)
     switches, reviews = cheat_switch.catalog(program, profile)
+    rows = _superseded_rows(program, rows, switches, reviews)
+    if program['platform'] == 'mac':
+        rows = _mac_package_rows(rows, main_header, switches, reviews)
     draft, rejected = resolve(program, rows + switches, reviews)
     from cheat_ir import classify_rows
     ir_records, ir_rejected = classify_rows(program, rows + switches, reviews, platform=program['platform'])
-    # Only trusted switch reviews can narrow legacy switch admission. TXT metadata
-    # cannot promote a rejected record to a signed patch.
+    # Review aliases and bindings refine the audit row without changing admission.
     for item in ir_records:
         review = reviews.get('records', {}).get(item['source_key'], {})
-        if program['platform'] == 'ios' and item['backend'] == 'precompiled_switch' and item['status'] == 'ios-runtime-ready':
-            item['status'] = review.get('status', 'ios-build-patch-ready')
         if review.get('id'):
             item['id'] = reviews.get('aliases', {}).get(review['id'], review['id'])
         if review.get('bindings'):

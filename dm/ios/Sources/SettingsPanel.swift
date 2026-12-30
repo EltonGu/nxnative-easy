@@ -79,13 +79,13 @@ struct SettingsPanelView: View {
                         VStack(spacing: 0) {
                             topBar
                             Divider().overlay(Color(white: 0.22))
-                            page
+                            activePage
                         }
                     } else {
                         HStack(spacing: 0) {
                             rail.frame(width: 168)
                             Divider().overlay(Color(white: 0.22))
-                            page
+                            activePage
                         }
                     }
                 }
@@ -166,40 +166,61 @@ struct SettingsPanelView: View {
     }
 
     // The right page: the category title, a one-line heading, then the rows in a grouped card, and a Done button at the foot.
-    private var page: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    @ViewBuilder private var activePage: some View {
+        if cat == PANEL_CAT_CHEATS { cheatPage } else { page }
+    }
+
+    private var cheatPage: some View {
+        GeometryReader { geo in
+            CheatsPanelContent(pinControls: geo.size.height >= 500,
+                               heading: { pageHeading }, footer: { pageFooter })
+                .background(CheatNativeBackdrop())
+        }
+    }
+
+    private var pageHeading: some View {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(cString: panel_category_name(Int32(cat.rawValue)))).font(.title3.weight(.semibold))
                 Text(heading).font(.footnote).foregroundStyle(.secondary)
                 Spacer()
             }
             .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 12)
-            // The rows keep a comfortable width on a landscape phone (games run in landscape): the card, not the whole
-            // right page, is capped, and the leftover space stays on the right so a wide screen does not stretch rows apart.
-            ScrollView {
-                VStack(spacing: 0) {
-                    if cat == PANEL_CAT_CHEATS {
-                        CheatsPanelContent()
-                    } else {
-                        let rows = categoryRows(cat, model: m)
-                        ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                            panelRow(row)
-                            if i < rows.count - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
-                        }
-                    }
-                }
-                .frame(maxWidth: 680, alignment: .leading)
-                .background(SettingsGlassCard())
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-            }
-            // A compact footer stays on the page's surface rather than forming a dark strip below the settings card.
+    }
+
+    private var pageFooter: some View {
             ViewThatFits(in: .horizontal) {
                 footerActions(vertical: false)
                 footerActions(vertical: true)
             }
             .frame(maxWidth: .infinity)
             .overlay(alignment: .top) { Divider().overlay(Color(white: 0.20)) }
+    }
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            pageHeading
+            // Cheat cards and search scroll together while the page footer stays pinned.
+            Group {
+                if cat == PANEL_CAT_CHEATS {
+                    cheatPage
+                } else {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            let rows = categoryRows(cat, model: m)
+                            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                                panelRow(row)
+                                if i < rows.count - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
+                            }
+                        }
+                        .frame(maxWidth: 680, alignment: .leading)
+                        .background(SettingsGlassCard())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                    }
+                }
+            }
+            // A compact footer stays on the page's surface rather than forming a dark strip below the settings card.
+            pageFooter
         }
     }
 
@@ -227,15 +248,15 @@ struct SettingsPanelView: View {
 
     private var footerButtons: some View {
         Group {
-            Button(action: onScreenshot) { Label(GameMenuText.screenshot.text, systemImage: "camera") }
+            Button(action: onScreenshot) { Label(GameMenuText.screenshot.text, systemImage: "camera").frame(minHeight: 44) }
                 .buttonStyle(.bordered)
             Button { showQuitConfirmation = true } label: {
-                Label("退出游戏", systemImage: "rectangle.portrait.and.arrow.right")
+                Label("退出游戏", systemImage: "rectangle.portrait.and.arrow.right").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             .tint(.red)
             Button("完成") { onClose(); dismiss() }
-                .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular)
+                .buttonStyle(.borderedProminent).tint(kAccent).controlSize(.regular).frame(minHeight: 44)
         }
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -299,7 +320,7 @@ struct SettingsPanelView: View {
     }
 }
 
-private let kAccent = Color(red: 0.94, green: 0.43, blue: 0.20)   // the launcher panel's orange (#F06E32)
+private let kAccent = Color(red: 240.0 / 255, green: 110.0 / 255, blue: 50.0 / 255)   // the launcher panel's orange (#F06E32)
 
 // The author sign-off at the foot of the game's settings panel. Same wording as the launcher's credit line
 // (dm/ios/Sources/Launcher.swift): "更多优质作品上闲鱼找" then the clickable "咔哒一下" link. An independent copy here so a
@@ -334,63 +355,130 @@ struct DmCreditLine: View {
 }
 
 // The 金手指 page: the same list the old UIMenu's 金手指 submenu showed (GameMenu.cheatRows), as toggles on a page.
-private struct CheatsPanelContent: View {
+private struct CheatsPanelContent<Heading: View, Footer: View>: View {
+    let pinControls: Bool
+    @ViewBuilder var heading: () -> Heading
+    @ViewBuilder var footer: () -> Footer
     @State private var tick = 0
+    @State private var query = ""
+    @State private var enabledOnly = false
+    @State private var confirmReset = false
+    @State private var resetFailed = false
+
+    private var cheatItems: [CheatCardItem] {
+        (0..<Int(dm_cheats_ncheats())).compactMap { raw in
+            let id = Int32(raw)
+            guard dm_cheat_kind_at(id) == 0 else { return nil }
+            let choices = CheatChoices(id)
+            let sectionText = String(cString: dm_cheat_section_at(id))
+            let section = sectionText.isEmpty ? nil : sectionText
+            return CheatCardItem(id: id, title: String(cString: dm_cheat_name_at(id)), section: section,
+                                 choices: choices?.labels ?? [], selected: choices?.selected ?? 0,
+                                 enabled: dm_cheat_on_at(id) != 0)
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            if dm_cheats_found() != 0 {
-                let n = Int(dm_cheats_ncheats())
-                // master switch
-                cheatToggleRow(name: "全部金手指", on: dm_cheats_master() != 0, disabled: false) {
-                    dm_cheats_master_set(dm_cheats_master() != 0 ? 0 : 1); tick &+= 1
+        let _ = tick
+        let snapshot = cheatItems
+        let items = CheatCardModel.filtered(snapshot, query: query, enabledOnly: enabledOnly)
+        ScrollView {
+            LazyVStack(spacing: 0, pinnedViews: pinControls ? [.sectionHeaders, .sectionFooters] : []) {
+                Section {
+                    if dm_cheats_found() != 0 { cheatCardRows(items) }
+                    else { Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20) }
+                } header: {
+                    VStack(spacing: 0) {
+                        heading()
+                        if dm_cheats_found() != 0 { toolbar(snapshot) }
+                    }
+                    .background(Color(red: 0.09, green: 0.10, blue: 0.12))
+                } footer: {
+                    VStack(spacing: 0) {
+                        if dm_cheats_found() != 0 { resetActions }
+                        footer()
+                    }
+                    .background(Color(red: 0.09, green: 0.10, blue: 0.12))
                 }
-                Divider().overlay(Color(white: 0.20)).padding(.leading, 16)
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .alert("恢复金手指默认值", isPresented: $confirmReset) {
+            Button("取消", role: .cancel) {}
+            Button("恢复", role: .destructive) {
+                resetFailed = dm_cheats_reset_all() != 1
+                tick &+= 1
+            }
+        } message: {
+            Text("将清除所有金手指的开关和选项；全部金手指暂停状态与安全模式保持不变。")
+        }
+        .alert("无法保存金手指重置结果", isPresented: $resetFailed) {
+            Button("好", role: .cancel) {}
+        }
+    }
+
+    private func toolbar(_ snapshot: [CheatCardItem]) -> some View {
+        VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Text("已开启 \(snapshot.filter(\.enabled).count) / \(snapshot.count)")
+                        .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("enabledCount")
+                    Spacer()
+                    Toggle("仅显示已开启", isOn: $enabledOnly).toggleStyle(.switch).tint(kAccent).fixedSize()
+                        .padding(.vertical, 8).contentShape(Rectangle())
+                        .accessibilityIdentifier("enabledFilter")
+                }.padding(.horizontal, 16).padding(.vertical, 8)
+                HStack {
+                    TextField("搜索名称或选项", text: $query).textFieldStyle(.roundedBorder)
+                        .padding(.vertical, 8).contentShape(Rectangle())
+                        .accessibilityLabel("Search cheats and choices").accessibilityIdentifier("cheatSearch")
+                    Button { dm_cheats_master_set(dm_cheats_master() == 0 ? 1 : 0); tick &+= 1 } label: {
+                        Label(dm_cheats_master() == 0 ? "启用" : "暂停", systemImage: dm_cheats_master() == 0 ? "play.fill" : "pause.fill")
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.bordered)
+                        .accessibilityIdentifier("cheatMaster")
+                        .accessibilityValue(dm_cheats_master() == 0 ? "已暂停" : "运行中")
+                }.padding(.horizontal, 16).padding(.vertical, 8)
                 if dm_cheats_safe() != 0 {
                     HStack {
                         Text("安全模式：上次未正常退出，全部金手指已关闭").font(.footnote).foregroundStyle(.secondary)
                         Spacer()
-                        Button("恢复") { dm_cheats_safe_restore(); tick &+= 1 }.buttonStyle(.bordered)
+                        Button { dm_cheats_safe_restore(); tick &+= 1 } label: {
+                            Text("恢复").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.bordered)
                     }.padding(.horizontal, 16).padding(.vertical, 8)
-                    Divider().overlay(Color(white: 0.20)).padding(.leading, 16)
                 }
-                ForEach(0..<n, id: \.self) { i in
-                    let kind = Int(dm_cheat_kind_at(Int32(i)))
-                    let name = String(cString: dm_cheat_name_at(Int32(i)))
-                    if kind == 3 {   // label / section
-                        Text(name).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 6)
-                    } else if kind == 2 {   // refused by the engine: disabled with its reason
-                        let why = String(cString: dm_cheat_why_at(Int32(i)))
-                        Text(name + why).font(.footnote).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 6)
-                    } else if kind == 1 {   // master entry: always on, no toggle
-                        cheatToggleRow(name: name, on: true, disabled: true) {}
-                    } else {
-                        cheatToggleRow(name: name, on: dm_cheat_on_at(Int32(i)) != 0, disabled: false) {
-                            dm_cheat_toggle(Int32(i)); tick &+= 1
-                        }
-                    }
-                    if i < n - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
-                }
-                HStack {
-                    Spacer()
-                    Button("重载") { dm_cheats_reload(); tick &+= 1 }.buttonStyle(.bordered)
-                }.padding(.horizontal, 16).padding(.vertical, 8)
-            } else {
-                Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20)
-            }
         }
-        .id(tick)
     }
 
-    private func cheatToggleRow(name: String, on: Bool, disabled: Bool, action: @escaping () -> Void) -> some View {
-        HStack {
-            Text(name)
-            Spacer()
-            Toggle("", isOn: Binding(get: { on }, set: { _ in if !disabled { action() } }))
-                .labelsHidden().disabled(disabled)
-        }.padding(.horizontal, 16).padding(.vertical, 8)
+    private var resetActions: some View {
+                HStack {
+                    Button { resetCheats() } label: {
+                        Text("重置").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.bordered)
+                    Spacer()
+                    Button { dm_cheats_reload(); tick &+= 1 } label: {
+                        Text("刷新").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.bordered)
+                }.padding(.horizontal, 16).padding(.vertical, 4)
     }
+
+    @ViewBuilder private func cheatCardRows(_ items: [CheatCardItem]) -> some View {
+        VStack(spacing: 0) {
+            if items.isEmpty {
+                Text("没有符合条件的金手指").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(24)
+            } else {
+                CheatCardGrid(items: items, onToggle: { id in
+                    dm_cheat_toggle(id); tick &+= 1
+                }, onChoice: { id, value in
+                    _ = dm_cheat_choice_set(id, value); tick &+= 1
+                })
+                .frame(maxWidth: 680).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            }
+        }
+        .background(Color.clear)
+    }
+
+    private func resetCheats() { confirmReset = true }
 }
 
 // Present the panel over whatever view controller is on top (the game's). Called from DmGamepad.m's showMenu path (dm_gamepad_present_settings);

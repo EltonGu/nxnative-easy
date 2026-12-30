@@ -1,6 +1,7 @@
 // Multi-module loading (playing the role of Horizon's rtld): mapping, claiming thread slots, gate registration, cross-module relocation, take-over by name, segment permissions.
 // The code area (original text and patch area) is set to read-only+execute as soon as it is copied in, and from then on the loader only writes data: on iOS these two blocks must be embedded as is as signed code segments.
 #include "dm.h"
+#include <stdatomic.h>
 #include <TargetConditionals.h>
 #include <fcntl.h>
 #include <errno.h>
@@ -561,7 +562,7 @@ static void read_layout(module_t *m, const char *dir) {
     char line[256], key[48]; unsigned long v; unsigned seen = 0;
     while (fgets(line, sizeof line, f)) {
         if (sscanf(line, "# %47s %lx", key, &v) != 2) die("%s: the output comes from an old rewriter; rewrite the modules again with dm/tools/patch_nso.py", path);
-        if (!strcmp(key, "CHEAT_SWITCH")) {
+        if (!strcmp(key, "CHEAT_SWITCH") || !strcmp(key, "CHEAT_SWITCH_V2")) {
             if (!dm_switch_parse(m, line)) die("%s: invalid switch descriptor", path);
             continue;
         }
@@ -1005,7 +1006,9 @@ void nro_load(module_t *m) {
     relocate(m);
     unsigned n = 0;
     for (int i = 0; i < g_nmod; i++) if (g_mod[i].loaded && !g_mod[i].alone && &g_mod[i] != m) n += rebind(&g_mod[i], m, 1);   // a module loaded alone binds nothing outside itself
+    atomic_store(&m->cheat_retiring, 0);
     pthread_rwlock_unlock(&g_modules_mu);
+    dm_cheats_module_ready(m);
     LOG("NRO %s loaded (load %u, base %p): %u imports of the modules loaded before bound to it", m->name, m->loads, m->base, n);
 }
 
@@ -1027,7 +1030,9 @@ void nro_load_alone(module_t *m) {
             uint64_t v = s->st_shndx ? (uint64_t)m->base + s->st_value : 0;
             *where = type == R_AARCH64_JUMP_SLOT ? v : v + r->r_addend; nsym++;
         }
+    atomic_store(&m->cheat_retiring, 0);
     pthread_rwlock_unlock(&g_modules_mu);
+    dm_cheats_module_ready(m);
     LOG("NRO %s loaded alone (load %u, base %p): %u relative relocations, %u to its own or undefined weak symbols", m->name, m->loads, m->base, nrel, nsym);
 }
 
@@ -1036,19 +1041,25 @@ void nro_load_alone(module_t *m) {
 void nro_unload_alone(module_t *m) {
     pthread_rwlock_wrlock(&g_modules_mu);
     if (!m->alone) die("NRO %s: unloaded alone but not loaded alone", m->name);
+    dm_cheats_module_unloading(m);
     if (!svc_nro_deactivate(m)) die("NRO %s: cannot unload while a mapped stack borrows its data", m->name);
     m->alone = 0;
+    m->loaded = 0;
     pthread_rwlock_unlock(&g_modules_mu);
+    dm_cheats_module_ready(m);
     LOG("NRO %s unloaded (it was loaded alone)", m->name);
 }
 
 void nro_unload(module_t *m) {
     pthread_rwlock_wrlock(&g_modules_mu);
+    dm_cheats_module_unloading(m);
     if (!svc_nro_deactivate(m)) die("NRO %s: cannot unload while a mapped stack borrows its data", m->name);
+    m->loaded = 0;
     for (int i = 0; i < g_nloaded; i++) if (g_loaded[i] == m) { memmove(g_loaded + i, g_loaded + i + 1, (size_t)(--g_nloaded - i) * sizeof *g_loaded); break; }
     unsigned n = 0;
     for (int i = 0; i < g_nmod; i++) if (g_mod[i].loaded && !g_mod[i].alone) n += rebind(&g_mod[i], m, 0);
     pthread_rwlock_unlock(&g_modules_mu);
+    dm_cheats_module_ready(m);
     LOG("NRO %s unloaded: %u imports that pointed into it bound again", m->name, n);
 }
 

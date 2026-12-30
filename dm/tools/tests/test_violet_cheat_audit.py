@@ -78,13 +78,16 @@ class VioletCheatAudit(unittest.TestCase):
         for platform in ('mac', 'ios'):
             counts = Counter(row[platform + '_status'] for row in self.rows)
             allowed = {'unsupported-static', 'unsupported-platform', 'conflict'}
-            if platform == 'ios':
+            if platform == 'mac':
+                allowed.add('mac-runtime-pending-test')
+            else:
                 allowed.add('ios-build-patch-pending-test')
             self.assertLessEqual(set(counts), allowed)
             summary = ', '.join(f'{counts[k]} `{k}`' for k in sorted(counts))
             self.assertIn(f'- {platform} status counts: {summary}', self.text.splitlines())
-        for i in (6, 30, 54, 64):
-            self.assertEqual(self.rows[i]['mac_status'], 'unsupported-static')
+        for i in (6, 30, 54):
+            self.assertEqual(self.rows[i]['mac_status'], 'mac-runtime-pending-test')
+        self.assertEqual(self.rows[64]['mac_status'], 'unsupported-static')
         self.assertEqual(self.rows[64]['operation'], 'data_write')
         self.assertEqual(self.rows[64]['ios_status'], 'unsupported-static')
 

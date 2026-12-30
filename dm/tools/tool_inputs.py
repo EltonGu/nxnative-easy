@@ -22,6 +22,10 @@ def layer_tool_files(repo, api):   # transitive repo imports of dm/gfx/tools/<ap
 
 def rewriter_tool_files(repo, extra_entries=()):   # transitive repo imports of patch_nso.py, shared patch modules, and caller-selected patch files
     entries = ['dm/tools/patch_nso.py', 'dm/tools/sdk_patches.py', 'dm/tools/engine_patches.py', *extra_entries]
+    # Selected profiles can load sibling recipes via runpy, not a flat import.
+    # Limit discovery to the selected patch directories (including external ones).
+    for profile in {repo / entry for entry in entries if (repo / entry).name == 'patches.py'}:
+        entries.extend(path for path in profile.parent.glob('*.py') if path != profile)
     seen = set()
     for entry in entries:
         seen.update(python_tool_files(repo, entry, ('dm/tools',)))
@@ -59,3 +63,15 @@ def missing_rewrite_outputs(dst, names, has_nro, *, arm32=False):
 
 def rewrite_outputs_complete(dst, names, has_nro, *, arm32=False):
     return not missing_rewrite_outputs(dst, names, has_nro, arm32=arm32)
+
+
+def switch_inputs(draft):
+    """Include this entire value in the rewrite key and pass its JSON to patch_nso."""
+    import cheat_switch
+    switches = [dict(binding, key=feature['payload']['records'][0].split(':')[-1],
+                     source_sha256=feature['source_sha256'])
+                for feature in draft['features'] if feature['backend'] == 'precompiled_switch'
+                for binding in feature['bindings']]
+    return dict(title_id=draft['title_id'], main_build_id=draft['main_build_id'],
+                platform=draft['platform'], review_sha256=draft.get('review_sha256', cheat_switch.digest({})),
+                switches=switches)

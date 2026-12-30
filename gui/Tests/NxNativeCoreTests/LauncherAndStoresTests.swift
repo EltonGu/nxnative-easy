@@ -588,6 +588,112 @@ final class LauncherAndStoresTests: XCTestCase {
         XCTAssertEqual(matched.map(\.enabled), [true, false, true, true])
     }
 
+    func testManagedCheatSnapshot() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let tid = "010015100B514000", bid = "B424BE150A8E7D78"
+        let main = bid.lowercased() + "aaaaaaaaaaaaaaaa"
+        let active = "\(tid):\(main)"
+        let identity = "\(active):txt-1:main=\(main)"
+        let sidecar = root.appendingPathComponent("\(bid).identities.json")
+        let enabled = root.appendingPathComponent("\(bid).enabled")
+        let pending = root.appendingPathComponent("\(bid).identities.pending")
+        let txt = root.appendingPathComponent("\(bid).txt")
+        func files() -> [CheatBuildFile] {
+            CheatsStore.loadOverview(cheatsFolder: root, titleID: tid).buildFiles
+        }
+        func state(_ mappings: [String: String]) throws -> Data {
+            try JSONSerialization.data(withJSONObject: ["version": 1, "generation": 7,
+                                                        "active": active, "mappings": mappings])
+        }
+        let definitions = "[Gold]\n04000000 00004090 00000064\n[Restore]\n04000000 00004090 00000000\n"
+        try Data(definitions.utf8).write(to: txt)
+        let original = try state(["Gold": identity, "Host": "\(active):sw-2:main=\(main)"])
+        try original.write(to: sidecar)
+        try Data("Host\n".utf8).write(to: enabled)
+        let build = try XCTUnwrap(files().first)
+        XCTAssertEqual(build.entries.map(\.id), ["Gold"])
+        func toggle(_ snapshot: CheatBuildFile, _ key: String = "Gold", _ on: Bool = true) throws {
+            try CheatsStore.setEnabled(on, key: key, in: snapshot)
+        }
+        XCTAssertThrowsError(try toggle(build, "Restore"))
+        try toggle(build)
+        XCTAssertEqual(CheatsStore.readEnabledFile(at: enabled), ["Host", "Gold"])
+        XCTAssertEqual(try Data(contentsOf: sidecar), original)
+        let selected = try XCTUnwrap(files().first)
+        try toggle(selected, "Gold", false)
+        XCTAssertEqual(CheatsStore.readEnabledFile(at: enabled), ["Host"])
+        XCTAssertThrowsError(try toggle(selected))
+        try (original + Data([10])).write(to: sidecar)
+        XCTAssertThrowsError(try toggle(build))
+        try original.write(to: sidecar)
+        try Data().write(to: pending)
+        XCTAssertThrowsError(try toggle(build))
+        XCTAssertTrue(files().flatMap(\.entries).isEmpty)
+        try fm.removeItem(at: pending)
+        try state(["Gold": identity, "Other": identity]).write(to: sidecar)
+        XCTAssertTrue(files().flatMap(\.entries).isEmpty)
+        try Data("{}".utf8).write(to: sidecar)
+        XCTAssertTrue(files().flatMap(\.entries).isEmpty)
+    }
+
+    func testNestedCheatSnapshotRejectedAfterFlatImport() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let tid = "010015100B514000", bid = "B424BE150A8E7D78"
+        let nested = root.appendingPathComponent("atmosphere/contents/\(tid)/cheats/\(bid).txt")
+        try fm.createDirectory(at: nested.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let old = Data("[Gold]\n04000000 00004090 00000064\n".utf8)
+        try old.write(to: nested)
+        let main = bid.lowercased() + "aaaaaaaaaaaaaaaa"
+        let active = "\(tid):\(main)"
+        let sidecar = root.appendingPathComponent("\(bid).identities.json")
+        let original = try JSONSerialization.data(withJSONObject: ["version": 1, "generation": 7,
+            "active": active, "mappings": ["Gold": "\(active):txt-1:main=\(main)"]])
+        try original.write(to: sidecar)
+        let enabled = root.appendingPathComponent("\(bid).enabled")
+        let selections = Data("Host\n".utf8)
+        try selections.write(to: enabled)
+        func load() throws -> CheatBuildFile {
+            try XCTUnwrap(CheatsStore.loadOverview(cheatsFolder: root, titleID: tid).buildFiles.first)
+        }
+        let stale = try load()
+        XCTAssertEqual(stale.fileURL.standardizedFileURL, nested.standardizedFileURL)
+        let source = root.appendingPathComponent("replacement.dat")
+        try Data("[Gold]\n04000000 00004100 00000002\n".utf8).write(to: source)
+        let flat = try CheatsStore.importCheatFile(from: source, into: root, buildIDOverride: bid)
+        XCTAssertThrowsError(try CheatsStore.setEnabled(true, key: "Gold", in: stale))
+        XCTAssertEqual(try Data(contentsOf: enabled), selections)
+        XCTAssertEqual(try Data(contentsOf: nested), old)
+        XCTAssertEqual(try Data(contentsOf: sidecar), original)
+        let fresh = try load()
+        XCTAssertEqual(fresh.fileURL.standardizedFileURL, flat.standardizedFileURL)
+        try CheatsStore.setEnabled(true, key: "Gold", in: fresh)
+        XCTAssertEqual(try Data(contentsOf: enabled), Data("Host\nGold\n".utf8))
+    }
+
+    func testLegacyCheatSnapshotDistinguishesAbsentAndEmpty() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let txt = root.appendingPathComponent("B424BE150A8E7D78.txt")
+        try Data("[X]\n04000000 00123460 00000001\n[X]\n04000000 00123464 00000002\n".utf8).write(to: txt)
+        func load() throws -> CheatBuildFile {
+            try XCTUnwrap(CheatsStore.loadOverview(cheatsFolder: root, titleID: "010015100B514000").buildFiles.first)
+        }
+        let absent = try load()
+        try Data().write(to: absent.enabledFileURL)
+        XCTAssertThrowsError(try CheatsStore.setEnabled(true, key: "X", in: absent))
+        try Data("X\nX\nHost\n".utf8).write(to: absent.enabledFileURL)
+        try CheatsStore.setEnabled(false, key: "X", in: load())
+        XCTAssertEqual(try load().entries.map(\.enabled), [false, true])
+        XCTAssertTrue(CheatsStore.readEnabledFile(at: absent.enabledFileURL).contains("Host"))
+    }
+
     func testCheatsNestedStateLocationPrecedenceAndEffectiveRoot() throws {
         let fm = FileManager.default
         let tmp = fm.temporaryDirectory.appendingPathComponent("nxnative-cheats-root-\(UUID().uuidString)", isDirectory: true)

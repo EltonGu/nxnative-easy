@@ -8,7 +8,7 @@ var gameMenuModel: LauncherModel?   // the settings screen's model (Launcher.swi
 
 // Front ends supply DM_GAME_MENU_TEXT in this order. Keep each position stable for older front ends.
 enum GameMenuText: Int, CaseIterable {
-    case moreSettings, controllerLayout, tap, fixedSetting, screenshot, cheats, cheatsOn, cheatsReload, quitGame
+    case moreSettings, controllerLayout, tap, fixedSetting, screenshot, cheats, cheatsOn, cheatsReload, quitGame, cheatsReset
 
     var english: String {
         switch self {
@@ -20,6 +20,7 @@ enum GameMenuText: Int, CaseIterable {
         case .cheats: return "金手指"
         case .cheatsOn: return "全部金手指"
         case .cheatsReload: return "重载"
+        case .cheatsReset: return "全部恢复默认"
         case .quitGame: return "退出游戏"
         }
     }
@@ -91,6 +92,27 @@ private func gameMenuItems() -> [UIMenuElement] {
     return items
 }
 
+// Own every label before presenting a menu; no runtime buffer escapes a read.
+struct CheatChoices {
+    let selected: Int32
+    let labels: [String]
+
+    init?(_ row: Int32) {
+        let count = dm_cheat_choice_count_at(row)
+        guard count > 1 else { return nil }
+        selected = dm_cheat_choice_selected_at(row)
+        guard (1...count).contains(selected) else { return nil }
+        var names: [String] = []
+        var buffer = [CChar](repeating: 0, count: 1024)
+        for value in 1...count {
+            let capacity = buffer.count
+            guard dm_cheat_choice_label_at(row, value, &buffer, capacity) == 1 else { return nil }
+            names.append(String(cString: buffer))
+        }
+        labels = names
+    }
+}
+
 // The 金手指 submenu: one row per cheat, a check (state = .on/.off) the tap toggles. The menu is rebuilt each open, so the
 // state read here is current. A game whose cheats the engine refused (kind 2: an ASM or write-code cheat iOS cannot run)
 // shows disabled with its reason, never tappable; a section/label row (kind 3) is a non-tappable header. The top row is the
@@ -120,9 +142,24 @@ private func cheatRows() -> [UIMenuElement] {
         }
         let on = dm_cheat_on_at(Int32(i)) != 0
         rows.append(UIAction(title: name, state: on ? .on : .off) { _ in dm_cheat_toggle(Int32(i)) })
+        if let choices = CheatChoices(Int32(i)) {
+            let options = choices.labels.enumerated().map { index, label in
+                let value = Int32(index + 1)
+                return UIAction(title: label, state: value == choices.selected ? .on : .off) { _ in
+                    _ = dm_cheat_choice_set(Int32(i), value)
+                }
+            }
+            rows.append(UIMenu(title: name + " · " + choices.labels[Int(choices.selected) - 1], children: options))
+        }
     }
     let reload = UIAction(title: GameMenuText.cheatsReload.text) { _ in dm_cheats_reload() }
-    rows.append(UIMenu(options: .displayInline, children: [reload]))
+    let reset = UIAction(title: GameMenuText.cheatsReset.text, attributes: .destructive) { _ in
+        let alert = UIAlertController(title: GameMenuText.cheatsReset.text, message: "将清除所有金手指的开关和选项；全部金手指暂停状态与安全模式保持不变。", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "恢复", style: .destructive) { _ in _ = dm_cheats_reset_all() })
+        if let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first { root.present(alert, animated: true) }
+    }
+    rows.append(UIMenu(options: .displayInline, children: [reload, reset]))
     return rows
 }
 

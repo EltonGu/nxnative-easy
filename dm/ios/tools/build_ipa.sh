@@ -303,7 +303,14 @@ RP=; if [ -n "${PROGRAMS_TSV:-}" ]; then   # a game of several programs: each pr
   M0=$MSLDIR; while IFS= read -r row; do prog_set "$row"; printf '%s\t%s\t%s\t%s\t%s\n' "$PN" "$ROMFS" "$MARKER" "$(lib_path "$MSL_IOS/$MSLDIR")" "$MSLDIR" >> "$RP"; done < <(prog_rows); prog_back; MSLDIR=$M0; fi
 # Cheats: the compiled <buildID>.txt files a build may ship, from the work folder's cheats/ beside the extracted game ($W=<NSP folder>/<titleID>-work). Absent = ship none (stage_resources.sh copies <App>/cheats only when DM_RESOURCE_CHEATS is set).
 DM_CHEATS_DIR="${DM_CHEATS_DIR:-$W/cheats}"
-DM_RESOURCE_MODS=$(mod_maps | cut -d= -f2- | paste -sd: -) DM_RESOURCE_BUILD=${PKG:-} GAME=$GAME DM_CHEATS_DIR=$DM_CHEATS_DIR "${DM_PYTHON:-python3}" tools/gen_resources.py "$IOS" "$ROMFS" "$MARKER" "$(lib_path "$MSL_IOS/$MSLDIR")" "$MSLDIR" "$AOC" "$XCODE_DD" "$DM/gfx/nvn/dmsh_chain.h" "$PSO" $RP || die "generate Xcode resource paths"
+DM_RESOURCE_FEATURES="${DM_RESOURCE_FEATURES:-}"
+# Only the interactive Xcode path defers final certification to stage_resources.sh.
+# The normal IPA path is audited by the orchestrator after archive extraction.
+if [ "$PREPARE_XCODE" != YES ]; then
+  DM_RESOURCE_FEATURES_EXPECTED= DM_RESOURCE_FEATURES_AUDIT= DM_RESOURCE_FEATURES_MODE=
+fi
+DM_RESOURCE_FEATURES=$DM_RESOURCE_FEATURES DM_RESOURCE_FEATURES_EXPECTED=${DM_RESOURCE_FEATURES_EXPECTED:-} \
+DM_RESOURCE_FEATURES_AUDIT=${DM_RESOURCE_FEATURES_AUDIT:-} DM_RESOURCE_FEATURES_MODE=${DM_RESOURCE_FEATURES_MODE:-} DM_RESOURCE_MODS=$(mod_maps | cut -d= -f2- | paste -sd: -) DM_RESOURCE_BUILD=${PKG:-} GAME=$GAME DM_CHEATS_DIR=$DM_CHEATS_DIR "${DM_PYTHON:-python3}" tools/gen_resources.py "$IOS" "$ROMFS" "$MARKER" "$(lib_path "$MSL_IOS/$MSLDIR")" "$MSLDIR" "$AOC" "$XCODE_DD" "$DM/gfx/nvn/dmsh_chain.h" "$PSO" $RP || die "generate Xcode resource paths"
 if [ "$PREPARE_XCODE" = YES ]; then
   t "Xcode project: $IOS/DmIOS.xcodeproj"
   t "Xcode derived data: $XCODE_DD"
@@ -376,10 +383,18 @@ if [ "$GFXAPI" = nvn ] && [ -s "$GD/gl_capture.tsv" ]; then MAPS+=("$P/msl/gl=$M
   # the RomFS of the application's other programs (scripts/pack_nup.py: a Switch 2 Edition's Switch 1 program), which the game mounts by program index; in the app also with DM_COPY_ROMFS=NO (main.m)
   if [ -d "$(dirname "$ROMFS")/romfs_programs" ]; then MAPS+=("$P/romfs_programs=$(dirname "$ROMFS")/romfs_programs"); t "other programs' RomFS: $(ls "$(dirname "$ROMFS")/romfs_programs" | grep '\.img$' | tr '\n' ' ')"; fi
 fi
-# Ship the compiled cheats (<buildID>.txt) in <App>/cheats: main.m copies them to Documents/cheats on first start and
-# hands the host DM_CHEATS. The unsigned command-line pack skips stage_resources.sh (DM_COPY_GAME_RESOURCES=NO), so the
-# cheats are added to MAPS here; only when the work folder's cheats/ holds at least one *.txt (DM_CHEATS_DIR, as gen_resources.py set).
-if [ -n "${DM_CHEATS_DIR:-}" ] && [ -d "$DM_CHEATS_DIR" ] && ls "$DM_CHEATS_DIR"/*.txt > /dev/null 2>&1; then
+# Ship the compiled cheats only for legacy builds. Clean cached resources in the
+# unsigned product before walking it. Program directories are skipped above, so
+# map their filtered payloads explicitly; dm/pN manifests stay in the app walk.
+"${DM_PYTHON:-python3}" tools/gen_resources.py --stage-features "$APP" "${DM_RESOURCE_FEATURES:-}" "$RP" || die 'stage cheat features'
+if [ -n "${DM_RESOURCE_FEATURES:-}" ]; then
+  if [ -n "$RP" ]; then
+    while IFS=$'\t' read -r pn rest; do
+      [[ "$pn" = \#* ]] && continue
+      if [ -d "$APP/p$pn/cheats" ]; then MAPS+=("$P/p$pn/cheats=$APP/p$pn/cheats"); fi
+    done < "$RP"
+  fi
+elif [ -n "${DM_CHEATS_DIR:-}" ] && [ -d "$DM_CHEATS_DIR" ] && ls "$DM_CHEATS_DIR"/*.txt > /dev/null 2>&1; then
   MAPS+=("$P/cheats=$DM_CHEATS_DIR"); t "cheats: $(ls "$DM_CHEATS_DIR"/*.txt | wc -l | tr -d ' ') file(s) from $DM_CHEATS_DIR"
 fi
 MOD_LINES=$(mod_maps) || exit 1

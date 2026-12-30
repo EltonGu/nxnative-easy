@@ -43,6 +43,14 @@ mods=(); IFS=: read -r -a mods <<< "$DM_RESOURCE_MODS"
 for m in ${mods[@]+"${mods[@]}"}; do [ -n "$m" ] || continue; [ -d "$m" ] || die "Mod folder unavailable: $m"; done
 DM_RESOURCE_PSO=${DM_RESOURCE_PSO:-}   # (a project prepared before the pipeline archive has none)
 [ -z "$DM_RESOURCE_PSO" ] || [ -f "$DM_RESOURCE_PSO/prebuilt.tsv" ] || die "Pipeline archive unavailable: $DM_RESOURCE_PSO"
+# Legacy generated projects did not carry certification inputs. If any are
+# present, require the full set and never fall back to unchecked staging.
+if [ -n "${DM_RESOURCE_FEATURES_EXPECTED:-}${DM_RESOURCE_FEATURES_AUDIT:-}${DM_RESOURCE_FEATURES_MODE:-}" ]; then
+    [ -n "${DM_RESOURCE_FEATURES:-}" ] || die 'Missing certified cheat feature resources; prepare the game again.'
+    [ -f "${DM_RESOURCE_FEATURES_EXPECTED:-}" ] || die "Missing expected cheat manifest: ${DM_RESOURCE_FEATURES_EXPECTED:-}; prepare the game again."
+    [ -f "${DM_RESOURCE_FEATURES_AUDIT:-}" ] || die "Missing cheat policy audit: ${DM_RESOURCE_FEATURES_AUDIT:-}; prepare the game again."
+    case "${DM_RESOURCE_FEATURES_MODE:-}" in production|candidate|development) ;; *) die 'Missing or invalid cheat package mode; prepare the game again.';; esac
+fi
 echo 'Copy game resources (the first build copies the complete game; later builds sync changes)'
 # A first copy into an empty place is an APFS clone (cp -c, clonefile): the game's files take no more disk space until either side changes, where rsync wrote all of them again
 # (BotW's app is 16.5 GB; a full copy filled a Mac that had 13 GB free). cp falls back to a plain copy on a volume without clones. Later builds sync with rsync as before
@@ -158,11 +166,16 @@ if [ -n "$DM_RESOURCE_PSO" ]; then
 else
     rm -rf "$APP/pso"
 fi
-# The compiled cheat files a build may ship (<App>/cheats/<buildID>.txt): main.m copies them to Documents/cheats on first
-# start and hands the host DM_CHEATS. Empty DM_RESOURCE_CHEATS ships none, and an old folder is removed.
-DM_RESOURCE_CHEATS=${DM_RESOURCE_CHEATS:-}
-if [ -n "$DM_RESOURCE_CHEATS" ] && [ -d "$DM_RESOURCE_CHEATS" ]; then
+# A reviewed tree owns all cheat resources, including an empty selection.
+python3 "$resource_dm/ios/tools/gen_resources.py" --stage-features "$APP" "${DM_RESOURCE_FEATURES:-}" "$DM_RESOURCE_PROGRAMS" || die 'stage cheat features'
+if [ -z "${DM_RESOURCE_FEATURES:-}" ] && [ -n "${DM_RESOURCE_CHEATS:-}" ] && [ -d "$DM_RESOURCE_CHEATS" ]; then
     sync_dir "$DM_RESOURCE_CHEATS" "$APP/cheats"
-else
-    rm -rf "$APP/cheats"
+fi
+
+# Run after the feature copy, over the actual linked executable and bundle
+# resources, before Xcode signs the app. Evidence stays outside the bundle.
+if [ -n "${DM_RESOURCE_FEATURES_MODE:-}" ]; then
+    python3 "$resource_dm/tools/cheat_package_check.py" "$APP" \
+        --expected-manifest "$DM_RESOURCE_FEATURES_EXPECTED" \
+        --cheat-audit "$DM_RESOURCE_FEATURES_AUDIT" --package-mode "$DM_RESOURCE_FEATURES_MODE" || die 'certify staged cheat features'
 fi

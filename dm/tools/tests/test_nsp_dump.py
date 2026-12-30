@@ -57,6 +57,15 @@ def version(folder, tid=TID, main=b'code', marker='marker'):
     (folder / f'romfs/dir/{marker}').write_text('data')
 
 
+def _prepare_without_cheats(program, sources, profile, txt, modules, destination, selection, rewrite, **kwargs):
+    """Run the fixture rewrite without auditing nonexistent packaged modules."""
+    rewrite(selection, 'fixture')
+    if expected_path := kwargs.get('expected_path'):
+        expected_path.parent.mkdir(parents=True, exist_ok=True)
+        expected_path.write_text(nsp.json.dumps(dict(program, features=[])))
+    return {'expected': dict(program, features=[]), 'audit_path': destination.with_suffix('.audit.json')}
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         td = tempfile.TemporaryDirectory(); self.addCleanup(td.cleanup)
@@ -524,7 +533,9 @@ class Main(Base):
                  mock.patch.object(nsp, 'check_versions_aarch64'), mock.patch.object(nsp, 'build_mismatch', return_value=[]), \
                  mock.patch.object(nsp, 'build_sources', return_value=src_stub), mock.patch.object(nsp, 'extract_aoc', return_value=None), \
                  mock.patch.object(nsp, 'kept_icon', side_effect=fake_kept), mock.patch.object(nsp, 'say_game', side_effect=fake_say_game), \
-                 mock.patch.object(nsp, 'say', side_effect=said.append), mock.patch.object(nsp, 'rewrite', side_effect=Stop()), \
+                 mock.patch.object(nsp, 'say', side_effect=said.append), mock.patch.object(nsp, 'build_id', return_value='ab' * 16), \
+                 mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats), \
+                 mock.patch.object(nsp, 'rewrite', side_effect=Stop()), \
                  mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked')):
                 with self.assertRaises(Stop): nsp.main(args)
             return game_events, said, kept_calls
@@ -582,6 +593,7 @@ class Main(Base):
                         'gl_capture': (False, ''), 'gl_fixed': (False, ''), 'ue_decode': (False, ''),
                         'oodle_packs': (False, ''), 'ue_legacy': (False, '')}
             patches = [
+                mock.patch.object(nsp, 'build_id', return_value='ab' * 16),
                 mock.patch.object(nsp, 'find_repo', return_value=REPO),
                 mock.patch.object(nsp, 'WORK_DIR', ''),
                 mock.patch.object(nsp, 'PROD_KEYS', ''),
@@ -599,6 +611,8 @@ class Main(Base):
                 mock.patch.object(nsp, 'kept_icon', side_effect=fake_kept),
                 mock.patch.object(nsp, 'say_game'),
                 mock.patch.object(nsp, 'say'),
+                mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats),
+                mock.patch.object(nsp, 'audit_release_output'),
                 mock.patch.object(nsp, 'rewrite', side_effect=lambda *a, **kw: a[6]),
                 mock.patch.object(nsp, 'chain_header'),
                 mock.patch.object(nsp, 'capture_nro', side_effect=lambda *a, **kw: a[7]),
@@ -645,7 +659,9 @@ class Main(Base):
              mock.patch.object(nsp, 'check_versions_aarch64'), mock.patch.object(nsp, 'build_mismatch', return_value=[]), \
              mock.patch.object(nsp, 'build_sources', return_value=src_stub), mock.patch.object(nsp, 'extract_aoc', return_value=None), \
              mock.patch.object(nsp, 'say_game', side_effect=lambda app, name, ver, *a: seen.append((name, ver))), \
-             mock.patch.object(nsp, 'say'), mock.patch.object(nsp, 'rewrite', side_effect=Stop()), \
+             mock.patch.object(nsp, 'say'), mock.patch.object(nsp, 'build_id', return_value='ab' * 16), \
+                 mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats), \
+                 mock.patch.object(nsp, 'rewrite', side_effect=Stop()), \
              mock.patch.object(nsp, 'ask', side_effect=AssertionError('asked')):
             with self.assertRaises(Stop): nsp.main(args)
         self.assertEqual(seen, [('Update Edition Name', '1.2.1')])

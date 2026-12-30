@@ -106,7 +106,7 @@ def write_launcher(path, build, extracted, out):
     path.chmod(0o755)
 
 
-def prepare_payload(extracted, stock, speedfix, stage, env):
+def prepare_payload(extracted, stock, speedfix, stage, env, *, selection_file=None):
     """Prepare matching code and data in a private staging directory for either packer."""
     source = extracted / 'ExeFS/main'
     original = source.read_bytes()
@@ -149,8 +149,10 @@ def prepare_payload(extracted, stock, speedfix, stage, env):
     with TemporaryDirectory(dir=stage, prefix='.main-') as scratch:
         main = Path(scratch) / 'main'
         patch_main(bytearray(original[:0x100]), module, patch, main)
-        subprocess.run([sys.executable, str(TOOLS / 'patch_nso.py'), str(main), str(patched), 'main'],
-                       env=dict(env, DM_GAME=GAME), check=True)
+        cmd = [sys.executable, str(TOOLS / 'patch_nso.py'), str(main), str(patched), 'main']
+        if selection_file is not None:
+            cmd.extend([bid.lower(), str(selection_file)])
+        subprocess.run(cmd, env=dict(env, DM_GAME=GAME), check=True)
     with (patched / 'main.patched.bin').open('rb') as rewritten:
         for offset, data in records(patch, b'IPS32', b'EEOF'):
             rewritten.seek(offset - 0x100)

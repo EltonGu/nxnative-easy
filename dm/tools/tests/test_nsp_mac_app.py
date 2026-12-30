@@ -510,6 +510,36 @@ class PackReuse(unittest.TestCase):
         (feature/'dm/cheat_features.json').write_text('{"features":[{"id":"x"}]}\n')
         self.assert_repacked()
 
+    def test_program_feature_root_is_copied_in_real_pack_layout(self):
+        child = self.tmp / 'child-feature'; (child/'dm/p1').mkdir(parents=True)
+        (child/'p1/cheats').mkdir(parents=True)
+        (child/'dm/p1/cheat_features.json').write_text('{"embed_tag":"p1"}\n')
+        (child/'p1/cheats/filtered.txt').write_bytes(b'filtered child payload\n')
+        raw = self.tmp / 'raw-cheats'; raw.mkdir()
+        (raw/'stale-raw.txt').write_bytes(b'raw data must not be copied\n')
+        self.args.cheats = str(raw)
+        row = '\t'.join(['1', str(self.tmp/'patched'), str(self.tmp/'romfs'), str(self.tmp/'msl'),
+                         str(self.tmp/'profile'), '', str(child)])
+        self.args.program = [row]
+        self.pack()
+        root = Path(self.args.out) / 'Contents/Resources'
+        self.assertEqual((root/'dm/p1/cheat_features.json').read_text(), '{"embed_tag":"p1"}\n')
+        self.assertEqual((root/'p1/cheats/filtered.txt').read_bytes(), b'filtered child payload\n')
+        self.assertFalse((root/'p1/cheats/stale-raw.txt').exists())
+        self.assertFalse((root/'dm/p1/dm/p1/cheat_features.json').exists())
+        self.assertTrue((root/'dm/programs.tsv').is_file())
+        old_row = '\t'.join(['2', str(self.tmp/'patched'), str(self.tmp/'romfs'), str(self.tmp/'msl'),
+                             str(self.tmp/'profile'), ''])
+        self.args.program = [old_row]
+        self.pack()  # legacy six-field rows remain supported for non-release callers
+        missing_manifest = self.tmp / 'missing-feature'; missing_manifest.mkdir()
+        self.args.program = [old_row + '\t' + str(missing_manifest)]
+        with self.assertRaisesRegex(SystemExit, 'missing child cheat_features.json'):
+            self.pack()
+        self.args.program = [old_row + '\t' + str(self.tmp/'does-not-exist')]
+        with self.assertRaisesRegex(SystemExit, 'no such child feature'):
+            self.pack()
+
     def test_output_path_and_optional_inputs_invalidate(self):
         self.pack()
         old = Path(self.args.out); new = old.with_name('Other.app')

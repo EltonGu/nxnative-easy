@@ -10,6 +10,7 @@ from collections import Counter
 IOS_RUNTIME_READY = 'ios-runtime-ready'
 MAC_DATA_READY = 'mac-data-ready'
 MAC_CODE_READY = 'mac-code-ready'
+MAC_PENDING = 'mac-build-patch-pending-test'
 UNSUPPORTED_STATIC = 'unsupported-static'
 
 _OPERATION_NAMES = {
@@ -37,8 +38,8 @@ def _operation(row, *, code=False):
     return result
 
 
-def _base(row, program, platform, status, reason=None, operations=None):
-    return {
+def _base(row, program, platform, status, reason=None, operations=None, review=None):
+    item = {
         'id': row.get('id'),
         'label': row.get('label', ''),
         'ordinal': row.get('ordinal'),
@@ -57,14 +58,19 @@ def _base(row, program, platform, status, reason=None, operations=None):
         'conflicts': sorted(set(row.get('conflicts', []))),
         'source_key': row.get('key'),
     }
+    if review is not None:
+        for key in ('behavior_tested', 'disabled_restore_tested', 'validation_build_id'):
+            if key in review:
+                item[key] = review[key]
+    return item
 
 
 def classify_rows(program: dict, rows: list[dict], reviews: dict, *, platform: str):
     """Return normalized ``(records, rejected)`` IR rows.
 
     Classification delegates admission and exact identity checks to the
-    existing resolver. Any row not admitted, malformed operation, or unknown
-    backend is retained in the report as fail-closed ``unsupported-static``.
+    existing resolver. Preserve explicit report-only decisions; otherwise
+    unadmitted rows default to fail-closed ``unsupported-static``.
     """
     if platform not in ('ios', 'mac'):
         raise ValueError('invalid platform')
@@ -90,35 +96,67 @@ def classify_rows(program: dict, rows: list[dict], reviews: dict, *, platform: s
     for row in rows:
         key = row.get('key')
         review = (reviews or {}).get('records', {}).get(key, {})
+        switch_status = review.get('status')
+        if row.get('backend') == 'precompiled_switch' and 'platform_status' in review:
+            allowed_statuses = {
+                'mac': (MAC_DATA_READY, MAC_PENDING),
+                'ios': ('ios-build-patch-ready', 'ios-build-patch-pending-test'),
+            }
+            statuses = review['platform_status']
+            if (not isinstance(statuses, dict) or platform not in statuses
+                    or any(name not in allowed_statuses or not isinstance(status, str)
+                           or status not in allowed_statuses[name] for name, status in statuses.items())):
+                rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC,
+                                      'invalid or missing platform switch review status', review=review))
+                continue
+            switch_status = statuses[platform]
         target_kinds = {target.get('kind') for target in review.get('targets', [])}
         if len(target_kinds.intersection({'code', 'data'})) > 1:
             rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC,
-                                 'mixed code and data targets'))
+                                 'mixed code and data targets', review=review))
             continue
         if key in duplicate_keys:
-            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, 'duplicate source key'))
+            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, 'duplicate source key', review=review))
             continue
         if row.get('id') in duplicate_ids:
-            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, 'duplicate stable ID'))
+            rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, 'duplicate stable ID', review=review))
             continue
         code = target_kinds == {'code'}
         op = _operation(row, code=code)
         if not op:
-            item = _base(row, effective, platform, UNSUPPORTED_STATIC, 'unknown operation')
+            item = _base(row, effective, platform, UNSUPPORTED_STATIC, 'unknown operation', review=review)
             rejected.append(item)
+            continue
+        source = rejected_by_key.get(key, {})
+        decision = source.get('status') or review.get('status')
+        # Only report-only decisions can override admission in either direction.
+        if decision in ('conflict', 'unsupported-platform', UNSUPPORTED_STATIC, 'mac-runtime-pending-test'):
+            reason = review.get('reason') or source.get('reason') or decision
+            rejected.append(_base(row, effective, platform, decision, reason, operations=op, review=review))
             continue
         if key in accepted:
             if platform == 'ios' and code:
                 rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC,
-                                     'code target unsupported on ios', operations=op))
+                                     'code target unsupported on ios', operations=op, review=review))
                 continue
             status = MAC_CODE_READY if platform == 'mac' and code else (
                 MAC_DATA_READY if platform == 'mac' else IOS_RUNTIME_READY)
-            records.append(_base(row, effective, platform, status, operations=op))
+            if row.get('backend') == 'precompiled_switch':
+                if platform == 'mac':
+                    # Preserve an explicitly verified matching-build route; otherwise
+                    # static review remains candidate-only until Mac validation.
+                    verified = (review.get('behavior_tested') is True
+                                and review.get('disabled_restore_tested') is True
+                                and review.get('validation_build_id') == effective.get('main_build_id'))
+                    status = (MAC_DATA_READY if verified and switch_status == MAC_DATA_READY
+                              else MAC_PENDING)
+                else:
+                    status = (switch_status if 'platform_status' in review or 'status' in review
+                              else 'ios-build-patch-pending-test')
+            records.append(_base(row, effective, platform, status, operations=op, review=review))
             continue
-        source = rejected_by_key.get(key, {})
         reason = source.get('reason') or row.get('error') or 'not admitted'
-        rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, reason))
+        rejected.append(_base(row, effective, platform, UNSUPPORTED_STATIC, reason, review=review))
     return records, rejected
 
 

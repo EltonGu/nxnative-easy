@@ -6,6 +6,9 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
+void dm_cheats_module_unloading(module_t *m) { (void)m; }
+void dm_cheats_module_ready(module_t *m) { (void)m; }
+int dm_switch_parse(module_t *m, const char *line) { (void)m; (void)line; return 0; }
 
 static hle_ent entries[4];
 static hle_force_ent forces[3];

@@ -159,6 +159,11 @@ static void host_preload(int argc, char **argv) {
     }
     if (!n) n = profile_modules(argv[1], names);
     n = dm_exl_mod_modules(names, n, 8);   // prepared code plugins of enabled mods (DM_ROMFS_OVERLAY, Mac only)
+#if !TARGET_OS_IPHONE
+    // Mac argv[1] is the packed module/resource root; iOS binds its tagged manifest in cheats_boot.
+    const char *feature_root = getenv("DM_FEATURE_ROOT");
+    dm_cheats_bind_program(feature_root && *feature_root ? feature_root : argv[1], false);
+#endif
     load_modules(argv[1], names, n);
     dm_exl_fake_rtld();   // with a mod code plugin among the modules: the stand-in rtld its module walk expects below main (hle_exl.c)
     dm_cheats_init();   // the Atmosphère cheat files for this build (hle_cheats.c): picked by first 16 hex digits of main's build ID, which the loader knows now

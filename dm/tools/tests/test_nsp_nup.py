@@ -1589,6 +1589,8 @@ class Main(Base):
         sources = {'graphics': ('gl', 'test'), 'gl_capture': (False, ''), 'gl_fixed': (False, '')}
         with mock.patch.object(nsp, 'check_prereqs'), mock.patch.object(nsp, 'check_versions_aarch64'), \
              mock.patch.object(nsp, 'build_mismatch', return_value=[]), mock.patch.object(nsp, 'build_sources', return_value=sources), \
+             mock.patch.object(nsp, 'release_feature_inputs', return_value=({'title_id': f'{TID:016X}', 'main_build_id': '11' * 16}, {})), \
+             mock.patch.object(nsp, 'prepare_release_features', side_effect=lambda program, sources, profile, txt, modules, destination, selection, rewrite, **kw: rewrite(selection, 'fixture')), \
              mock.patch.object(nsp, 'rewrite', return_value=game), mock.patch.object(nsp, 'chain_header'), \
              mock.patch.object(nsp, 'say'), mock.patch.object(nsp, 'build_gl_shaders', side_effect=Stop) as shaders:
             for extra, expected in ((['--aoc-dir', str(source)], [work / 'external-dlc/aoc/1.img']), ([], [])):

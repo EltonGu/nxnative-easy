@@ -83,11 +83,71 @@ class Registry(unittest.TestCase):
                 self.assertRegex(bid, r'^[0-9a-f]{32}$')
                 self.assertEqual(len(names), len(set(names)))
                 for name in names: self.assertRegex(name, r'^[A-Z][A-Z0-9_]*$')
-            self.assertFalse({k for k in vars(m) if k.isupper() and k not in ('CUTS', 'ALIAS_CUTS', 'OBS', 'FRAME_STEP', 'STUBS', 'CAPABILITIES', 'MATCH_CUTS', 'MATCH_FRAME_STEP', 'MATCH_STUBS', 'BINDING')} - set(dir(__import__('nso_asm'))),
+            self.assertFalse({k for k in vars(m) if k.isupper() and k not in ('CUTS', 'ALIAS_CUTS', 'OBS', 'FRAME_STEP', 'STUBS', 'CAPABILITIES', 'MATCH_CUTS', 'MATCH_FRAME_STEP', 'MATCH_STUBS', 'BINDING', 'CHEAT_SWITCHES', 'CHEAT_SWITCH_REVIEWS')} - set(dir(__import__('nso_asm'))),
                              f'{p}: a table patch_nso.py does not read')
             # every patch file states each patch's binding (docs_patches.py "Binding"), and no goal is tighter than the binding now
             self.assertTrue(getattr(m, 'BINDING', None), f'{p}: no BINDING (docs/agents/game-patches.md, "Binding")')
             for e in m.BINDING: self.assertIsNone(docs_patches.binding_error(e, own=p.name == 'patches.py'), f'{p}')
+
+    def test_cheat_switch_table_bindings(self):
+        from cheat_switch import digest
+        from cheat_variant_binding import validate_group
+
+        def word(value):
+            return type(value) is int and 0 <= value < 2**32
+
+        for path, module in MODS.items():
+            switches = getattr(module, 'CHEAT_SWITCHES', {})
+            reviews = getattr(module, 'CHEAT_SWITCH_REVIEWS', {})
+            self.assertIsInstance(switches, dict, str(path))
+            self.assertIsInstance(reviews, dict, str(path))
+            self.assertLessEqual(reviews.keys(), switches.keys(), str(path))
+            for identity, groups in switches.items():
+                with self.subTest(path=path, identity=identity):
+                    self.assertIsInstance(identity, tuple)
+                    self.assertEqual(len(identity), 3)
+                    title, main, target = identity
+                    self.assertEqual(path.name, 'patches.py')
+                    self.assertRegex(title, r'^[0-9A-F]{16}$')
+                    self.assertEqual(title, path.parent.name)
+                    # Derived builds and collection NROs need exact IDs even when
+                    # they are not registered module rows in game.tsv.
+                    for bid in (main, target):
+                        self.assertRegex(bid, r'^[0-9a-f]{32}$')
+                    self.assertIsInstance(groups, (tuple, list))
+                    self.assertTrue(groups)
+                    keys = {}
+                    for group in groups:
+                        self.assertIsInstance(group, (tuple, list))
+                        self.assertIn(len(group), (3, 4))
+                        key, label, sites = group[:3]
+                        self.assertRegex(key, r'^[a-z0-9_-]{1,32}$')
+                        self.assertNotIn(key, keys)
+                        keys[key] = group
+                        self.assertTrue(label.isprintable() and label.strip() and len(label.encode()) <= 96)
+                        if len(group) == 4:
+                            binding = dict(module='main' if target == main else 'target', build_id=target)
+                            modules = [dict(module='main', build_id=main)] if target != main else []
+                            program = dict(title_id=title, main_build_id=main, modules=[*modules, binding])
+                            validate_group(group, program, binding)
+                        else:
+                            self.assertIsInstance(sites, (tuple, list))
+                            self.assertTrue(sites)
+                            offsets = set()
+                            for off, original, variants in sites:
+                                self.assertTrue(type(off) is int and off >= 0 and off % 4 == 0)
+                                self.assertNotIn(off, offsets)
+                                offsets.add(off)
+                                self.assertTrue(word(original))
+                                self.assertIsInstance(variants, (tuple, list))
+                                self.assertTrue(1 <= len(variants) <= 16 and all(word(v) for v in variants))
+                    evidence = reviews.get(identity, {})
+                    self.assertIsInstance(evidence, dict)
+                    self.assertLessEqual(evidence.keys(), keys.keys())
+                    for key, review in evidence.items():
+                        self.assertIsInstance(review, dict)
+                        self.assertRegex(review['id'], r'^[a-z0-9_-]{1,64}$')
+                        self.assertEqual(review['source_sha256'], digest(keys[key]))
 
     def test_patch_classification_invariants(self):
         import patch_classify

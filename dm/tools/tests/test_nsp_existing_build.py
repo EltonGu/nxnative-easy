@@ -82,6 +82,15 @@ def extracted(root, version=VER, tid=TID, main_bid=AOI_MAIN_BID, files=None, ext
     return out
 
 
+def _prepare_without_cheats(program, sources, profile, txt, modules, destination, selection, rewrite, **kwargs):
+    """Run the fixture rewrite without auditing nonexistent packaged modules."""
+    rewrite(selection, 'fixture')
+    if expected_path := kwargs.get('expected_path'):
+        expected_path.parent.mkdir(parents=True, exist_ok=True)
+        expected_path.write_text(nsp.json.dumps(dict(program, features=[])))
+    return {'expected': dict(program, features=[]), 'audit_path': destination.with_suffix('.audit.json')}
+
+
 class ExistingBuild(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp()).resolve(); self.addCleanup(shutil.rmtree, self.tmp)
@@ -235,6 +244,7 @@ class ExistingBuild(unittest.TestCase):
         with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'apple_silicon', return_value=True), \
              mock.patch.object(nsp, 'check_prereqs'), mock.patch.object(nsp, 'check_metal'), \
              mock.patch.object(nsp, 'build_sources', return_value={'graphics': ('vulkan', 'Vulkan'), 'glslc_capture': (False, ''), 'vk_capture': (False, ''), 'gl_capture': (False, ''), 'ue_decode': (False, ''), 'oodle_packs': (False, ''), 'ue_legacy': (False, '')}), \
+             mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats), \
              mock.patch.object(nsp, 'rewrite', side_effect=fake_rewrite), \
              mock.patch.object(nsp, 'chain_header'), mock.patch.object(nsp, 'provisional_prep'), \
              mock.patch.object(nsp, 'build_vk_shaders', return_value=build / 'shader'), \
@@ -276,12 +286,16 @@ class ExistingBuild(unittest.TestCase):
         args = nsp.parse_args([str(self.build), '--platform', 'ios', '--no-keep-extracted', '-o', str(out_ipa), '--gpu', 'none'])
 
         def fake_run(cmd, log, env=None, on_line=None, **kw):
-            out_ipa.write_bytes(b'PK\x03\x04')
+            from zipfile import ZipFile
+            with ZipFile(out_ipa, 'w') as archive:
+                archive.writestr('Payload/Game.app/Info.plist', '')
 
         messages = []
         with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'check_prereqs'), \
              mock.patch.object(nsp, 'free_gb', return_value=100.0), \
              mock.patch.object(nsp, 'build_sources', return_value={'graphics': ('vulkan', 'Vulkan'), 'glslc_capture': (False, ''), 'vk_capture': (False, ''), 'gl_capture': (False, ''), 'ue_decode': (False, ''), 'oodle_packs': (False, ''), 'ue_legacy': (False, '')}), \
+             mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats), \
+             mock.patch.object(nsp, 'audit_release_output'), \
              mock.patch.object(nsp, 'rewrite', side_effect=lambda py, repo, exe, out, env, logs, g, prov, **_kw: g), \
              mock.patch.object(nsp, 'chain_header'), \
              mock.patch.object(nsp, 'build_vk_shaders', return_value=self.build / 'shader'), \
@@ -298,6 +312,8 @@ class ExistingBuild(unittest.TestCase):
         with mock.patch.object(nsp, 'find_repo', return_value=REPO), mock.patch.object(nsp, 'apple_silicon', return_value=True), \
              mock.patch.object(nsp, 'check_prereqs'), \
              mock.patch.object(nsp, 'build_sources', return_value={'graphics': ('vulkan', 'Vulkan'), 'glslc_capture': (False, ''), 'vk_capture': (False, ''), 'gl_capture': (False, ''), 'ue_decode': (False, ''), 'oodle_packs': (False, ''), 'ue_legacy': (False, '')}), \
+             mock.patch.object(nsp, 'prepare_release_features', side_effect=_prepare_without_cheats), \
+             mock.patch.object(nsp, 'audit_release_output'), \
              mock.patch.object(nsp, 'rewrite', side_effect=lambda py, repo, exe, out, env, logs, g, prov, **_kw: g), \
              mock.patch.object(nsp, 'chain_header'), \
              mock.patch.object(nsp, 'build_vk_shaders', return_value=self.build / 'shader'), \

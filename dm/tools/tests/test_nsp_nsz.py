@@ -468,13 +468,22 @@ class MainNszLifecycle(unittest.TestCase):
                 return 0
             # build_ipa.sh
             self.events.append(('ipa', (work / 'nsp.partial').exists(), (work / 'nsp').exists()))
-            Path(cmd[-1]).write_bytes(b'ipa')
+            from zipfile import ZipFile
+            with ZipFile(cmd[-1], 'w') as archive:
+                archive.writestr('Payload/Game.app/Info.plist', '')
             return 0
 
         def fake_rewrite(py, repo, exefs, patched, env, logs, g, prov, **_kw):
             patched.mkdir(parents=True, exist_ok=True)
             (patched / 'main.patched.bin').write_bytes(b'code')
             return g
+
+        def fake_prepare(program, sources, profile, txt, modules, destination, selection, rewrite, *, expected_path, **_kw):
+            rewrite(selection, 'fixture')
+            expected = dict(program, features=[])
+            expected_path.parent.mkdir(parents=True, exist_ok=True)
+            expected_path.write_text(nsp.json.dumps(expected), encoding='utf-8')
+            return {'expected': expected, 'audit_path': destination.with_suffix('.audit.json')}
 
         def fake_vk_shaders(py, repo, roots, sh, env, logs, g, mac=False, provisional=False, dlc_roms=()):
             (sh / 'vk').mkdir(parents=True, exist_ok=True)
@@ -499,6 +508,7 @@ class MainNszLifecycle(unittest.TestCase):
                 ('find_nx_extract', {'return_value': Path('/bin/nx_extract')}),
                 ('check_formats', {}), ('check_versions_aarch64', {}), ('free_gb', {'return_value': 100.0}),
                 ('build_sources', {'return_value': {'graphics': ('vulkan', 'test'), 'vk_capture': (False, '')}}),
+                ('prepare_release_features', {'side_effect': fake_prepare}), ('audit_release_output', {}),
                 ('rewrite', {'side_effect': fake_rewrite}), ('chain_header', {}), ('uses_jit', {'return_value': False}),
                 ('build_vk_shaders', {'side_effect': fake_vk_shaders}),
                 ('mac_host', {'side_effect': fake_mac_host}), ('mac_app', {'side_effect': fake_mac_app}),

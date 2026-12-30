@@ -367,6 +367,7 @@ class CaptureNro(unittest.TestCase):
               mock.patch.object(nsp, 'apple_silicon', return_value=True),
               mock.patch.object(nsp, 'check_prereqs'), mock.patch.object(nsp, 'check_metal'),
               mock.patch.object(nsp, 'build_sources', return_value={'graphics': ('nvn', 'NVN'), 'glslc_capture': (False, ''), 'vk_capture': (False, ''), 'gl_capture': (False, ''), 'ue_decode': (False, ''), 'oodle_packs': (False, ''), 'ue_legacy': (False, '')}),
+              mock.patch.object(nsp, 'prepare_release_features', side_effect=lambda program, sources, profile, txt, modules, destination, selection, rewrite, **kw: rewrite(selection, 'fixture')),
               mock.patch.object(nsp, 'rewrite', side_effect=lambda *a, **_kw: (events.append('rewrite'), a[6])[1]),
               mock.patch.object(nsp, 'chain_header', side_effect=lambda *a: events.append('chain_header')),
               mock.patch.object(nsp, 'provisional_prep', side_effect=lambda *a: events.append('provisional_prep')),

@@ -179,11 +179,14 @@ nro: $(B)/t_nro
 # the cheat engine (hle_cheats.c, compiled with real hle_os.c so dm_guest_frame_tick -> dm_cheats_present resolves as in the host)
 $(B)/t_cheats_os.o: ../hle_os.c ../hle.h ../dm.h $(GAME_H) | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -Dnow_ns=hle_os_real_now_ns -I.. $(GINC) -c $< -o $@
-$(B)/t_cheats: t_cheats.c $(B)/t_cheats_os.o ../hle_cheats.c ../code_write.h ../dm.h ../dm_input.h $(GAME_H) | $(B)
-	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -I.. $(GINC) -o $@ t_cheats.c $(B)/t_cheats_os.o
+$(B)/t_cheats: t_cheats.c $(B)/t_cheats_os.o ../hle_cheats.c ../cheat_state.m ../cheat_state.h ../cheat_manifest.m ../code_write.h ../dm.h ../dm_input.h $(GAME_H) | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -I.. $(GINC) -fobjc-arc -o $@ t_cheats.c $(B)/t_cheats_os.o ../cheat_state.m ../cheat_manifest.m -framework Foundation
+$(B)/t_cheat_manifest: t_cheat_manifest.m ../cheat_manifest.m ../dm.h $(GAME_H) | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -I.. $(GINC) -fobjc-arc -o $@ t_cheat_manifest.m ../cheat_manifest.m -framework Foundation
 .PHONY: cheats
-cheats: $(B)/t_cheats
+cheats: $(B)/t_cheats $(B)/t_cheat_manifest
 	TMPDIR="$(abspath $(B))" $(B)/t_cheats
+	$(B)/t_cheat_manifest
 # archive members of mod folders (hle_fs.c vf_open, arh1.h): synthetic ARH1 archives, overlays, cache bounds and lifetimes
 run: $(B)/t_fs_archive
 $(B)/t_fs_archive: t_fs_archive.c t_fs_stub.c ../hle_fs.c ../arh1.h ../hle_account_users.c ../account_users.h ../romfs_image.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)

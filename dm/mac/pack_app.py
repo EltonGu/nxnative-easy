@@ -522,6 +522,11 @@ def pack(a):
             if not Path(d).is_dir(): raise SystemExit(f'no such RomFS overlay folder: {d}')
         if romfs_overlays or hasattr(a, 'romfs_overlay'): a.romfs_overlay = romfs_overlays or None
         mods, msls, pso, tables, pairs, fonts, files = selected_inputs(a)
+        feature_root = Path(a.features).resolve() if getattr(a, 'features', None) else None
+        if feature_root and not feature_root.is_dir():
+            raise SystemExit(f'no such feature resource folder: {feature_root}')
+        if feature_root:
+            files += [p for p in feature_root.rglob('*') if p.is_file()]
         gls = supplemental_gl(a.msl, a.tables)
         files += gls
         runtime_python = getattr(a, 'runtime_python', None)
@@ -540,12 +545,23 @@ def pack(a):
             files += runtime_tables + runtime
         # --program: the other programs of a game of several programs (index, rewritten modules, RomFS, shader libraries, tables, offline pages; tab-separated), which go in beside the first's as one app
         programs = []
+        program_features = {}
         for row in a.program or []:
-            n, patched, prom, pmsl, ptab, phtml = row.split('\t')
+            columns = row.split('\t')
+            if len(columns) not in (6, 7):
+                raise SystemExit('--program requires six fields, or seven with a feature resource folder')
+            n, patched, prom, pmsl, ptab, phtml = columns[:6]
+            pfeatures = columns[6] if len(columns) == 7 else ''
+            if pfeatures and not Path(pfeatures).is_dir():
+                raise SystemExit(f'no such child feature resource folder: {pfeatures}')
             pa = argparse.Namespace(**{**vars(a), 'patched': patched, 'romfs': prom, 'msl': pmsl, 'tables': ptab, 'pso': None, 'pso_pairs': None, 'aoc': None, 'marker': None})
             pmods, pmsls, _, ptables, _, _, pfiles = selected_inputs(pa)
             pgls = supplemental_gl(pmsl, ptab)
-            programs.append((n, Path(prom), pmsl, Path(phtml), pmods, pmsls, ptables, pgls)); files += pfiles + pgls
+            programs.append((n, Path(prom), pmsl, Path(phtml), pmods, pmsls, ptables, pgls, Path(pfeatures) if pfeatures else None)); files += pfiles + pgls
+            if pfeatures:
+                program_features[n] = Path(pfeatures).resolve()
+                feature_files = [p for p in Path(pfeatures).rglob('*') if p.is_file()]
+                files += feature_files
         clang = Path(run(['xcrun', '--find', 'clang']).strip()).resolve()
         swiftc = Path(run(['xcrun', '--find', 'swiftc']).strip())   # not resolved: the driver is a link to swift-frontend, which acts by its name
         sdk = Path(run(['xcrun', '--sdk', 'macosx', '--show-sdk-path']).strip()).resolve()
@@ -607,7 +623,7 @@ def pack(a):
     shutil.copy(a.host, mac / 'dmhost')   # data and mode, not the build's extended attributes (copy2 would carry them into the app)
 
     step('save continuity content identity')
-    save_programs=[(n,pmods[0].parent,prom) for n,prom,_,_,pmods,_,_,_ in programs]
+    save_programs=[(n,pmods[0].parent,prom) for n,prom,_,_,pmods,_,_,_,_ in programs]
     def _has_a64_identity(directory):
         for f in sorted(Path(directory).glob('*.fixups.tsv')):
             if f.name.startswith('._'): continue
@@ -661,13 +677,13 @@ def pack(a):
             if msls: copy_msl(msl, msls, d / msl_name, clone['msl'])
             if whole: read[str(image)] = whole.result()
         if gls: copy_msl(gls[0].parent, gls, d / 'gl', clone['gl'])
-        for n, _, pmsl, _, _, pmsls, _, pgls in programs:
+        for n, _, pmsl, _, _, pmsls, _, pgls, _ in programs:
             program_dir = d / f'p{n}'
             program_dir.mkdir()
             if pmsls: copy_msl(pmsl, pmsls, program_dir / shader_lib.name_of(pmsl), can_clone(pmsls[0], res))
             if pgls: copy_msl(pgls[0].parent, pgls, program_dir / 'gl', can_clone(pgls[0], res))
     lib_code = [digest(Path(shader_lib.__file__)), digest(Path(rfs.__file__))]   # what writes a chain library's one file
-    program_lib_keys = [(n, shader_lib.name_of(pmsl), [took[str(p)] for p in pmsls + pgls]) for n, _, pmsl, _, _, pmsls, _, pgls in programs]
+    program_lib_keys = [(n, shader_lib.name_of(pmsl), [took[str(p)] for p in pmsls + pgls]) for n, _, pmsl, _, _, pmsls, _, pgls, _ in programs]
     place('ShaderLibraries', 'msl', 'shader libraries', [lib_code, msl_name, [took[str(p)] for p in msls + gls], program_lib_keys], fill_msl)
     if aoc: place('AddOnContent', 'aoc', 'add-on content', inventory(aoc), lambda d: copy([aoc], d, clone['aoc']))
     if overlay_dirs:
@@ -681,10 +697,13 @@ def pack(a):
     place('GameData', rtop, 'game files', romfs_rows, lambda d: copy([romfs], d, clone['romfs']))
     has_html = bool(a.html and Path(a.html).is_dir())
     if has_html: copy([Path(a.html)], res / 'html', False)   # the offline pages (passed as DM_HTML by the launcher and programs.tsv)
+    # Feature manifests and filtered payloads are staged independently from TXT cheat globs.
+    if feature_root:
+        step('cheat features'); copy(list(feature_root.iterdir()), res, False)
     # The cheats (Resources/cheats/<build ID>.txt): the launcher copies them into the player's Application Support cheats folder on launch
     # (launcher.c cheats_seed), which is where the host looks (<DM_ROOT>/cheats, hle_cheats.c). Before this the Mac pack carried none, so the menu was empty.
     cheat_txts = sorted(p for p in Path(a.cheats).glob('*.txt') if not detritus(p.name)) if a.cheats else []
-    if cheat_txts:
+    if cheat_txts and not feature_root:
         step('cheats'); (res / 'cheats').mkdir(parents=True, exist_ok=True); copy(cheat_txts, res / 'cheats', False)
     if trees['programs']: place('GameDataPrograms', PROGRAM_ROMFS, 'other programs\' game files', inventory(sib), lambda d: copy([sib], d, clone['programs']))
     # The other programs: p<N>/ (RomFS in the data bundle GameData<N>, offline pages in Resources/p<N>/html), msl/p<N>/<library> (in ShaderLibraries), dm/p<N>/ (modules, tables), and the table of them all, which the
@@ -697,9 +716,17 @@ def pack(a):
                           (['DM_NVN_SHMAP=@R@/dm/shader_map.tsv'] if (dm / 'shader_map.tsv').is_file() else []) +
                           ([f'DM_PSO_BUNDLE={bundle_ref("PipelineArchive", "pso")}'] if pso else []) +
                           (['DM_HTML=@R@/html'] if has_html else []))]
-        for n, prom, pmsl, phtml, pmods, _, ptables, _ in programs:
+        for n, prom, pmsl, phtml, pmods, _, ptables, _, pfeatures in programs:
             pdm, ptop = dm / f'p{n}', f'p{n}/{"romfs.img" if prom.is_file() else "romfs"}'
             pdm.mkdir(parents=True); copy(pmods, pdm, can_clone(pmods[0], res)); copy(ptables, pdm, False)
+            if pfeatures:
+                manifest = pfeatures / 'dm' / f'p{n}' / 'cheat_features.json'
+                payloads = pfeatures / f'p{n}'
+                if not manifest.is_file():
+                    raise SystemExit(f'missing child cheat_features.json: {manifest}')
+                copy([manifest], pdm, False)
+                if payloads.is_dir():
+                    copy([payloads], res, False)
             place(f'GameData{n}', ptop, f'program {n} game files', inventory(prom), lambda d, prom=prom: copy([prom], d, can_clone(prom, res)))
             has_phtml = phtml.is_dir()
             if has_phtml: (res / f'p{n}').mkdir(parents=True, exist_ok=True); copy([phtml], res / f'p{n}/html', False)
@@ -756,6 +783,7 @@ def parse(argv):
     ap.add_argument('--pso-pairs', help='pso_pairs.tsv for a profile that has none (the shader split\'s copy)')
     ap.add_argument('--html', help='the offline HTML pages (nx_extract --html; Resources/html, handed to the host as DM_HTML)')
     ap.add_argument('--cheats', help='the game\'s cheats (a folder of <build ID>.txt; Resources/cheats, which the launcher copies into the Application Support cheats folder on launch so the menu offers them)')
+    ap.add_argument('--features', help='staged cheat feature resources (manifest and filtered payloads)')
     ap.add_argument('--program', action='append', help='another program of a game of several programs: index, rewritten modules, RomFS, Mac shader libraries, tables, offline pages (tab-separated)')
     ap.add_argument('--control-nacp', help='the game\'s control data (control.nacp; Resources/control.nacp, handed to the host as DM_CONTROL_NACP)')
     ap.add_argument('--env-file', help='environment switches baked in (Resources/dm/env.txt)')

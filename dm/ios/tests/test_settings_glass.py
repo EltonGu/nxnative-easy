@@ -25,7 +25,7 @@ class SettingsGlass(unittest.TestCase):
                 self.assertIn('DmCreditLine()', source)
                 self.assertEqual(source.count('.accessibilityAddTraits(cat == c ? .isSelected : [])'),
                                  2 if path.startswith('ios') else 1)
-                self.assertIn('CheatsPanelContent()', source)
+                self.assertIn('CheatsPanelContent', source)
 
     def test_decorations_are_passive_and_support_opaque_surfaces(self):
         shared = (DM / 'ios/Sources/LauncherRow.swift').read_text()

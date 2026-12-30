@@ -1648,6 +1648,33 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
 - (BOOL)isFlipped { return YES; }
 @end
 
+// Snapshot owned strings for both AppKit surfaces. Values start at one.
+static NSArray<NSString *> *cheat_choices(int row) {
+    int count = dm_cheat_choice_count_at(row);
+    if (count <= 1) return nil;
+    int selected = dm_cheat_choice_selected_at(row);
+    if (selected < 1 || selected > count) return nil;
+    NSMutableArray *labels = [NSMutableArray arrayWithCapacity:count];
+    for (int value = 1; value <= count; value++) {
+        char label[1024];
+        if (!dm_cheat_choice_label_at(row, value, label, sizeof label)) return nil;
+        [labels addObject:engine_str(label)];
+    }
+    return labels;
+}
+
+static NSString *reset_text(NSString *en, NSString *es, NSString *zh) {
+    const char *lang = getenv("DM_LANG");
+    if (g_zh_ui) return zh;
+    return lang && !strncmp(lang, "es", 2) && (!lang[2] || lang[2] == '-' || lang[2] == '_') ? es : en;
+}
+
+static void cheat_select(int row, int value) {
+    if (dm_cheat_choice_set(row, value))
+        [NSNotificationCenter.defaultCenter postNotificationName:@"DmCheatChoicesChanged" object:nil];
+    [g_cheats_panel refresh];
+}
+
 // The Cheats menu of the game window (hle_cheats.c's rows, only meaningful with a window): rebuilt on every open, so the
 // loaded file's state, the menu's toggles and the cheats the VM disabled at run time are what the player sees. Rows: this
 // game's build ID with Copy Build ID, Show Cheats Window (⌘⇧C), Cheats On (the master switch) and, in safe mode, Restore
@@ -1690,6 +1717,19 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
         it.enabled = kind == 0;
         it.state = cheat_row_state(i);
         it.toolTip = cheat_row_tip(i);
+        NSArray<NSString *> *labels = kind == 0 ? cheat_choices(i) : nil;
+        if (labels.count) {
+            int selected = dm_cheat_choice_selected_at(i);
+            NSMenuItem *options = [menu addItemWithTitle:[title stringByAppendingString:g_zh_ui ? @" · 选项" : @" · Options"] action:nil keyEquivalent:@""];
+            NSMenu *submenu = [[NSMenu alloc] initWithTitle:options.title];
+            options.submenu = submenu;
+            int value = 0;
+            for (NSString *label in labels) {
+                NSMenuItem *item = [submenu addItemWithTitle:label action:@selector(selectChoice:) keyEquivalent:@""];
+                item.target = self; item.representedObject = @(i); item.tag = ++value;
+                item.state = value == selected ? NSControlStateValueOn : NSControlStateValueOff;
+            }
+        }
     }
     for (int i = 0, n = dm_cheats_nothers(); i < n; i++)   // .txt files of other builds, lightly disabled (the brief's wording)
         [menu addItemWithTitle:(g_zh_ui ? [NSString stringWithFormat:@"金手指：%@（游戏的另一版本）", build_label(dm_cheats_other(i), dm_cheats_other_version(i))]
@@ -1704,6 +1744,9 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
     NSMenuItem *op = [menu addItemWithTitle:L(@"Open cheats folder") action:dir && *dir ? @selector(openCheatsFolder:) : nil keyEquivalent:@""];
     op.target = self;
     op.enabled = dir && *dir != 0;
+}
+- (void)selectChoice:(NSMenuItem *)item {
+    cheat_select([item.representedObject intValue], (int)item.tag);
 }
 // A cheat row: toggle it (a "set" cheat runs one pass)
 - (void)toggleCheat:(NSMenuItem *)it {
@@ -1913,6 +1956,7 @@ static DmShotTarget *g_shot_target;
     NSTextField *_details;        // a cheat's dry run and note, or the load report
     NSButton *_openFolder;        // disabled while dm_cheats_dir_path() is empty
     NSMutableDictionary<NSNumber *, NSButton *> *_checks;   // cheat index -> its checkbox (or Apply button), to update in place
+    NSMutableDictionary<NSNumber *, NSPopUpButton *> *_choices;
     NSMutableDictionary<NSNumber *, NSTextField *> *_values; // cheat index -> its value field
     NSMutableDictionary<NSNumber *, NSTextField *> *_labels; // cheat index -> the name label of a "set" cheat's row
     BOOL _rebuilding;             // the rows are being replaced: a field's end of editing then applies nothing
@@ -2031,6 +2075,7 @@ static NSTextField *panel_note(NSString *text) {
     [self buildCheatPageIn:_cheatPage];   // the existing controls, moved into the cheats page (the rest of makePanel)
     _checks = [NSMutableDictionary dictionary];
     _values = [NSMutableDictionary dictionary];
+    _choices = [NSMutableDictionary dictionary];
     _labels = [NSMutableDictionary dictionary];
     _rows_sig = @"";
     _cat = PANEL_CAT_CHEATS;   // 0 opens on the cheats page, as before
@@ -2054,7 +2099,10 @@ static NSTextField *panel_note(NSString *text) {
     _copyBuild = panel_button(L(@"Copy Build ID"), self, @selector(copyBuildID:));
     _copyBuild.controlSize = NSControlSizeSmall;
     [_copyBuild setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *headerRow = panel_hrow(@[_header, _copyBuild]);
+    NSButton *reset = [NSButton buttonWithTitle:reset_text(@"Reset All Cheats…", @"Restablecer todos los trucos…", @"重置全部金手指…")
+                                        target:self action:@selector(resetAllCheats:)];
+    reset.controlSize = NSControlSizeSmall;
+    NSStackView *headerRow = panel_hrow(@[_header, _copyBuild, reset]);
     NSTextField *safeText = panel_note(L(@"Last run ended unexpectedly with cheats on: all are off."));
     safeText.textColor = NSColor.systemOrangeColor;
     _safeRow = panel_hrow(@[safeText, panel_button(L(@"Restore"), self, @selector(restoreSafe:))]);
@@ -2283,6 +2331,27 @@ static NSTextField *panel_note(NSString *text) {
 - (void)selectAllCheats:(NSButton *)b   { (void)b; [self setPlainCheatsOn:YES]; }
 - (void)deselectAllCheats:(NSButton *)b { (void)b; [self setPlainCheatsOn:NO]; }
 
+- (void)resetAllCheats:(NSButton *)sender {
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = reset_text(@"Reset All Cheats?", @"¿Restablecer todos los trucos?", @"重置全部金手指？");
+    alert.informativeText = reset_text(@"Turn off cheats for this game and restore default choices. This won’t undo changes to your game progress.",
+                                       @"Se desactivarán los trucos de este juego y se restablecerán las opciones predeterminadas. No se desharán los cambios en tu progreso.",
+                                       @"关闭此游戏的金手指并恢复默认选项。不会撤销游戏进度的更改。");
+    [alert addButtonWithTitle:reset_text(@"Cancel", @"Cancelar", @"取消")];
+    [alert addButtonWithTitle:reset_text(@"Reset", @"Restablecer", @"重置")].hasDestructiveAction = YES;
+    [alert beginSheetModalForWindow:_panel completionHandler:^(NSModalResponse response) {
+        if (response != NSAlertSecondButtonReturn) return;
+        int saved = dm_cheats_reset_all();
+        [self refresh];
+        [NSNotificationCenter.defaultCenter postNotificationName:@"DmCheatChoicesChanged" object:nil];
+        if (!saved) {
+            NSAlert *error = [NSAlert new];
+            error.messageText = reset_text(@"Couldn’t save the cheat reset.", @"No se pudo guardar el restablecimiento de los trucos.", @"无法保存金手指重置结果。");
+            [error beginSheetModalForWindow:self->_panel completionHandler:nil];
+        }
+    }];
+}
+
 // A checkbox click (or an Apply button: a "set" cheat runs one pass and turns itself off): flip the cheat (hle_cheats.c
 // also rewrites <build ID>.enabled), then refresh — the state comes back from the model
 - (void)cheatClicked:(NSButton *)b {
@@ -2315,6 +2384,9 @@ static NSTextField *panel_note(NSString *text) {
     if (done) [self giveKeyBack];
 }
 
+- (void)choiceClicked:(NSPopUpButton *)popup {
+    cheat_select((int)popup.tag, (int)popup.selectedTag);
+}
 // The search text changed: the rows are filtered again (the signature includes it, so refresh rebuilds)
 - (void)controlTextDidChange:(NSNotification *)n { if (n.object == _search) [self refresh]; }
 
@@ -2521,6 +2593,20 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     b.tag = i; b.enabled = kind == 0; b.toolTip = tip;
     _checks[@(i)] = b;
     if (!(f & DM_CHEAT_ONCE)) [views addObject:b];
+    NSArray<NSString *> *labels = kind == 0 ? cheat_choices(i) : nil;
+    if (labels.count) {
+        NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+        popup.tag = i; popup.target = self; popup.action = @selector(choiceClicked:);
+        popup.accessibilityLabel = title;
+        int value = 0;
+        for (NSString *label in labels) {
+            NSMenuItem *item = [popup.menu addItemWithTitle:label action:nil keyEquivalent:@""];
+            item.tag = ++value;
+        }
+        [popup selectItemWithTag:dm_cheat_choice_selected_at(i)];
+        _choices[@(i)] = popup;
+        [views addObject:popup];
+    }
     if (f & DM_CHEAT_ASK) {
         NSTextField *v = [NSTextField textFieldWithString:@""];
         char cur[64]; if (dm_cheat_value_get(i, cur, sizeof cur)) v.stringValue = @(cur);
@@ -2559,7 +2645,10 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
 // and the update path carries them in place
 - (NSString *)rowsSig {
     NSMutableString *s = [NSMutableString stringWithFormat:@"%d/%d/%@/", dm_cheats_ncheats(), dm_cheats_found(), _search.stringValue];
-    for (int i = 0, n = dm_cheats_ncheats(); i < n; i++) [s appendFormat:@"%@:%d|", engine_str(dm_cheat_name_at(i)), dm_cheat_flags_at(i)];
+    for (int i = 0, n = dm_cheats_ncheats(); i < n; i++) {
+        [s appendFormat:@"%@:%d|", engine_str(dm_cheat_name_at(i)), dm_cheat_flags_at(i)];
+        if (dm_cheat_kind_at(i) == 0) for (NSString *label in cheat_choices(i)) [s appendFormat:@"%lu:%@", (unsigned long)label.length, label];
+    }
     for (int i = 0, n = dm_cheats_nothers(); i < n; i++) [s appendFormat:@"%@:%@|", engine_str(dm_cheats_other(i)), engine_str(dm_cheats_other_version(i))];
     for (int i = 0, n = dm_cheats_nskipped(); i < n; i++) [s appendFormat:@"%@|", engine_str(dm_cheats_skipped_name(i))];
     for (int i = 0, n = dm_cheats_nsources(); i < n; i++) [s appendFormat:@"%@|", engine_str(dm_cheats_source(i))];
@@ -2574,6 +2663,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     for (NSTextField *v in _values.allValues) if (v.currentEditor) [v abortEditing];
     for (NSView *v in [_stack.arrangedSubviews copy]) [v removeFromSuperview];
     _rebuilding = NO;
+    [_choices removeAllObjects];
     [_checks removeAllObjects]; [_values removeAllObjects]; [_labels removeAllObjects];
     const char *sec = "";
     for (int i = 0, n = dm_cheats_ncheats(); i < n; i++) {
@@ -2634,6 +2724,12 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
             if (![b.title isEqualToString:full]) { b.title = full; b.toolTip = cheat_row_tip(i); }
         }
     }];
+    for (NSNumber *key in _choices) {
+        NSPopUpButton *popup = _choices[key];
+        int selected = dm_cheat_choice_selected_at(key.intValue);
+        popup.enabled = selected > 0 && dm_cheat_kind_at(key.intValue) == 0;
+        if (popup.selectedTag != selected) [popup selectItemWithTag:selected];
+    }
     [_values enumerateKeysAndObjectsUsingBlock:^(NSNumber *k, NSTextField *v, BOOL *stop) {
         (void)stop;
         if (v.currentEditor) return;
@@ -2641,9 +2737,9 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
     }];
 }
 
-// The details line: the shown cheat's dry run and note, or the load report
+// The details line: the shown cheat's sanitized preview and user-facing note.
 - (void)fillDetails {
-    if (_detailsFor == -1) { _details.stringValue = engine_str(dm_cheats_report()); return; }
+    if (_detailsFor == -1) { _details.stringValue = @""; return; }
     if (_detailsFor < 0 || _detailsFor >= dm_cheats_ncheats()) { _details.stringValue = @""; return; }
     char pv[1024]; dm_cheat_preview(_detailsFor, pv, sizeof pv);
     NSMutableString *t = [NSMutableString stringWithFormat:@"%@\n%@", cheat_display_name(_detailsFor), engine_str(pv)];
@@ -2684,7 +2780,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
         : [NSString stringWithFormat:@"%@: %d cheats, %d on%@", build, n, on, masters ? [NSString stringWithFormat:@", %d master", masters] : @""]);
     else _header.stringValue = (g_zh_ui ? [NSString stringWithFormat:@"没有 %@ 的金手指", build]
                                        : [NSString stringWithFormat:@"No cheats for %@", build]);
-    _header.toolTip = engine_str(dm_cheats_report());
+    _header.toolTip = @"";
     _copyBuild.hidden = !(bid && *bid);
     if (bid && *bid) _copyBuild.toolTip = [NSString stringWithFormat:@"Copy %@", engine_str(bid)];
     _master.state = dm_cheats_master() ? NSControlStateValueOn : NSControlStateValueOff;

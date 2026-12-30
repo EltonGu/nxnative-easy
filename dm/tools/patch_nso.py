@@ -24,7 +24,7 @@ if capstone.cs_version()[0] != 5:   # the rewriter uses Capstone 5's names (CS_A
     sys.exit(f'[RED] Capstone {capstone.__version__} is unsupported; the rewriter requires Capstone 5.x. Run: {shlex.join([sys.executable, "-m", "pip", "install", "capstone>=5,<6"])}')
 from capstone import *
 from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
-import cheat_switch, exefs_patch, fps_target, mod_layout, nso, nso_asm, nso_code, nso_syms
+import cheat_variant_binding, cheat_switch, exefs_patch, fps_target, mod_layout, nso, nso_asm, nso_code, nso_syms
 from nso_asm import *   # the instruction encoders (B, ADRP, LDRX, ...), shared with the per-build patch files
 
 # The NSP script terminates a failed or cancelled rewrite with SIGTERM. Exit through the pool's context manager so it reaps the workers too.
@@ -280,11 +280,20 @@ if len(sys.argv) > 6:
     binding = (candidate['identity']['title_id'], SWITCH_MAIN, BUILD_ID)
     existing = PATCHES['CHEAT_SWITCHES'].get(binding, ())
     if any(key == generated[0] or any(site[0] == generated[2][0][0] for site in sites)
-           for key, _, sites in existing):
+           for key, _, sites, *_ in existing):
         raise ValueError('generated switch conflict')
     PATCHES['CHEAT_SWITCHES'][binding] = [*existing, generated]
+# Explicit build input, not an ambient override. Legacy standalone diagnostics
+# have no release stamp and cannot be finalized as release binaries.
+selection = None
+switch_profile = PATCHES['CHEAT_SWITCHES']
+if len(sys.argv) > 5:
+    import json
+    with open(sys.argv[5], encoding='utf-8') as plan:
+        selection = json.load(plan)
+    switch_profile = cheat_switch.selected(selection, switch_profile, NAME, SWITCH_MAIN, BUILD_ID)
 if not (HAS_FRAME_STEP or LIQUID_SITES or LEVEL5_STARTUP or FPS_CUTS or HAS_STUB_SCRATCH or TWO) and TIMING_PAGE - min(0, PATCH_OFF) < 1 << 32:
-    SWITCHES = cheat_switch.plan_switches(PATCHES['CHEAT_SWITCHES'], SWITCH_MAIN, BUILD_ID,
+    SWITCHES = cheat_switch.plan_switches(switch_profile, SWITCH_MAIN, BUILD_ID,
                                            memoryview(IMG)[:TEXT_END], ())
 if HAS_FRAME_STEP or LIQUID_SITES or LEVEL5_STARTUP or FPS_CUTS or HAS_STUB_SCRATCH or SWITCHES:
     if FAR: IMAGE_SIZE = TIMING_PAGE + 0x4000
@@ -1603,8 +1612,17 @@ for fa, fb in funcs:
     for a_, tgt in tabjumps.items():
         if fa <= a_ < fb: assert not any(t in inwin and t not in heads for t in tgt), f'jump table target into window {a_:x}'
     rmid_all |= rmid
-if far_into:   # functions analysed in pieces (pieces above): their far b / bl, and every jump table's targets (a cut may follow a br x18), may not land inside a window or a retry block
+# Selected direct arms enter from outside the relocated sequence just like far branches.
+switch_edges = {addr for group in SWITCHES for site in group[2] if len(site) == 5
+                for pair in (cheat_variant_binding.reviewed_edges(site, TEXT_END) or ()) if pair is not None for addr in pair}
+if far_into or switch_edges:
     win_mid = {x.address for wseg in windows for x in wseg[1:]} | split_mid
+    for addr in switch_edges:
+        if not code_ok(addr):
+            raise ValueError('switch edge outside executable code')
+        if addr in win_mid or addr in rmid_all:
+            raise ValueError(f'switch edge into window or retry block {addr:x}')
+if far_into:   # functions analysed in pieces (pieces above): their far b / bl, and every jump table's targets (a cut may follow a br x18), may not land inside a window or a retry block
     for at, to in far_into: assert to not in win_mid and to not in rmid_all, f'far branch into a window or retry block {at:x}'
     for at, tgt in tabjumps.items(): assert not any(t in win_mid or t in rmid_all for t in tgt), f'jump table target into a window or retry block {at:x}'
 elif split_mid:
@@ -2312,27 +2330,31 @@ if os.environ.get('DM_SPIN_LIST'):
 
 # Resolve last so a cut, copied window or spin rewrite wins over the entire feature.
 switch_rows = []
-for key, label, sites in SWITCHES:
+for group in SWITCHES:
+    key, label, sites = group[:3]
     def available(off, original):
         return (code_ok(off) and off not in kinds and not in_windows(off)
                 and not any(a <= off < a + len(old) // 2 for a, old, _, _ in cuts)
                 and not any(o in globals().get('EXEFS_WRITTEN', ()) for o in range(off, off + 4))
                 and struct.unpack_from('<I', IMG, off)[0] == original)
-    if len(switch_rows) >= 32 or not all(available(o, w) for o, w, _ in sites):
+    if len(switch_rows) >= 32 or not all(available(o, w) for o, w, *_ in sites):
         continue
     # A spin copy can leave the original bytes intact (see changed_runs).
-    if len(sys.argv) > 6 and any(
+    if (len(group) == 4 or len(sys.argv) > 6) and any(
             a - 4 * node.get('pre', 0) <= off < a + 4 * (len(node['ins']) - node.get('pre', 0))
-            for off, _, _ in sites for g in spin_regions for a in g['R'] for node in [g['nodes'][a]]):
+            for off, *_ in sites for g in spin_regions for a in g['R'] for node in [g['nodes'][a]]):
         raise ValueError('generated switch conflict with moved spin word')
     selector = TIMING_PAGE + len(switch_rows)
-    for off, original, replacements in sites:
+    for site in sites:
+        off = site[0]
         use_area(off)
         entry = here()
-        for word in cheat_switch.trampoline(off, entry, selector, original, replacements):
+        for word in cheat_variant_binding.site_words(site, entry, selector, text_end=TEXT_END):
             emit(word)
         stub_put(off, [BX(off, entry)], 'switch: ' + key, 'cheat_switch')
-    switch_rows.append((selector, key, label))
+    switch_rows.append((selector, key, label, group[3] if len(group) == 4 else {}))
+if selection is not None and len(switch_rows) != sum(s['module'] == NAME for s in selection['switches']):
+    raise ValueError(f'{NAME}: selected switch unavailable')
 
 os.makedirs(outdir, exist_ok=True)
 P = lambda ext: os.path.join(outdir, f'{NAME}.{ext}')
@@ -2411,8 +2433,12 @@ with open(P('fixups.tsv'), 'w') as f:
         if CRYENGINE_FPS[1] is not None:
             f.write(f'# CRY_RENDER_PERIOD\t{CRYENGINE_FPS[1]:#x}\n')
     if LEVEL5_STARTUP: f.write(f'# FPS_STARTUP_INTERVAL\t{TIMING_PAGE:#x}\n')
-    for selector, key, label in switch_rows:
-        f.write(cheat_switch.descriptor(selector, SWITCH_MAIN, BUILD_ID, key, label))
+    if selection is not None:
+        f.write(f'# CHEAT_PLAN\t{cheat_switch.digest(selection)}\n')
+        f.write(f'# CHEAT_IMAGE\t{cheat_switch.file_digest(P("patched.bin"))}\n')
+    for selector, key, label, meta in switch_rows:
+        f.write(cheat_variant_binding.descriptor(selector, selection['title_id'] if selection else
+                os.path.basename(os.environ['DM_GAME'].rstrip('/')).upper(), SWITCH_MAIN, BUILD_ID, key, label, meta))
     if FPS_CUTS: f.write(f'# FPS_CUT_MODE\t{TIMING_PAGE:#x}\n')
     if LIQUID_SITES: f.write(f'# LIQUID_RENDER_PERIOD\t{TIMING_PAGE:#x}\n')
     if MONOLITH_INTERVAL is not None: f.write(f'# MONOLITH_INTERVAL\t{MONOLITH_INTERVAL:#x}\n')   # native wait and simulation interval (monolith_fps.py)
@@ -2477,6 +2503,9 @@ def changed_runs():
 with open(P('changed.tsv'), 'w') as f:
     f.write(f'# BUILD_ID\t{BUILD_ID}\n')
     for off, n in changed_runs(): f.write(f'{off:#x}\t{n:#x}\n')   # Columns: offset, length in bytes
+if selection is not None and selection['platform'] == 'mac' and NAME == 'main':
+    with open(P('fixups.tsv'), 'a') as f:
+        f.write(f'# CHEAT_CHANGED\t{cheat_switch.file_digest(P("changed.tsv"))}\n')
 with open(P('obs.tsv'), 'w') as f:
     f.write(f'# BUILD_ID\t{BUILD_ID}\n')
     for off, oid, ow, why in obs: f.write(f'{off:#x}\t{oid}\t{ow}\t{why}\n')

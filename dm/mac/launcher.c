@@ -164,6 +164,8 @@ static void copy_file(const char *src, const char *dst) {   // a plain byte copy
 // state survives and a hand-placed file is not overwritten. The Mac pack carried none before, so the menu was empty (as the iPhone's main.m
 // cheats_boot does for the IPA's Documents/cheats).
 static void cheats_seed(const char *res, const char *sup) {
+    char manifest[PATH_MAX]; snprintf(manifest, sizeof manifest, "%s/dm/cheat_features.json", res);
+    struct stat mst; if (!stat(manifest, &mst)) return; // manifest-backed packages load immutable rows from Resources
     char src[PATH_MAX], dst[PATH_MAX]; snprintf(src, sizeof src, "%s/cheats", res);
     DIR *d = opendir(src); if (!d) return;   // no bundled cheats: nothing to seed
     snprintf(dst, sizeof dst, "%s/cheats", sup); mkdirs(dst);

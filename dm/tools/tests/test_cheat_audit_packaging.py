@@ -35,6 +35,29 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             orch.filter_package_records([], platform='ios', package_mode='prod')
 
+    def test_ios_switch_ready_label_alone_is_not_production_evidence(self):
+        rows = [record('ready-label', 'ios-build-patch-ready', backend='precompiled_switch')]
+        kept, excluded = orch.filter_package_records(rows, platform='ios', package_mode='production')
+        self.assertEqual(kept, [])
+        manifest = dict(PROGRAM, features=[dict(backend='precompiled_switch', payload=dict(records=['ready-label']))])
+        report_rows = [dict(rows[0], retained=True)]
+        report = dict(version=1, program=PROGRAM, records=report_rows, candidate_notes=[],
+                      summary=dict(audit_summary(report_rows), package_mode='production', retained=1))
+        with self.assertRaisesRegex(ValueError, 'cheat audit retention mismatch'):
+            checker.check_package_policy(manifest, report, 'production')
+        self.assertEqual(excluded[0]['reason'], 'missing build-patch validation evidence')
+        validated = dict(rows[0], identity=dict(title_id=PROGRAM['title_id'], main_build_id=PROGRAM['main_build_id']),
+                         behavior_tested=True, disabled_restore_tested=True,
+                         validation_build_id=PROGRAM['main_build_id'])
+        kept, _ = orch.filter_package_records([validated], platform='ios', package_mode='production')
+        self.assertEqual([r['source_key'] for r in kept], ['ready-label'])
+
+    def test_legacy_ios_switch_status_fails_closed(self):
+        rows = [record('legacy', 'ios-runtime-ready', backend='precompiled_switch')]
+        kept, excluded = orch.filter_package_records(rows, platform='ios', package_mode='production')
+        self.assertEqual(kept, [])
+        self.assertEqual(excluded[0]['reason'], 'unreviewed iOS switch status')
+
     def test_mac_has_its_own_gate(self):
         rows = [dict(platform='mac', status=s) for s in ('mac-data-ready', 'mac-code-ready',
                 'mac-runtime-ready', 'mac-only', PENDING, 'conflict')]
@@ -64,9 +87,11 @@ class AuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             source = root/'main'
-            source.write_bytes(b'NSO0'+bytes(60)+bytes.fromhex(PROGRAM['main_build_id'])+bytes(16))
+            from test_exefs_patch import make_mod0_nso
+            source.write_bytes(make_mod0_nso([0xd503201f, 0, 0xd65f03c0], b'', PROGRAM['main_build_id'],
+                                             ro_off=0x4000, data_off=0x5000))
             txt = root/('2'*16+'.txt')
-            txt.write_text('[Good]\n04000000 00000004 00000001\n[Bad]\ninvalid\n')
+            txt.write_text('[Good]\n04000000 00005004 00000001\n[Bad]\ninvalid\n')
             modules = root/'modules'
             modules.mkdir()
             def rewrite(path, _):
@@ -115,7 +140,11 @@ class AuditTests(unittest.TestCase):
         for statuses in ([], ['ios-runtime-ready'], ['ios-build-patch-ready'],
                          ['ios-runtime-ready', 'ios-build-patch-ready'], [PENDING]):
             rows = [record(str(i), s, retained=True, backend='data_vm' if s == 'ios-runtime-ready'
-                           else 'precompiled_switch') for i, s in enumerate(statuses)]
+                           else 'precompiled_switch',
+                           identity=dict(title_id=PROGRAM['title_id'], main_build_id=PROGRAM['main_build_id']),
+                           behavior_tested=True, disabled_restore_tested=True,
+                           validation_build_id=PROGRAM['main_build_id'])
+                    for i, s in enumerate(statuses)]
             features = [dict(backend=r['backend'], payload=dict(records=[r['source_key']])) for r in rows]
             report = dict(version=1, program=PROGRAM, records=rows, candidate_notes=[],
                           summary=dict(audit_summary(rows), package_mode='production'))

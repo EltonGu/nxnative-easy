@@ -7,6 +7,11 @@ void dm_thread_service_connect(void) {}   // threads started so far have nothing
 #include <stddef.h>
 #include <sys/wait.h>
 #include <unistd.h>
+static module_t *cheat_ready_last; static int cheat_ready_calls, cheat_ready_loaded;
+static module_t *retiring;
+void dm_cheats_module_unloading(module_t *m) { assert(m->loaded); m->cheat_retiring = 1; retiring = m; }
+void dm_cheats_module_ready(module_t *m) { assert(!m->loaded || !m->cheat_retiring); cheat_ready_last = m; cheat_ready_loaded = m ? m->loaded : -1; cheat_ready_calls++; }
+int dm_switch_parse(module_t *m, const char *line) { (void)m; (void)line; return 0; }
 int dm_guest_file_map_bss(const char *name, void *base, size_t len) { (void)name; (void)base; (void)len; return 0; }
 // 40 fps (loader.c, compiled here): only a stub that takes ticks of 1/120 s (the FRAME_STEP_120 capability in its fixups table) gets it; the loader writes the step's unit (+0x38)
 // for it, 120, at every start, and 0 for every other stub. Elsewhere DM_FPS_TARGET=40 holds 30
@@ -113,7 +118,7 @@ void *hlecount_wrap(const char *kind, const char *name, void *fn) { (void)kind; 
 static uint64_t missing;
 uint64_t resolve_import(module_t *m, const char *name) { (void)m; (void)name; return (uint64_t)&missing; }
 int hle_implements(const char *name) { return !strcmp(name, "vkGetInstanceProcAddr") || !strcmp(name, "nvnBootstrapLoader"); }
-int svc_nro_deactivate(module_t *m) { m->loaded = 0; return 1; }   // no memory mappings in this fixture
+int svc_nro_deactivate(module_t *m) { assert(retiring == m); retiring = NULL; m->loaded = 0; return 1; }   // no memory mappings in this fixture
 void dm_exl_sync_all(void) {}
 
 typedef struct {
@@ -153,8 +158,8 @@ static void fixture(int i) {
     *(uint32_t *)(h + 0x38) = 32; m->nro_size = sizeof raw[0]; CC_SHA256(h, sizeof raw[0], m->sha256);
     m->init = (uintptr_t)init - (uintptr_t)m->base; m->fini = (uintptr_t)fini - (uintptr_t)m->base;
 }
-static void load(int i) { assert(h_ro_LoadModule(&handles[i - 1], raw[i - 1], NULL, 32, 1) == 0); }
-static void unload(int i) { h_ro_UnloadModule(&handles[i - 1]); assert(!g_mod[i].loaded); }
+static void load(int i) { int before = cheat_ready_calls; assert(h_ro_LoadModule(&handles[i - 1], raw[i - 1], NULL, 32, 1) == 0); assert(cheat_ready_calls == before + 1 && cheat_ready_last->loaded && cheat_ready_loaded); }
+static void unload(int i) { int before = cheat_ready_calls; h_ro_UnloadModule(&handles[i - 1]); assert(!g_mod[i].loaded && cheat_ready_calls == before + 1 && cheat_ready_last == &g_mod[i] && !cheat_ready_loaded); }
 
 static void rtld_manual_lookup(void) {
     const char names[] = "\0_ZN2nn2ro6detail36g_pLookupGlobalManualFunctionPointerE";

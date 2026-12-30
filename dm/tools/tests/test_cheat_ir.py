@@ -45,6 +45,23 @@ class CheatIR(unittest.TestCase):
         self.assertEqual(records[0]['source_sha256'], row['source_sha256'])
         self.assertEqual(records[0]['operations'][0]['operation'], 'data_write')
 
+    def test_ios_build_patch_evidence_is_preserved_in_ir(self):
+        row = dict(key='switch:cd:' + 'cafe', id='cafe', label='Switch', ordinal=0,
+                   backend='precompiled_switch', category='', title_id=IOS['title_id'],
+                   main_build_id=IOS['main_build_id'], source_sha256='a' * 64,
+                   resource='dm/fixups.tsv', bindings=MAIN,
+                   accesses=[dict(operation='store_static')])
+        review = reviewed(row, behavior='validated switch', status='ios-build-patch-ready',
+                          behavior_tested=True, disabled_restore_tested=True,
+                          validation_build_id=IOS['main_build_id'])
+        records, rejected = classify_rows(IOS, [row], {'records': {row['key']: review}},
+                                          platform='ios')
+        self.assertEqual(rejected, [])
+        self.assertEqual(records[0]['status'], 'ios-build-patch-ready')
+        self.assertTrue(records[0]['behavior_tested'])
+        self.assertTrue(records[0]['disabled_restore_tested'])
+        self.assertEqual(records[0]['validation_build_id'], IOS['main_build_id'])
+
     def test_mac_code_is_classified_independently(self):
         row, = self.parse('[Patch]\n' + STORE)
         review = reviewed(row, targets=[dict(TARGET, kind='code')], changed_words_checked=True)
@@ -52,6 +69,24 @@ class CheatIR(unittest.TestCase):
         self.assertEqual(rejected, [])
         self.assertEqual(records[0]['status'], 'mac-code-ready')
         self.assertEqual(records[0]['operations'][0]['operation'], 'instruction_replace')
+
+    def test_report_only_reviews_never_become_ready_or_lose_their_classification(self):
+        row, = self.parse('[Patch]\n' + STORE)
+        for program, status, target in (
+                (IOS, 'conflict', TARGET),
+                (IOS, 'unsupported-platform', dict(TARGET, kind='code')),
+                (MAC, 'mac-runtime-pending-test', dict(TARGET, kind='code'))):
+            with self.subTest(status=status):
+                review = reviewed(row, targets=[target], changed_words_checked=True,
+                                  status=status, reason='explicit review decision')
+                records, rejected = classify_rows(program, [row], {'records': {'txt:0': review}},
+                                                   platform=program['platform'])
+                self.assertEqual(records, [])
+                item, = rejected
+                self.assertEqual(item['status'], status)
+                self.assertEqual(item['reason'], 'explicit review decision')
+                if target['kind'] == 'code':
+                    self.assertEqual(item['operations'][0]['operation'], 'instruction_replace')
 
     def test_malformed_rows_fail_closed_and_every_row_is_reported_once(self):
         rows = self.parse('[Good]\n' + STORE + '[Bad]\nFFFFFFFF\n')

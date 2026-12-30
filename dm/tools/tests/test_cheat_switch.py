@@ -326,6 +326,26 @@ int main(void) {
                 addresses = layout
             subprocess.run([exe], check=True)
 
+    def test_excluded_switch_not_emitted(self):
+        import json, subprocess, tempfile
+        from test_exefs_patch import make_mod0_nso
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / TITLE).mkdir()
+            profile = {(TITLE, MAIN, MAIN): [('gil', 'Infinite gil', ((8, 0x51000400, (0xd503201f,)),))]}
+            (root / TITLE / 'patches.py').write_text(f'CHEAT_SWITCHES = {profile!r}\n')
+            src = root / 'main'
+            src.write_bytes(make_mod0_nso([0xd503201f, 0, 0x51000400, 0xd65f03c0], b'', MAIN))
+            selection = root / 'selection.json'
+            selection.write_text(json.dumps(dict(title_id=TITLE, main_build_id=MAIN, platform='ios',
+                review_sha256='a'*64, switches=[])))
+            subprocess.run([sys.executable, '-B', Path(cheat_switch.__file__).with_name('patch_nso.py'),
+                            src, root, 'main', MAIN, selection], check=True, stdout=subprocess.PIPE,
+                           env=dict(os.environ, DM_GAMES_DIR=d, DM_REWRITE_J='1'))
+            fixups = (root / 'main.fixups.tsv').read_text()
+            self.assertNotIn('CHEAT_SWITCH', fixups)
+            self.assertEqual((root / 'main.patched.bin').read_bytes()[8:12], IMAGE[:4])
+
     def test_rewriter(self):
         import subprocess
         import tempfile

@@ -7,7 +7,7 @@
 import AppKit
 import SwiftUI
 
-private let kAccent = Color(red: 0.94, green: 0.43, blue: 0.20)   // the launcher panel's orange (#F06E32), as on iOS
+private let kAccent = Color(red: 240.0 / 255, green: 110.0 / 255, blue: 50.0 / 255)   // the launcher panel's orange (#F06E32), as on iOS
 
 // The author sign-off shown at the foot of the game's settings panel. Same wording as the launcher's credit line
 // (dm/mac/Launcher.swift, dm/ios/Sources/Launcher.swift): "更多优质作品上闲鱼找" then the clickable "咔哒一下" link. A second,
@@ -122,27 +122,30 @@ struct MacSettingsPanelView: View {
                 Spacer()
             }
             .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 12)
-            ScrollView {
-                VStack(spacing: 0) {
-                    switch cat {
-                    case PANEL_CAT_CHEATS:
-                        MacCheatsPanelContent()
-                    case PANEL_CAT_CONTRIBUTE:
-                        Text("预热贡献在启动器设置中管理，请在启动器设置中修改")
-                            .font(.footnote).foregroundStyle(.secondary).padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    default:
-                        let rows = macCategoryRows(cat, model: m)
-                        ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                            macRow(row)
-                            if i < rows.count - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
+            Group {
+                if cat == PANEL_CAT_CHEATS {
+                    MacCheatsPanelContent()
+                } else {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            if cat == PANEL_CAT_CONTRIBUTE {
+                                Text("预热贡献在启动器设置中管理，请在启动器设置中修改")
+                                    .font(.footnote).foregroundStyle(.secondary).padding(16)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            } else {
+                                let rows = macCategoryRows(cat, model: m)
+                                ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                                    macRow(row)
+                                    if i < rows.count - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
+                                }
+                            }
                         }
+                        .frame(maxWidth: 680, alignment: .leading)
+                        .background(SettingsGlassCard())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
                     }
                 }
-                .frame(maxWidth: 680, alignment: .leading)
-                .background(SettingsGlassCard())
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
             }
             VStack(spacing: 0) {
                 Divider().overlay(Color(white: 0.20))
@@ -258,57 +261,139 @@ struct MacSettingRow: View {
     }
 }
 
+// Own every label before presenting a menu; no runtime buffer escapes a read.
+struct CheatChoices {
+    let selected: Int32
+    let labels: [String]
+
+    init?(_ row: Int32) {
+        let count = dm_cheat_choice_count_at(row)
+        guard count > 1 else { return nil }
+        selected = dm_cheat_choice_selected_at(row)
+        guard (1...count).contains(selected) else { return nil }
+        var names: [String] = []
+        var buffer = [CChar](repeating: 0, count: 1024)
+        for value in 1...count {
+            let capacity = buffer.count
+            guard dm_cheat_choice_label_at(row, value, &buffer, capacity) == 1 else { return nil }
+            names.append(String(cString: buffer))
+        }
+        labels = names
+    }
+}
+
 // The 金手指 page: the same list the classic panel and the iOS panel show (dm_cheat*), as toggles.
 private struct MacCheatsPanelContent: View {
+    @State private var confirmReset = false
+    @State private var resetFailed = false
+    @State private var query = ""
+    @State private var enabledOnly = false
+
+    private func resetText(_ en: String, _ es: String, _ zh: String) -> String {
+        switch ProcessInfo.processInfo.environment["DM_LANG"]?.prefix(while: { $0 != "-" && $0 != "_" }) {
+        case "es": return es
+        case "zh": return zh
+        default: return en
+        }
+    }
+
     @State private var tick = 0
     var body: some View {
+        let _ = tick
         VStack(spacing: 0) {
             if dm_cheats_found() != 0 {
-                let n = Int(dm_cheats_ncheats())
-                cheatToggleRow(name: "全部金手指", on: dm_cheats_master() != 0, disabled: false) {
-                    dm_cheats_master_set(dm_cheats_master() != 0 ? 0 : 1); tick &+= 1
-                }
-                Divider().overlay(Color(white: 0.20)).padding(.leading, 16)
+                let snapshot = cheatItems
+                let items = CheatCardModel.filtered(snapshot, query: query, enabledOnly: enabledOnly)
+                HStack(spacing: 10) {
+                    Text("已开启 \(snapshot.filter(\.enabled).count) / \(snapshot.count)")
+                        .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("enabledCount")
+                    Spacer()
+                    Toggle("仅显示已开启", isOn: $enabledOnly).toggleStyle(.switch).tint(kAccent).fixedSize()
+                        .padding(.vertical, 8).contentShape(Rectangle())
+                        .accessibilityIdentifier("enabledFilter")
+                }.padding(.horizontal, 16).padding(.vertical, 8)
+                HStack {
+                    TextField("搜索名称或选项", text: $query)
+                        .textFieldStyle(.roundedBorder).padding(.vertical, 8).contentShape(Rectangle())
+                        .accessibilityLabel("Search cheats and choices")
+                        .accessibilityIdentifier("cheatSearch")
+                    Button { dm_cheats_master_set(dm_cheats_master() == 0 ? 1 : 0); tick &+= 1 } label: {
+                        Label(dm_cheats_master() == 0 ? "启用" : "暂停", systemImage: dm_cheats_master() == 0 ? "play.fill" : "pause.fill")
+                            .frame(minWidth: 44, minHeight: 20).contentShape(Rectangle())
+                    }.buttonStyle(.bordered)
+                        .accessibilityIdentifier("cheatMaster")
+                        .accessibilityValue(dm_cheats_master() == 0
+                            ? resetText("Paused", "En pausa", "已暂停")
+                            : resetText("Running", "En ejecución", "运行中"))
+                }.padding(.horizontal, 16).padding(.vertical, 2)
                 if dm_cheats_safe() != 0 {
                     HStack {
                         Text("安全模式：上次未正常退出，全部金手指已关闭").font(.footnote).foregroundStyle(.secondary)
                         Spacer()
-                        Button("恢复") { dm_cheats_safe_restore(); tick &+= 1 }.buttonStyle(.bordered)
+                        Button { dm_cheats_safe_restore(); tick &+= 1 } label: {
+                            Text("恢复").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.bordered)
                     }.padding(.horizontal, 16).padding(.vertical, 8)
-                    Divider().overlay(Color(white: 0.20)).padding(.leading, 16)
                 }
-                ForEach(0..<n, id: \.self) { i in
-                    let kind = Int(dm_cheat_kind_at(Int32(i)))
-                    let name = String(cString: dm_cheat_name_at(Int32(i)))
-                    if kind == 3 {
-                        Text(name).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 6)
-                    } else if kind == 2 {
-                        let why = String(cString: dm_cheat_why_at(Int32(i)))
-                        Text(name + why).font(.footnote).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 6)
-                    } else if kind == 1 {
-                        cheatToggleRow(name: name, on: true, disabled: true) {}
+                ScrollView {
+                    if items.isEmpty {
+                        Text("没有符合条件的金手指").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(24)
                     } else {
-                        cheatToggleRow(name: name, on: dm_cheat_on_at(Int32(i)) != 0, disabled: false) {
-                            dm_cheat_toggle(Int32(i)); tick &+= 1
-                        }
+                        CheatCardGrid(items: items, onToggle: { id in
+                            dm_cheat_toggle(id); tick &+= 1
+                        }, onChoice: { id, value in
+                            _ = dm_cheat_choice_set(id, value); tick &+= 1
+                        })
+                        .frame(maxWidth: 680).frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
                     }
-                    if i < n - 1 { Divider().overlay(Color(white: 0.20)).padding(.leading, 16) }
                 }
-                HStack { Spacer(); Button("重载") { dm_cheats_reload(); tick &+= 1 }.buttonStyle(.bordered) }
-                    .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(Color.clear)
+                HStack {
+                    Button { confirmReset = true } label: {
+                        Text(resetText("Reset All Cheats…", "Restablecer todos los trucos…", "重置"))
+                            .frame(minWidth: 44, minHeight: 20).contentShape(Rectangle())
+                    }
+                    Spacer()
+                    Button { dm_cheats_reload(); tick &+= 1 } label: {
+                        Text("刷新").frame(minWidth: 44, minHeight: 20).contentShape(Rectangle())
+                    }
+                }.buttonStyle(.bordered).padding(.horizontal, 16).padding(.vertical, 6)
             } else {
                 Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20)
             }
         }
-        .id(tick)
+        .alert(resetText("Reset All Cheats?", "¿Restablecer todos los trucos?", "重置全部金手指？"), isPresented: $confirmReset) {
+            Button(resetText("Cancel", "Cancelar", "取消"), role: .cancel) {}
+            Button(resetText("Reset", "Restablecer", "重置"), role: .destructive) {
+                resetFailed = dm_cheats_reset_all() != 1
+                NotificationCenter.default.post(name: Notification.Name("DmCheatChoicesChanged"), object: nil)
+            }
+        } message: {
+            Text(resetText("Turn off cheats for this game and restore default choices. This won’t undo changes to your game progress.",
+                           "Se desactivarán los trucos de este juego y se restablecerán las opciones predeterminadas. No se desharán los cambios en tu progreso.",
+                           "关闭此游戏的金手指并恢复默认选项。不会撤销游戏进度的更改。"))
+        }
+        .alert(resetText("Couldn’t save the cheat reset.", "No se pudo guardar el restablecimiento de los trucos.", "无法保存金手指重置结果。"),
+               isPresented: $resetFailed) {
+            Button(resetText("OK", "Aceptar", "好"), role: .cancel) {}
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("DmCheatChoicesChanged"))) { _ in
+            tick &+= 1
+        }
     }
 
-    private func cheatToggleRow(name: String, on: Bool, disabled: Bool, action: @escaping () -> Void) -> some View {
-        HStack {
-            Text(name); Spacer()
-            Toggle("", isOn: Binding(get: { on }, set: { _ in if !disabled { action() } })).labelsHidden().disabled(disabled)
-        }.padding(.horizontal, 16).padding(.vertical, 8)
+    private var cheatItems: [CheatCardItem] {
+        (0..<Int(dm_cheats_ncheats())).compactMap { raw in
+            let id = Int32(raw)
+            guard dm_cheat_kind_at(id) == 0 else { return nil }
+            let choices = CheatChoices(id)
+            let sectionText = String(cString: dm_cheat_section_at(id))
+            let section = sectionText.isEmpty ? nil : sectionText
+            return CheatCardItem(id: id, title: String(cString: dm_cheat_name_at(id)), section: section,
+                                 choices: choices?.labels ?? [], selected: choices?.selected ?? 0,
+                                 enabled: dm_cheat_on_at(id) != 0)
+        }
     }
+
 }
