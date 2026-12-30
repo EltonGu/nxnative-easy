@@ -501,6 +501,15 @@ class PackReuse(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (out / 'Contents/PlugIns/PipelineArchive.bundle/Contents/Resources/pso').iterdir()), ['archive.tsv', 'gpu-prewarm-00.keys', 'gpu-prewarm-00.mtl4a', 'gpu.mtl4a', 'prebuilt.tsv', 'prewarm.tsv', 'rest_pairs.tsv'])
         self.assert_reused()
 
+    def test_feature_root_invalidates_packer_and_is_passed(self):
+        feature = self.tmp / 'feature-root'; (feature/'dm').mkdir(parents=True)
+        (feature/'dm/cheat_features.json').write_text('{"features":[]}\n')
+        self.args.features = str(feature)
+        self.pack()
+        self.assertTrue((Path(self.args.out)/'Contents/Resources/dm/cheat_features.json').is_file())
+        (feature/'dm/cheat_features.json').write_text('{"features":[{"id":"x"}]}\n')
+        self.assert_repacked()
+
     def test_output_path_and_optional_inputs_invalidate(self):
         self.pack()
         old = Path(self.args.out); new = old.with_name('Other.app')
