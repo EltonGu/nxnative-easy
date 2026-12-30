@@ -21,6 +21,8 @@ def _portable(md, word):
 
 def trampoline(off, entry, selector, original, replacements):
     """Like fps_60 cuts, save x16 and leave NZCV untouched by the test."""
+    if entry % 4 or off % 4 or not -(1 << 27) <= entry - off < 1 << 27:
+        raise ValueError('switch entry outside B reach')
     pages = (selector >> 12) - ((entry + 4) >> 12)
     if not -(1 << 20) <= pages < 1 << 20:
         raise ValueError('switch selector outside ADRP reach')
@@ -45,6 +47,20 @@ def trampoline(off, entry, selector, original, replacements):
 def descriptor(selector, main_bid, module_bid, key, label):
     title = os.path.basename(os.environ['DM_GAME'].rstrip('/')).upper()
     return f'# CHEAT_SWITCH\t{selector:#x}\t{title}\t{main_bid}\t{module_bid}\t{key}\t{label}\n'
+
+
+def generated_catalog(program, profile, descriptors):
+    """Feed audited candidates into the ordinary review path; never grant a review."""
+    from cheat_build_patch import descriptor_group
+    groups = {identity: list(rows) for identity, rows in profile.get('CHEAT_SWITCHES', {}).items()}
+    for item in descriptors:
+        identity, group = descriptor_group(program, item)
+        rows = groups.setdefault(identity, [])
+        if any(key == group[0] or any(s[0] == group[2][0][0] for s in sites)
+               for key, _, sites in rows):
+            raise ValueError('generated switch conflict')
+        rows.append(group)
+    return catalog(program, dict(profile, CHEAT_SWITCHES=groups))
 
 
 def plan_switches(profile, main_bid, module_bid, image, occupied):

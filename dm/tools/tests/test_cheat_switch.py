@@ -382,6 +382,12 @@ int main(void) {
                 for off in (0x100, 0x104):
                     self.assertEqual(code[off:off+4] != image[off:off+4], bool(count), name)
 
+    def test_generated_branch_must_reach_both_ways(self):
+        with self.assertRaisesRegex(ValueError, 'entry'):
+            cheat_switch.trampoline(0, -(1 << 27)-4, 0x4000, 0x51000400, [0xd503201f])
+        with self.assertRaisesRegex(ValueError, 'return'):
+            cheat_switch.trampoline(0, (1 << 27)-4, 0x4000, 0x51000400, [0xd503201f])
+
     def test_exact_match(self):
         self.assertEqual(self.plan(), [('gil', 'Infinite gil', SITES)])
 

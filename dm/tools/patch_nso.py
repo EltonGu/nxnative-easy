@@ -268,6 +268,21 @@ if HAS_STUB_SCRATCH and TIMING_PAGE - min(0, PATCH_OFF) >= 1 << 32:
 # Switches own the state page exclusively. Never reuse frame-step or scratch slots.
 SWITCH_MAIN = BUILD_ID if NAME == 'main' else (sys.argv[4] if len(sys.argv) > 4 else '')
 SWITCHES = []
+# Candidate builds pass the reviewed IR separately from the release selection.
+# Revalidate against this process's module before admitting a generated group.
+if len(sys.argv) > 6:
+    import json, cheat_build_patch
+    with open(sys.argv[6], encoding='utf-8') as source:
+        candidate = json.load(source)
+    generated = cheat_build_patch.checked_group(candidate, MOD, set())
+    if NAME != 'main' or SWITCH_MAIN != candidate['identity']['main_build_id']:
+        raise ValueError('wrong generated switch identity')
+    binding = (candidate['identity']['title_id'], SWITCH_MAIN, BUILD_ID)
+    existing = PATCHES['CHEAT_SWITCHES'].get(binding, ())
+    if any(key == generated[0] or any(site[0] == generated[2][0][0] for site in sites)
+           for key, _, sites in existing):
+        raise ValueError('generated switch conflict')
+    PATCHES['CHEAT_SWITCHES'][binding] = [*existing, generated]
 if not (HAS_FRAME_STEP or LIQUID_SITES or LEVEL5_STARTUP or FPS_CUTS or HAS_STUB_SCRATCH or TWO) and TIMING_PAGE - min(0, PATCH_OFF) < 1 << 32:
     SWITCHES = cheat_switch.plan_switches(PATCHES['CHEAT_SWITCHES'], SWITCH_MAIN, BUILD_ID,
                                            memoryview(IMG)[:TEXT_END], ())
@@ -2305,6 +2320,11 @@ for key, label, sites in SWITCHES:
                 and struct.unpack_from('<I', IMG, off)[0] == original)
     if len(switch_rows) >= 32 or not all(available(o, w) for o, w, _ in sites):
         continue
+    # A spin copy can leave the original bytes intact (see changed_runs).
+    if len(sys.argv) > 6 and any(
+            a - 4 * node.get('pre', 0) <= off < a + 4 * (len(node['ins']) - node.get('pre', 0))
+            for off, _, _ in sites for g in spin_regions for a in g['R'] for node in [g['nodes'][a]]):
+        raise ValueError('generated switch conflict with moved spin word')
     selector = TIMING_PAGE + len(switch_rows)
     for off, original, replacements in sites:
         use_area(off)
