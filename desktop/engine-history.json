@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "number": 432,
-  "version": "1.0.77",
+  "number": 455,
+  "version": "1.0.100",
   "versions": {
     "355": "1.0.0",
     "356": "1.0.1",
@@ -80,178 +80,201 @@
     "429": "1.0.74",
     "430": "1.0.75",
     "431": "1.0.76",
-    "432": "1.0.77"
+    "432": "1.0.77",
+    "433": "1.0.78",
+    "434": "1.0.79",
+    "435": "1.0.80",
+    "436": "1.0.81",
+    "437": "1.0.82",
+    "438": "1.0.83",
+    "439": "1.0.84",
+    "440": "1.0.85",
+    "441": "1.0.86",
+    "442": "1.0.87",
+    "443": "1.0.88",
+    "444": "1.0.89",
+    "445": "1.0.90",
+    "446": "1.0.91",
+    "447": "1.0.92",
+    "448": "1.0.93",
+    "449": "1.0.94",
+    "450": "1.0.95",
+    "451": "1.0.96",
+    "452": "1.0.97",
+    "453": "1.0.98",
+    "454": "1.0.99",
+    "455": "1.0.100"
   },
-  "revision": "5e6aa695eafe1e921d7500ecf547a95cd6a99107",
-  "upstream": "da92e9ce16612adbc9a037d3f8419605c928c455",
+  "revision": "f9728cbd0436aba49f7f4460a79e0df14cb03ab6",
+  "upstream": "f89d14ef6ea23aecca34471f5d67f0d0a3f7b006",
   "entries": [
+    {
+      "number": 455,
+      "version": "1.0.100",
+      "revision": "f9728cbd0436aba49f7f4460a79e0df14cb03ab6",
+      "date": "2027-01-01T00:25:29+08:00",
+      "title": "Merge seedds/nxnative f89d14ef6e into Easy preserving Mac and iOS launchers, settings, saves and cheat gates"
+    },
+    {
+      "number": 454,
+      "version": "1.0.99",
+      "revision": "ec0dabcbb1caed73972fcf6bea082f67accf5c20",
+      "date": "2026-12-31T21:22:47+08:00",
+      "title": "fix: keep empty cheat panel footers at the bottom on macOS and iOS"
+    },
+    {
+      "number": 453,
+      "version": "1.0.98",
+      "revision": "9c9388a7720658ead3d92d92eb00b050be34c443",
+      "date": "2026-12-31T20:34:51+08:00",
+      "title": "feat: register Trails in the Sky 2nd Chapter Asian release 1.0.3a"
+    },
+    {
+      "number": 452,
+      "version": "1.0.97",
+      "revision": "a65a32a1a55c9234d400fa578519dff7a830ae3a",
+      "date": "2026-12-31T20:34:51+08:00",
+      "title": "feat: add Animal Crossing New Horizons 3.0.3 cheat profile"
+    },
+    {
+      "number": 451,
+      "version": "1.0.96",
+      "revision": "202fd1da3f634526771447486a1b77abd59e9c59",
+      "date": "2026-12-31T20:34:51+08:00",
+      "title": "feat: add Metroid Prime Remastered 1.0.0 cheat reviews"
+    },
+    {
+      "number": 450,
+      "version": "1.0.95",
+      "revision": "3259bb1d58cb088f28a8d4c013c7f010913fa488",
+      "date": "2026-12-31T20:34:51+08:00",
+      "title": "fix: distinguish cheat-only profiles from rewriter patches in documentation and audits"
+    },
+    {
+      "number": 449,
+      "version": "1.0.94",
+      "revision": "0a2d9eb5c86e2e7ab7e9773412069cfe5977505d",
+      "date": "2026-12-31T10:44:10+08:00",
+      "title": "fix: close automatic cheat adaptation audit gaps"
+    },
+    {
+      "number": 448,
+      "version": "1.0.93",
+      "revision": "b24a2293cb23002cdff8f20f3b224adbe0114611",
+      "date": "2026-12-31T10:09:10+08:00",
+      "title": "feat: block silent cheat omissions"
+    },
+    {
+      "number": 447,
+      "version": "1.0.92",
+      "revision": "bf94eac63ec85dc474f827480397b6917f2be6bf",
+      "date": "2026-12-31T10:03:16+08:00",
+      "title": "fix: reject mutated original cheat sources"
+    },
+    {
+      "number": 446,
+      "version": "1.0.91",
+      "revision": "bb868ed8aa511f017a7f852fe85933151448ddca",
+      "date": "2026-12-31T09:59:36+08:00",
+      "title": "fix: map staged cheat sources by identity"
+    },
+    {
+      "number": 445,
+      "version": "1.0.90",
+      "revision": "490537717329c5f682ea38d568043b75a10d98b6",
+      "date": "2026-12-31T09:56:08+08:00",
+      "title": "fix: preserve cheat inventory safety states"
+    },
+    {
+      "number": 444,
+      "version": "1.0.89",
+      "revision": "78502bc805bac70591efa31e8a8d523b82d399d7",
+      "date": "2026-12-31T09:55:21+08:00",
+      "title": "fix: prevent stale cheat source consumption"
+    },
+    {
+      "number": 443,
+      "version": "1.0.88",
+      "revision": "964ecbf09bc0b9131f9bb583b17dc0bb10ab1371",
+      "date": "2026-12-31T09:51:24+08:00",
+      "title": "fix: harden cheat discovery ownership"
+    },
+    {
+      "number": 442,
+      "version": "1.0.87",
+      "revision": "348bbb88cd0d41c179c4e8ae2d517e00dab215ea",
+      "date": "2026-12-31T09:47:11+08:00",
+      "title": "feat: record every discovered cheat effect"
+    },
+    {
+      "number": 441,
+      "version": "1.0.86",
+      "revision": "3fde56ebd9b72bf28a394c0438a2ad40e09bdf7d",
+      "date": "2026-12-31T09:46:11+08:00",
+      "title": "fix: tighten cheat discovery staging"
+    },
+    {
+      "number": 440,
+      "version": "1.0.85",
+      "revision": "b57f4938a31d6851437c3f73990059a9ef97550c",
+      "date": "2026-12-31T09:41:22+08:00",
+      "title": "feat: discover game cheat sources automatically"
+    },
+    {
+      "number": 439,
+      "version": "1.0.84",
+      "revision": "117f9e93d21f3a383782f2c414bfbb9b9520ed30",
+      "date": "2026-12-30T22:15:38+08:00",
+      "title": "feat: integrate unified cheat builds, native controls and Violet 4.0.0 release coverage"
+    },
+    {
+      "number": 438,
+      "version": "1.0.83",
+      "revision": "49e87f9326c25009ae7933667d4a50e342fa97f0",
+      "date": "2026-12-30T09:12:41+08:00",
+      "title": "fix: harden static instruction replacement backend"
+    },
+    {
+      "number": 437,
+      "version": "1.0.82",
+      "revision": "c193b5be31b8241e33843cf8a8e75f3a8648e5fb",
+      "date": "2026-12-30T09:02:07+08:00",
+      "title": "feat: add cheat coverage audit and release gate"
+    },
+    {
+      "number": 436,
+      "version": "1.0.81",
+      "revision": "c40e08de2a2a2b2f8d8ae52f139aa9d4651ab327",
+      "date": "2026-12-30T08:58:53+08:00",
+      "title": "feat: add static instruction replacement cheat backend"
+    },
+    {
+      "number": 435,
+      "version": "1.0.80",
+      "revision": "3c5f86770596929049ccca5ba24055f06ffbd10f",
+      "date": "2026-12-30T08:56:05+08:00",
+      "title": "fix: harden cheat IR audit classification"
+    },
+    {
+      "number": 434,
+      "version": "1.0.79",
+      "revision": "7ea68a41aea69ffa1506a5b38ee864408e780c4f",
+      "date": "2026-12-30T08:51:01+08:00",
+      "title": "feat: add auditable cheat intermediate representation"
+    },
+    {
+      "number": 433,
+      "version": "1.0.78",
+      "revision": "b8a042da35e77b824f112165b936cb6c8f93120a",
+      "date": "2026-12-29T09:52:18+08:00",
+      "title": "Merge build-gated switchable cheats"
+    },
     {
       "number": 432,
       "version": "1.0.77",
-      "revision": "5e6aa695eafe1e921d7500ecf547a95cd6a99107",
-      "date": "2026-12-24T13:28:26+08:00",
-      "title": "Merge seedds/nxnative da92e9ce into Easy retaining Chinese panels, input mapping and save continuity"
-    },
-    {
-      "number": 431,
-      "version": "1.0.76",
-      "revision": "3181f57d000777705819f4f1288635edac710859",
-      "date": "2026-12-20T16:27:00+08:00",
-      "title": "Keep local IPK path detection alongside extended version 7 headers"
-    },
-    {
-      "number": 430,
-      "version": "1.0.75",
-      "revision": "ad132b1d2ad695f883389447421ef9d1bbeacd2c",
-      "date": "2026-12-20T16:21:47+08:00",
-      "title": "Preserve Fill in square iOS windows and clarify picture modes"
-    },
-    {
-      "number": 429,
-      "version": "1.0.74",
-      "revision": "7ec8ea087e112315d05604d247cecbde6625034e",
-      "date": "2026-12-20T16:05:41+08:00",
-      "title": "Stretch the entire active game picture on Mac and iOS landscape"
-    },
-    {
-      "number": 428,
-      "version": "1.0.73",
-      "revision": "75374ebeacfd83e3987e7eb1bb3b2ff4f2669ea8",
-      "date": "2026-12-20T16:24:02+08:00",
-      "title": "Merge seedds/nxnative 6870c56f0c into Easy preserving local launchers, saves and packaging"
-    },
-    {
-      "number": 427,
-      "version": "1.0.72",
-      "revision": "d255118eaab673b60115f36e99c5cedd91fbf2b6",
-      "date": "2026-12-19T11:31:49+08:00",
-      "title": "ios: integrate compact settings footer"
-    },
-    {
-      "number": 426,
-      "version": "1.0.71",
-      "revision": "11116db6f61a31e0ac392d75b1536b6ad79d2712",
-      "date": "2026-12-17T09:04:59+08:00",
-      "title": "Merge upstream f7e37e30ad into Easy for 1.38.4"
-    },
-    {
-      "number": 425,
-      "version": "1.0.70",
-      "revision": "7df64473c259ef8959fee96ba68c31bfa4d36215",
-      "date": "2026-12-15T08:49:18+08:00",
-      "title": "games/woff: restore the 1.0.1 cheat-bake patches.py (CUTS for main 5767fd44...)"
-    },
-    {
-      "number": 424,
-      "version": "1.0.69",
-      "revision": "68b18d7f57aa755c696a6d251e30396812096a48",
-      "date": "2026-12-15T06:39:01+08:00",
-      "title": "Style built-game launchers with cover art and in-game panels with graphite glass"
-    },
-    {
-      "number": 423,
-      "version": "1.0.68",
-      "revision": "158eba94c1c9dcc27904542b8b31b3285633e4ec",
-      "date": "2026-12-15T06:31:21+08:00",
-      "title": "Open iOS in-game settings directly from the gear and retain live menu actions"
-    },
-    {
-      "number": 422,
-      "version": "1.0.67",
-      "revision": "9a7d0aea509dfca24f8f982490a49af331f2276b",
-      "date": "2026-12-14T19:44:28+08:00",
-      "title": "Merge upstream 39c183536b (seedds/nxnative main) into releases/v1.38.3"
-    },
-    {
-      "number": 421,
-      "version": "1.0.66",
-      "revision": "876e4e03cc1a49215ecd84af1c6a4253b3f1a9ec",
-      "date": "2026-12-14T10:24:52+08:00",
-      "title": "ios: pin the in-game settings panel to dark so .primary labels stay white"
-    },
-    {
-      "number": 420,
-      "version": "1.0.65",
-      "revision": "f8b43784a84450193f2f6ae114dffbbda818d6df",
-      "date": "2026-12-14T00:57:59+08:00",
-      "title": "credit: obfuscate the author sign-off and repair it at start-up"
-    },
-    {
-      "number": 419,
-      "version": "1.0.64",
-      "revision": "89f31b7e9f4be80e0f0acd88fddeec82c2c9d33b",
-      "date": "2026-12-13T14:10:38+08:00",
-      "title": "launcher: keep the \u5494\u54d2\u4e00\u4e0b credit link's default tint"
-    },
-    {
-      "number": 418,
-      "version": "1.0.63",
-      "revision": "48dea0f79952327146cec133ea4491af7646f0c5",
-      "date": "2026-12-13T13:14:31+08:00",
-      "title": "merge: fix iOS boot_switches extraction and fork save-identity for upstream 24eead29c"
-    },
-    {
-      "number": 417,
-      "version": "1.0.62",
-      "revision": "0735ac9e77dc48ee0c9f0323fb16896c7f6ba36c",
-      "date": "2026-12-13T12:15:24+08:00",
-      "title": "Merge commit '24eead29c7b2a783d27aa2af64accebafb013543' into HEAD"
-    },
-    {
-      "number": 416,
-      "version": "1.0.61",
-      "revision": "8e10d385897bef7fec5e3699a78e8f7176e772fc",
-      "date": "2026-12-13T11:17:04+08:00",
-      "title": "jump_solver: bound a ccmp/ccmn-guarded index by its literal nzcv (WoFF MAXIMA main+0x46077c)"
-    },
-    {
-      "number": 415,
-      "version": "1.0.60",
-      "revision": "a5fc16880402c23b17a0deb516ad3295a0c97001",
-      "date": "2026-12-13T10:59:35+08:00",
-      "title": "launcher: credit line \u66f4\u591a\u4f18\u8d28\u4f5c\u54c1\u4e0a\u95f2\u9c7c\u627e\u5494\u54d2\u4e00\u4e0b (two-line centered), Mac and iOS"
-    },
-    {
-      "number": 414,
-      "version": "1.0.59",
-      "revision": "018137ac47d1d803c0a2d2c21ba5161131874c47",
-      "date": "2026-12-12T20:32:35+08:00",
-      "title": "mac settings panel: SwiftUI four-category panel with live apply"
-    },
-    {
-      "number": 413,
-      "version": "1.0.58",
-      "revision": "59c501d8b17c5debfec2bd1ad8fc1f2a6af23947",
-      "date": "2026-12-12T14:54:43+08:00",
-      "title": "Show Picture fill in the Mac in-game settings panel"
-    },
-    {
-      "number": 412,
-      "version": "1.0.57",
-      "revision": "d6b0a0e26ca2c331e275c14f61525a1103742fa1",
-      "date": "2026-12-12T14:30:45+08:00",
-      "title": "Add Picture fill setting (Fit/Fill) to the settings UI"
-    },
-    {
-      "number": 411,
-      "version": "1.0.56",
-      "revision": "d471292db408710db7105931aeecbf07dd7b23e8",
-      "date": "2026-12-12T13:58:07+08:00",
-      "title": "iOS: make the settings panel responsive to narrow screens"
-    },
-    {
-      "number": 410,
-      "version": "1.0.55",
-      "revision": "ecd10c16b157ce88c1b823c04c7760060f058083",
-      "date": "2026-12-12T13:13:08+08:00",
-      "title": "iOS: dim the in-game menu gear to 20% when idle"
-    },
-    {
-      "number": 409,
-      "version": "1.0.54",
-      "revision": "20252426aa5480e9af1646cbbc3016f9aeef6680",
-      "date": "2026-12-12T13:03:24+08:00",
-      "title": "iOS: add the four-category settings panel; the gear menu opens it"
+      "revision": "afbe1e1f1ea40e107454c4054b99316b02868c11",
+      "date": "2026-12-25T15:21:24+08:00",
+      "title": "Merge Easy upstream integration into 1.38.4"
     }
   ],
   "sources": {
@@ -966,6 +989,39 @@
     "3bf0a2862e7308c7c5541e05131e30ce683cde35": 431,
     "dbdaf27fa636f7445a8c00b549a6eb0d338dcd0e": 431,
     "d3069c417c1eccc2462e207c8435a23302c7fc21": 431,
-    "5e6aa695eafe1e921d7500ecf547a95cd6a99107": 432
+    "afbe1e1f1ea40e107454c4054b99316b02868c11": 432,
+    "de47c7c0258abafba8b68c0b505fa6d65daca573": 432,
+    "f8b89cbb2325ec7cd7a798e38e60b9b249fba2ce": 432,
+    "b8a042da35e77b824f112165b936cb6c8f93120a": 433,
+    "3d488d1e6030697b0fe8b731e5c3e782707d20a4": 433,
+    "6fa57c0a77fb260e49402e4f0e8e77f45c37a135": 433,
+    "7ea68a41aea69ffa1506a5b38ee864408e780c4f": 434,
+    "3c5f86770596929049ccca5ba24055f06ffbd10f": 435,
+    "2d777bacbeef0713a324e9470a8685d4391e7498": 435,
+    "c40e08de2a2a2b2f8d8ae52f139aa9d4651ab327": 436,
+    "c193b5be31b8241e33843cf8a8e75f3a8648e5fb": 437,
+    "11aa93439e2f4430c7ef5aab3ab756bfd203a5ea": 437,
+    "49e87f9326c25009ae7933667d4a50e342fa97f0": 438,
+    "117f9e93d21f3a383782f2c414bfbb9b9520ed30": 439,
+    "b57f4938a31d6851437c3f73990059a9ef97550c": 440,
+    "3fde56ebd9b72bf28a394c0438a2ad40e09bdf7d": 441,
+    "348bbb88cd0d41c179c4e8ae2d517e00dab215ea": 442,
+    "964ecbf09bc0b9131f9bb583b17dc0bb10ab1371": 443,
+    "78502bc805bac70591efa31e8a8d523b82d399d7": 444,
+    "490537717329c5f682ea38d568043b75a10d98b6": 445,
+    "bb868ed8aa511f017a7f852fe85933151448ddca": 446,
+    "bf94eac63ec85dc474f827480397b6917f2be6bf": 447,
+    "b24a2293cb23002cdff8f20f3b224adbe0114611": 448,
+    "74604d0496af12088e7460e70b9a00efa217eae0": 448,
+    "6e54a6fb281cd904c4d792d94135e262b4915b2d": 448,
+    "5ff3885d38929431d1dcc9a9b5ec5935dd36712e": 448,
+    "0a2d9eb5c86e2e7ab7e9773412069cfe5977505d": 449,
+    "af5a54128b08f0b9cc8a85f59ab2c5f8175d63de": 449,
+    "3259bb1d58cb088f28a8d4c013c7f010913fa488": 450,
+    "202fd1da3f634526771447486a1b77abd59e9c59": 451,
+    "a65a32a1a55c9234d400fa578519dff7a830ae3a": 452,
+    "9c9388a7720658ead3d92d92eb00b050be34c443": 453,
+    "ec0dabcbb1caed73972fcf6bea082f67accf5c20": 454,
+    "f9728cbd0436aba49f7f4460a79e0df14cb03ab6": 455
   }
 }
