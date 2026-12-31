@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cheat_discovery import discover_sources
+from cheat_discovery import discover_sources, stage_matching_source
 
 
 TITLE = "01008F6008C5E000"
@@ -38,7 +38,8 @@ class CheatDiscoveryTests(unittest.TestCase):
         self.assertEqual(row["sha256"], hashlib.sha256(b"exact").hexdigest())
         self.assertEqual(row["size"], 5)
         self.assertEqual(row["program_title_id"], TITLE)
-        staged = self.work / "cheats" / f"{BID}.txt"
+        staged = stage_matching_source(result, BID, self.work)
+        self.assertEqual(staged, self.work / "cheats" / f"{BID}.txt")
         self.assertEqual(result.staged_dir, self.work / "cheats")
         self.assertEqual(staged.read_bytes(), b"exact")
 
@@ -60,6 +61,15 @@ class CheatDiscoveryTests(unittest.TestCase):
         self.assertEqual(len(result.conflicts), 1)
         self.assertEqual(result.conflicts[0]["source_bid"], BID)
         self.assertFalse((self.work / "cheats").exists())
+
+    def test_removed_source_cleans_only_generated_file(self):
+        source = self.put(BID + ".txt", b"old")
+        result = discover_sources(self.root, TITLE, self.work)
+        stage_matching_source(result, BID, self.work)
+        source.unlink()
+        empty = discover_sources(self.root, TITLE, self.work)
+        self.assertIsNone(stage_matching_source(empty, BID, self.work))
+        self.assertFalse((self.work / "cheats" / f"{BID}.txt").exists())
 
     def test_nonstandard_filename_is_explicit_candidate(self):
         path = self.put("reviewed-cheats.txt")

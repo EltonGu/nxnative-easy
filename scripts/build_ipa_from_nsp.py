@@ -5237,21 +5237,10 @@ def _main(args, cleanup):
     feature_program, feature_sources = release_feature_inputs(py, repo, app, game, g, patched, work, env, logs, platform, dlc_roms, args, provisional=provisional)
     # Discover external cheat sources only from the selected game's input root. The
     # final main BID remains authoritative; other exact-BID files stay in inventory.
-    from cheat_discovery import discover_sources
+    from cheat_discovery import discover_sources, stage_matching_source
     source_discovery = discover_sources(nsp_dir, feature_program['title_id'], work)
     exact_bid = feature_program['main_build_id'][:16].upper()
-    if source_discovery.selected:
-        exact = [r for r in source_discovery.selected if r['source_bid'] == exact_bid]
-        cheat_dir = work / 'cheats'
-        # Discovery may inventory several exact-BID files; only the final main BID
-        # is allowed into release inputs. Other rows remain in inventory JSON.
-        for row in source_discovery.selected:
-            if row['source_bid'] != exact_bid:
-                stale = cheat_dir / f"{row['source_bid']}.txt"
-                if stale.is_file(): stale.unlink()
-        if exact:
-            cheat_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(exact[0]['path'], cheat_dir / f'{exact_bid}.txt')
+    stage_matching_source(source_discovery, exact_bid, work)
     if feature_program_tag != 'main':
         feature_program['embed_tag'] = feature_program_tag
     nro_dir = patched.with_name('nro_' + patched.name.removeprefix('patched_'))
