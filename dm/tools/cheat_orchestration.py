@@ -99,6 +99,26 @@ def write_cheat_audit(path: Path, program: dict, records: list[dict], summary: d
     return path
 
 
+def _verify_source_snapshot(discovery, txt_path, parsed_digest):
+    """Locate staged source by identity but authorize only original discovery digest."""
+    txt_path = Path(txt_path)
+    txt_bid = txt_path.stem.upper()
+    discovered = next((r for r in discovery.candidates if r.get('path') == str(txt_path)), None)
+    if discovered is None:
+        discovered = next((r for r in discovery.candidates
+                           if r.get('source_bid') == txt_bid and
+                           (r.get('sha256') == parsed_digest or r.get('staged_sha256') == parsed_digest)), None)
+    if discovered is None:
+        raise ValueError(f'cheat source is not present in discovery: {txt_path}')
+    from hashlib import sha256
+    original_path = Path(discovered.get('path', ''))
+    if not original_path.is_file() or sha256(original_path.read_bytes()).hexdigest() != discovered.get('sha256'):
+        raise ValueError(f'source changed during cheat preparation: {original_path}')
+    if discovered.get('sha256') != parsed_digest:
+        raise ValueError(f'source changed during cheat preparation: {txt_path}')
+    return discovered
+
+
 def _apply_policy(draft, rows, rejected, package_mode):
     import cheat_features
     records = draft.pop('_ir_records') + draft.pop('_ir_rejected')
@@ -170,16 +190,7 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
                                     [source_row] if source_row else [], [], Path(txt_path).parent if txt_path else destination)
     if txt_path is not None and rows:
         parsed_digest = rows[0]['source_sha256']
-        txt_bid = Path(txt_path).stem.upper()
-        discovered = next((r for r in discovery.candidates if r.get('path') == str(txt_path)), None)
-        if discovered is None:
-            discovered = next((r for r in discovery.candidates
-                               if r.get('source_bid') == txt_bid and
-                               (r.get('sha256') == parsed_digest or r.get('staged_sha256') == parsed_digest)), None)
-        if discovered is None:
-            raise ValueError(f'cheat source is not present in discovery: {txt_path}')
-        if discovered.get('sha256') != parsed_digest and discovered.get('staged_sha256') != parsed_digest:
-            raise ValueError(f'source changed during cheat preparation: {txt_path}')
+        _verify_source_snapshot(discovery, txt_path, parsed_digest)
     inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None, rows=rows), ir_records)
     inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
     selection = switch_inputs(draft)

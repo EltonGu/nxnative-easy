@@ -63,6 +63,16 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(inv['effects'][0]['source_sha256'], self.digest)
         self.assertEqual(inv['source_files'][0]['source_bid'], 'ABABABABABABABAB')
 
+    def test_original_mutation_after_staging_is_rejected(self):
+        from cheat_orchestration import _verify_source_snapshot
+        staged = self.root / 'work' / self.txt.name
+        staged.parent.mkdir()
+        staged.write_bytes(self.txt.read_bytes())
+        original_digest = self.digest
+        self.txt.write_text(self.txt.read_text() + '[Changed]\n04000000 00001000 00000067\n')
+        with self.assertRaises(ValueError):
+            _verify_source_snapshot(self.discovery, staged, original_digest)
+
     def test_snapshot_rows_and_digest_can_be_reused(self):
         import cheat_features
         rows = cheat_features.read_txt(self.txt)
