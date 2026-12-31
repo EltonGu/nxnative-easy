@@ -170,8 +170,15 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
                                     [source_row] if source_row else [], [], Path(txt_path).parent if txt_path else destination)
     if txt_path is not None and rows:
         parsed_digest = rows[0]['source_sha256']
+        txt_bid = Path(txt_path).stem.upper()
         discovered = next((r for r in discovery.candidates if r.get('path') == str(txt_path)), None)
-        if discovered is not None and discovered.get('sha256') != parsed_digest:
+        if discovered is None:
+            discovered = next((r for r in discovery.candidates
+                               if r.get('source_bid') == txt_bid and
+                               (r.get('sha256') == parsed_digest or r.get('staged_sha256') == parsed_digest)), None)
+        if discovered is None:
+            raise ValueError(f'cheat source is not present in discovery: {txt_path}')
+        if discovered.get('sha256') != parsed_digest and discovered.get('staged_sha256') != parsed_digest:
             raise ValueError(f'source changed during cheat preparation: {txt_path}')
     inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None, rows=rows), ir_records)
     inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)

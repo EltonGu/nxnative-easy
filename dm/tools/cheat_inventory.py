@@ -32,7 +32,19 @@ def build_source_inventory(discovery, final_program: dict, txt_path: Path | None
     if not files and txt_path is None:
         return inventory
 
-    selected = next((f for f in files if f.get('path') == str(txt_path)), None) if txt_path else None
+    selected = None
+    if txt_path:
+        txt_digest = None
+        if rows is not None and rows:
+            txt_digest = rows[0].get('source_sha256')
+        elif Path(txt_path).is_file():
+            from hashlib import sha256
+            txt_digest = sha256(Path(txt_path).read_bytes()).hexdigest()
+        txt_bid = Path(txt_path).stem.upper()
+        selected = next((f for f in files if f.get('path') == str(txt_path)), None)
+        if selected is None:
+            selected = next((f for f in files if f.get('source_bid') == txt_bid and
+                             (not txt_digest or f.get('sha256') == txt_digest or f.get('staged_sha256') == txt_digest)), None)
     if txt_path is not None:
         try:
             import cheat_features
@@ -43,8 +55,8 @@ def build_source_inventory(discovery, final_program: dict, txt_path: Path | None
                 source_sha256=exc.source_sha256, status='unsupported', retained=False,
                 reason=str(exc), kind='source_file')]
             return inventory
-        source_digest = rows[0]['source_sha256'] if rows else (selected or {}).get('sha256')
-        source_bid = (selected or {}).get('source_bid')
+        source_digest = rows[0]['source_sha256'] if rows else (selected or {}).get('staged_sha256') or (selected or {}).get('sha256')
+        source_bid = (selected or {}).get('source_bid') or (Path(txt_path).stem.upper() if txt_path else None)
         mismatch = bool(source_bid and source_bid.lower() != final_prefix)
         effects = []
         for row in rows:

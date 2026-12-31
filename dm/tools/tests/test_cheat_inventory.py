@@ -52,6 +52,17 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(row['kind'], 'data_vm')
         self.assertEqual(row['semantic_role'], 'restore')
 
+    def test_staged_path_maps_to_original_discovery_by_bid_and_digest(self):
+        staged = self.root / 'work' / self.txt.name
+        staged.parent.mkdir()
+        staged.write_bytes(self.txt.read_bytes())
+        import cheat_features
+        rows = cheat_features.read_txt(staged)
+        inv = build_source_inventory(self.discovery, {'title_id':'01'*8, 'main_build_id':'ab'*16, 'platform':'ios'}, staged, rows=rows)
+        self.assertEqual(len(inv['effects']), 3)
+        self.assertEqual(inv['effects'][0]['source_sha256'], self.digest)
+        self.assertEqual(inv['source_files'][0]['source_bid'], 'ABABABABABABABAB')
+
     def test_snapshot_rows_and_digest_can_be_reused(self):
         import cheat_features
         rows = cheat_features.read_txt(self.txt)
