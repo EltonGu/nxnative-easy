@@ -102,6 +102,32 @@ def check_package_policy(manifest, report, package_mode):
                 raise ValueError('pending Mac build patch is candidate-only')
     if report.get('candidate_notes') != candidate_notes(rows):
         raise ValueError('missing or stale candidate notes')
+    # Legacy v1 reports predate discovery. Never accept a partially stripped
+    # inventory or a stale summary on a discovery-aware report.
+    if 'inventory' in report or any(k in summary for k in (
+            'source_present', 'inventory_sha256', 'disposition_counts', 'unsupported_reasons')):
+        from cheat_source_gate import check_inventory_coverage
+        inventory = report.get('inventory')
+        if not isinstance(inventory, dict):
+            raise ValueError('missing cheat inventory')
+        coverage = check_inventory_coverage(inventory, manifest, package_mode)
+        if any(summary.get(k) != coverage[k] for k in (
+                'source_present', 'inventory_sha256', 'disposition_counts', 'unsupported_reasons')):
+            raise ValueError('wrong cheat inventory digest or totals')
+        effects = inventory['effects']
+        seen = set()
+        for row in rows:
+            if row.get('backend') == 'precompiled_switch':
+                continue
+            ordinal = row.get('ordinal')
+            if (type(ordinal) is not int or ordinal in seen or not 0 <= ordinal < len(effects)
+                    or effects[ordinal]['source_key'] != row['source_key']
+                    or effects[ordinal].get('source_sha256') != row.get('source_sha256')):
+                raise ValueError('unaccounted cheat audit source ordinal')
+            seen.add(ordinal)
+        if any(i not in seen for i, effect in enumerate(effects) if effect.get('kind') == 'data_vm'):
+            raise ValueError('missing cheat audit source ordinal')
+        return coverage
 
 
 def _unique(pairs):

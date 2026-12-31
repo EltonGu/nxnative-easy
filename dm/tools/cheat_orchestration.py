@@ -89,12 +89,34 @@ def candidate_notes(records):
             for r in records if r.get('retained') and r['status'] in (PENDING, MAC_PENDING)]
 
 
-def write_cheat_audit(path: Path, program: dict, records: list[dict], summary: dict) -> Path:
+def cheat_build_summary(inventory: dict, audit: dict) -> str:
+    """Build log and handoff only; exclusions are not player instructions."""
+    from cheat_source_gate import inventory_summary
+    facts = inventory_summary(inventory)
+    summary = audit.get('summary', audit)
+    counts = facts['disposition_counts']
+    retained = summary.get('retained', counts.get('retained', 0))
+    lines = [f"cheat source: source_present={str(facts['source_present']).lower()} "
+             f"files={len(inventory.get('source_files', []))}",
+             f"cheat effects: discovered={len(inventory['effects'])} " +
+             ' '.join(f'{key}={counts[key]}' for key in sorted(counts)),
+             f"cheat package: retained={retained} mode={summary.get('package_mode', 'unknown')}"]
+    if facts['source_present'] and not retained:
+        lines.append('No source effects were packaged.')
+    lines.extend(f"Unsupported or excluded: {reason}" for reason in facts['unsupported_reasons'])
+    return '\n'.join(lines)
+
+
+def write_cheat_audit(path: Path, program: dict, records: list[dict], summary: dict, *, inventory=None) -> Path:
     """Write build diagnostics outside the immutable resource tree."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     report = dict(version=1, program=program, records=records, summary=summary,
                   candidate_notes=candidate_notes(records))
+    if inventory is not None:
+        from cheat_source_gate import inventory_summary
+        report['inventory'] = inventory
+        report['summary'] = dict(summary, **inventory_summary(inventory))
     path.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + '\n', encoding='utf-8')
     return path
 
@@ -168,7 +190,6 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
                            source_sha256=exc.source_sha256, platform=program['platform'],
                            backend='data_vm', status='unsupported-static', retained=False, reason=str(exc))
             summary = dict(audit_summary([failure]), package_mode=package_mode, retained=0)
-            write_cheat_audit(audit_path, program, [failure], summary)
             from cheat_inventory import build_source_inventory, write_inventory_bundle
             from cheat_discovery import SourceDiscovery
             discovery = source_discovery or SourceDiscovery(True, [{"path": str(txt_path), "relative_path": Path(txt_path).name,
@@ -176,6 +197,7 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
                 "sha256": exc.source_sha256}], [], [], Path(txt_path).parent)
             inventory = build_source_inventory(discovery, program, Path(txt_path))
             inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
+            write_cheat_audit(audit_path, program, [failure], summary, inventory=inventory)
             diagnostic(str(exc))
             raise
     draft, rejected = cheat_features.prepare(program, sources, profile, rows)
@@ -192,7 +214,22 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
         parsed_digest = rows[0]['source_sha256']
         _verify_source_snapshot(discovery, txt_path, parsed_digest)
     inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None, rows=rows), ir_records)
+    inventory['source_count'] = len(rows) if txt_path is not None else len(inventory['effects'])
+    inventory['retained_switches'] = sorted(r['source_key'] for r in ir_records
+                                            if r['retained'] and r['backend'] == 'precompiled_switch')
     inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
+    draft['embed_tag'] = program.get('embed_tag', '')
+    audit = dict(audit_summary(ir_records), package_mode=package_mode,
+                 retained=sum(r['retained'] for r in ir_records))
+    write_cheat_audit(audit_path, dict(program, modules=draft['modules'], review_sha256=draft['review_sha256']),
+                      ir_records, audit, inventory=inventory)
+    report = json.loads(audit_path.read_text(encoding='utf-8'))
+    audit = report['summary']
+    diagnostic(cheat_build_summary(inventory, audit))
+    try:
+        check_package_policy(draft, report, package_mode)
+    except ValueError as exc:
+        raise ValueError(f"{exc}; review {inventory_paths['source_inventory.json']}") from exc
     selection = switch_inputs(draft)
     selection_path = Path(selection_path)
     selection_path.parent.mkdir(parents=True, exist_ok=True)
@@ -200,18 +237,13 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
     digest = sha256(selection_path.read_bytes()).hexdigest()
     rewrite_call(selection_path, digest)
     draft['_filtered_files'] = cheat_features.filtered_files(draft, rows)
-    draft['embed_tag'] = program.get('embed_tag', '')
     if destination.exists():
         import shutil
         shutil.rmtree(destination)
     destination.mkdir(parents=True, exist_ok=True)
     manifest = cheat_features.stage_features(program, draft, Path(modules), destination)
     expected = json.loads(manifest.read_text(encoding='utf-8'))
-    audit = dict(audit_summary(ir_records), package_mode=package_mode,
-                 retained=sum(r['retained'] for r in ir_records))
-    write_cheat_audit(audit_path, dict(program, modules=draft['modules'], review_sha256=draft['review_sha256']),
-                      ir_records, audit)
-    check_package_policy(draft, json.loads(audit_path.read_text(encoding='utf-8')), package_mode)
+    check_package_policy(expected, json.loads(audit_path.read_text(encoding='utf-8')), package_mode)
     for note in candidate_notes(ir_records):
         diagnostic(note)
     if rejected:

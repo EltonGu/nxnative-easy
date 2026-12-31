@@ -1,4 +1,6 @@
-"""Check each audited program against the source inventory in its trusted profile."""
+"""Check each audited program against discovery and optional trusted profile coverage."""
+from collections import Counter
+from hashlib import sha256
 import json
 import re
 import runpy
@@ -8,7 +10,71 @@ from pathlib import Path
 from cheat_package_check import _load, check_package_policy
 
 
-def check_source_coverage(profile, manifest, *, package_mode='production', app_root=None, output=None):
+def inventory_summary(inventory):
+    """Hash the same serialized snapshot as the external inventory bundle."""
+    data = json.dumps(inventory, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
+    rows = inventory['effects']
+    reasons = {r['reason'].strip() for r in rows if r.get('status') in ('unsupported', 'excluded')
+               and isinstance(r.get('reason'), str) and r['reason'].strip()}
+    return dict(source_present=inventory['source_present'], inventory_sha256=sha256(data.encode()).hexdigest(),
+                disposition_counts=dict(Counter(r.get('status') for r in rows)),
+                unsupported_reasons=sorted(reasons))
+
+
+class UnresolvedInventory(ValueError):
+    def __init__(self, report):
+        self.report = report
+        super().__init__(f"pending or unaccounted source ordinals: {report['unresolved_ordinals']}")
+
+
+def check_inventory_coverage(inventory: dict, manifest: dict, package_mode: str) -> dict:
+    """Reconcile one-based source ordinals with the executable record union."""
+    from cheat_orchestration import PACKAGE_MODES
+    rows = inventory.get('effects')
+    if package_mode not in PACKAGE_MODES or not isinstance(rows, list):
+        raise ValueError('invalid inventory or package mode')
+    if inventory.get('source_present') is not bool(rows) or (not rows and inventory.get('source_files')):
+        raise ValueError('unaccounted source inventory')
+    identity = inventory.get('final_identity', {})
+    if any(identity[k] != manifest.get(k, '') for k in ('title_id', 'main_build_id', 'platform', 'embed_tag')
+           if k in identity):
+        raise ValueError('wrong inventory identity')
+    if inventory.get('source_count', len(rows)) != len(rows):
+        raise ValueError('unaccounted source ordinal count')
+    actual = {key for f in manifest['features'] for key in f['payload']['records']}
+    # Profile switches have no TXT ordinal. Their independent IR evidence is
+    # verified by check_package_policy, including when there is no TXT at all.
+    switches = set(inventory.get('retained_switches', []))
+    if not switches <= {key for f in manifest['features'] if f.get('backend') == 'precompiled_switch'
+                        for key in f['payload']['records'] if key.startswith('switch:')}:
+        raise ValueError('inventory switch retention mismatch')
+    seen = set()
+    pending = []
+    for ordinal, row in enumerate(rows, 1):
+        if not isinstance(row, dict) or type(row.get('ordinal')) is not int or row['ordinal'] != ordinal:
+            raise ValueError(f'unaccounted or duplicate source ordinal: {ordinal}')
+        key = row.get('source_key')
+        if not isinstance(key, str) or not key.strip() or key in seen or key in switches:
+            raise ValueError(f'invalid or duplicate source key at ordinal {ordinal}')
+        seen.add(key)
+        status, reason = row.get('status'), row.get('reason')
+        retained = status == 'retained'
+        explained = (status in ('unsupported', 'excluded') and isinstance(reason, str)
+                     and reason.strip() not in ('', 'awaiting classification'))
+        if (row.get('retained') is not retained or retained != (key in actual)
+                or not (retained or explained)):
+            pending.append(ordinal)
+    extra = actual - seen - switches
+    if extra:
+        raise ValueError(f'retained records absent from inventory: {sorted(extra)}')
+    report = dict(inventory_summary(inventory), source_count=len(rows), package_mode=package_mode,
+                  unresolved_ordinals=pending, packaged_unresolved_ordinals=pending)
+    if pending:
+        raise UnresolvedInventory(report)
+    return report
+
+
+def check_source_coverage(profile, manifest, *, package_mode='production', app_root=None, output=None, inventory_report=None):
     """A profile can require complete adaptation for named full builds and platforms.
 
     The hook owns reviewed source-to-choice mappings, never release authority.
@@ -59,6 +125,11 @@ def check_source_coverage(profile, manifest, *, package_mode='production', app_r
         pending.difference_update(resets)
     elif not verified:
         pending.update(resets)
+    if inventory_report is not None:
+        report = dict(report, inventory=inventory_report)
+        # Native reset proof can clear a profile gap, never a TXT omission.
+        pending.update(inventory_report['unresolved_ordinals'])
+        report['unresolved_ordinals'] = sorted(set(unresolved) | set(inventory_report['unresolved_ordinals']))
     report = dict(report, source_digest=digest, source_count=len(rows), package_mode=package_mode,
                   title_id=manifest['title_id'], main_build_id=manifest['main_build_id'],
                   platform=manifest['platform'], embed_tag=manifest.get('embed_tag', ''),
@@ -89,6 +160,16 @@ def check_final_policy(root, expected, inputs, package_mode, *, preparing=False)
         output = Path(audit).with_suffix('.coverage.json')
         if output.is_symlink() or Path(audit).resolve().is_relative_to(app.resolve()):
             raise ValueError('cheat audit must be external to package')
-        check_package_policy(manifest, _load(Path(audit)), package_mode)
-        check_source_coverage(profile, manifest, package_mode=package_mode,
-                              app_root=None if preparing else app, output=output)
+        try:
+            generic = check_package_policy(manifest, _load(Path(audit)), package_mode)
+        except UnresolvedInventory as exc:
+            generic = exc.report
+        profile_report = check_source_coverage(profile, manifest, package_mode=package_mode,
+                                               app_root=None if preparing else app, output=output,
+                                               inventory_report=generic)
+        if generic is None:
+            raise ValueError('missing source inventory in final cheat audit')
+        if profile_report is None:
+            output.write_text(json.dumps(generic, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+            if generic['unresolved_ordinals']:
+                raise UnresolvedInventory(generic)
