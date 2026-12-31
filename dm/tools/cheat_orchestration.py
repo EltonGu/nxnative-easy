@@ -125,7 +125,7 @@ def _apply_policy(draft, rows, rejected, package_mode):
     return sorted(kept + excluded, key=lambda r: (r.get('ordinal') is None, r.get('ordinal')))
 
 
-def prepare_release_features(program, sources, profile, txt_path, modules, destination, selection_path, rewrite_call, *, expected_path=None, audit_root=None, audit_after=None, diagnostic=print, package_mode='production', audit_path=None):
+def prepare_release_features(program, sources, profile, txt_path, modules, destination, selection_path, rewrite_call, *, expected_path=None, audit_root=None, audit_after=None, diagnostic=print, package_mode='production', audit_path=None, source_discovery=None):
     """Resolve release features before rewrite, then stage and independently audit them."""
     import cheat_features
     from cheat_ir import audit_summary
@@ -151,7 +151,7 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
             write_cheat_audit(audit_path, program, [failure], summary)
             from cheat_inventory import build_source_inventory, write_inventory_bundle
             from cheat_discovery import SourceDiscovery
-            discovery = SourceDiscovery(True, [{"path": str(txt_path), "relative_path": Path(txt_path).name,
+            discovery = source_discovery or SourceDiscovery(True, [{"path": str(txt_path), "relative_path": Path(txt_path).name,
                 "source_bid": Path(txt_path).stem.upper() if len(Path(txt_path).stem) == 16 else None,
                 "sha256": exc.source_sha256}], [], [], Path(txt_path).parent)
             inventory = build_source_inventory(discovery, program, Path(txt_path))
@@ -161,12 +161,19 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
     draft, rejected = cheat_features.prepare(program, sources, profile, rows)
     ir_records = _apply_policy(draft, rows, rejected, package_mode)
     from cheat_inventory import build_source_inventory, merge_inventory_records, write_inventory_bundle
-    from cheat_discovery import SourceDiscovery
-    source_row = {"path": str(txt_path), "relative_path": Path(txt_path).name,
-                  "source_bid": Path(txt_path).stem.upper(), "sha256": rows[0]['source_sha256']} if txt_path and rows else None
-    discovery = SourceDiscovery(bool(txt_path), [source_row] if source_row else [],
-                                [source_row] if source_row else [], [], Path(txt_path).parent if txt_path else destination)
-    inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None), ir_records)
+    discovery = source_discovery
+    if discovery is None:
+        from cheat_discovery import SourceDiscovery
+        source_row = {"path": str(txt_path), "relative_path": Path(txt_path).name,
+                      "source_bid": Path(txt_path).stem.upper(), "sha256": rows[0]['source_sha256']} if txt_path and rows else None
+        discovery = SourceDiscovery(bool(txt_path), [source_row] if source_row else [],
+                                    [source_row] if source_row else [], [], Path(txt_path).parent if txt_path else destination)
+    if txt_path is not None and rows:
+        parsed_digest = rows[0]['source_sha256']
+        discovered = next((r for r in discovery.candidates if r.get('path') == str(txt_path)), None)
+        if discovered is not None and discovered.get('sha256') != parsed_digest:
+            raise ValueError(f'source changed during cheat preparation: {txt_path}')
+    inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None, rows=rows), ir_records)
     inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
     selection = switch_inputs(draft)
     selection_path = Path(selection_path)

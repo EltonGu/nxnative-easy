@@ -10,12 +10,15 @@ def _source_files(discovery):
     return sorted(rows, key=lambda row: (row.get('relative_path', ''), row.get('sha256', '')))
 
 
-def _effect(row, *, ordinal, source_sha256, status, retained, reason, kind='source'):
-    return dict(ordinal=ordinal, source_key=row, source_sha256=source_sha256,
-                kind=kind, status=status, retained=retained, reason=reason)
+def _effect(row, *, ordinal, source_sha256, status, retained, reason, kind='source', semantic_role=None):
+    result = dict(ordinal=ordinal, source_key=row, source_sha256=source_sha256,
+                  kind=kind, status=status, retained=retained, reason=reason)
+    if semantic_role is not None:
+        result['semantic_role'] = semantic_role
+    return result
 
 
-def build_source_inventory(discovery, final_program: dict, txt_path: Path | None) -> dict:
+def build_source_inventory(discovery, final_program: dict, txt_path: Path | None, *, rows=None) -> dict:
     """Account for discovered files and every parsed TXT row.
 
     This function records facts only. It never marks a row executable merely
@@ -33,7 +36,8 @@ def build_source_inventory(discovery, final_program: dict, txt_path: Path | None
     if txt_path is not None:
         try:
             import cheat_features
-            rows = cheat_features.read_txt(Path(txt_path))
+            if rows is None:
+                rows = cheat_features.read_txt(Path(txt_path))
         except cheat_features.InvalidUTF8 as exc:
             inventory['effects'] = [_effect('txt:source', ordinal=1,
                 source_sha256=exc.source_sha256, status='unsupported', retained=False,
@@ -44,11 +48,13 @@ def build_source_inventory(discovery, final_program: dict, txt_path: Path | None
         mismatch = bool(source_bid and source_bid.lower() != final_prefix)
         effects = []
         for row in rows:
-            kind = 'global_restore' if row.get('role') == 'restore' else row.get('backend', 'data_vm')
+            semantic_role = row.get('role', 'feature')
+            kind = row.get('backend', 'data_vm')
             effects.append(_effect(row['key'], ordinal=row['ordinal'] + 1,
-                source_sha256=row['source_sha256'], status='version_mismatch' if mismatch else 'discovered',
+                source_sha256=row['source_sha256'], status='version_mismatch' if mismatch else 'awaiting_classification',
                 retained=False, reason=(f'source BID {source_bid} does not match final BID {final_prefix}'
-                                       if mismatch else 'awaiting classification'), kind=kind))
+                                       if mismatch else 'awaiting classification'), kind=kind,
+                semantic_role=semantic_role))
         inventory['effects'] = effects
         return inventory
 
@@ -70,6 +76,12 @@ def merge_inventory_records(inventory: dict, records: list[dict]) -> dict:
         row = by_key.get(effect['source_key'])
         if row is None:
             continue
+        # A source BID mismatch is a hard safety boundary. IR classification cannot
+        # turn an unmatched source into a releasable effect.
+        if effect.get('status') == 'version_mismatch':
+            effect['retained'] = False
+            effect['reason'] = effect.get('reason') or 'source BID mismatch'
+            continue
         effect['retained'] = bool(row.get('retained'))
         effect['status'] = 'retained' if effect['retained'] else 'excluded'
         effect['reason'] = row.get('reason') or row.get('resolver_reason') or effect.get('reason')
@@ -86,9 +98,9 @@ def write_inventory_bundle(root: Path, inventory: dict) -> dict[str, Path]:
     effects = inventory.get('effects', [])
     coverage = dict(version=1, source_present=inventory.get('source_present', False),
                     source_count=len(effects), covered_ordinals=[e['ordinal'] for e in effects if e.get('retained')],
-                    unresolved_ordinals=[e['ordinal'] for e in effects if e.get('status') in ('pending', 'version_mismatch')])
+                    unresolved_ordinals=[e['ordinal'] for e in effects if e.get('status') in ('pending', 'awaiting_classification', 'version_mismatch')])
     paths['coverage.json'].write_text(json.dumps(coverage, sort_keys=True, indent=2) + '\n', encoding='utf-8')
-    pending = [e for e in effects if e.get('status') in ('pending', 'version_mismatch')]
+    pending = [e for e in effects if e.get('status') in ('pending', 'awaiting_classification', 'version_mismatch')]
     paths['pending.json'].write_text(json.dumps(pending, ensure_ascii=False, sort_keys=True, indent=2) + '\n', encoding='utf-8')
     lines = ['# Cheat source migration report', '', f"Source present: {inventory.get('source_present', False)}", '']
     lines.extend(f"- {e['ordinal']} `{e['source_key']}`: {e['status']} — {e.get('reason') or ''}" for e in effects)
