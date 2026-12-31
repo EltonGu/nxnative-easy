@@ -2484,11 +2484,11 @@ def audit_release_output(root, expected, auditor=None, *, policy_inputs=None, pa
     return result
 
 
-def prepare_release_features(program, sources, profile, txt_path, modules, destination, selection_path, rewrite_call, *, expected_path=None, audit_root=None, audit_after=None, diagnostic=None, package_mode='production'):
+def prepare_release_features(program, sources, profile, txt_path, modules, destination, selection_path, rewrite_call, *, expected_path=None, audit_root=None, audit_after=None, diagnostic=None, package_mode='production', source_discovery=None):
     from cheat_orchestration import prepare_release_features as prepare
     return prepare(program, sources, profile, txt_path, modules, destination, selection_path, rewrite_call,
                    expected_path=expected_path, audit_root=audit_root, audit_after=audit_after,
-                   diagnostic=diagnostic or say, package_mode=package_mode)
+                   diagnostic=diagnostic or say, package_mode=package_mode, source_discovery=source_discovery)
 
 
 def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=None, dlc_roms=(), selection_file=None, selection_digest=''):
@@ -5240,7 +5240,7 @@ def _main(args, cleanup):
     from cheat_discovery import discover_sources, stage_matching_source
     source_discovery = discover_sources(nsp_dir, feature_program['title_id'], work)
     exact_bid = feature_program['main_build_id'][:16].upper()
-    stage_matching_source(source_discovery, exact_bid, work)
+    staged_cheat = stage_matching_source(source_discovery, exact_bid, work)
     if feature_program_tag != 'main':
         feature_program['embed_tag'] = feature_program_tag
     nro_dir = patched.with_name('nro_' + patched.name.removeprefix('patched_'))
@@ -5258,11 +5258,11 @@ def _main(args, cleanup):
         last_rewrite_key = rewrite_key
         return g
     from cheat_orchestration import resolve_feature_txt
-    try: feature_txt = resolve_feature_txt(work / 'cheats', feature_program['main_build_id'])
+    try: feature_txt = resolve_feature_txt(work / 'cheats', feature_program['main_build_id']) if staged_cheat else None
     except ValueError as exc: raise BuildError(str(exc)) from None
     feature_profile = release_cheat_profile(g.dir, reg.dir if derived else None, feature_program)
     release_features = prepare_release_features(feature_program, feature_sources, feature_profile, feature_txt,
-        patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode)
+        patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
     chain_header(py, repo, env, logs)   # before any host is built
     if provisional or derived:   # (provisional) the heap check runs before any host boot (NRO capture, region check, shaders); both checks only change keys the host is built with, not the rewrite
         provisional_prep(py, repo, env, logs, g)
@@ -5273,12 +5273,12 @@ def _main(args, cleanup):
         nonlocal g
         feature_program, feature_sources = release_feature_inputs(py, repo, app, game, g, patched, work, env, logs, platform, dlc_roms, args, nro_dir=nro_dir, provisional=provisional)
         release_features = prepare_release_features(feature_program, feature_sources, feature_profile, feature_txt,
-            patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode)
+            patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
         return g
     g = capture_nro(py, repo, game / 'ExeFS', patched, nro_dir, env, logs, g, provisional, romfs=game_romfs, aoc=aoc, dlc_roms=dlc_roms, rewrite_call=resolve_and_rewrite)
     feature_program, feature_sources = release_feature_inputs(py, repo, app, game, g, patched, work, env, logs, platform, dlc_roms, args, provisional=provisional)
     release_features = prepare_release_features(feature_program, feature_sources, feature_profile, feature_txt,
-        patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode)
+        patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
     if exefs_spec and getattr(args, 'in_programs', None) is None and not g.get('programs', ''):
         warn_unmatched_exefs_patches(exefs_spec, [patched], [game / 'ExeFS'])
     ios_variant = prepare_acnh_ios_variant(work, pkg_ver, game, patched, speedfix, env, feature_selection,
@@ -5399,7 +5399,7 @@ def _main(args, cleanup):
         if platform == 'ios':
             tagged_program = dict(feature_program); tagged_program['embed_tag'] = 'p0'
             release_features = prepare_release_features(tagged_program, feature_sources, feature_profile, feature_txt,
-                patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode)
+                patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
         # Combined packages place the main program under dm/p0 just like
         # discovered siblings.  Retag its independent manifest before writing
         # the aggregate expectation; standalone packages remain untagged.
@@ -5497,7 +5497,7 @@ def _main(args, cleanup):
                 raise BuildError('Animal Crossing 60 fps: release selection changed after rewrite')
         selected_rewrite = verify_variant_selection
         release_features = prepare_release_features(feature_program, feature_sources, feature_profile, feature_txt,
-            patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode)
+            patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
     if overlay_spec: ipa_env['DM_IOS_ROMFS_OVERLAY'] = overlay_spec   # build_ipa.sh packs them as <App>/mods/<NNN>, which main.m layers over the RomFS
     else: ipa_env.pop('DM_IOS_ROMFS_OVERLAY', None)
     ipa_env.pop('FONT_PY', None)
@@ -5507,7 +5507,7 @@ def _main(args, cleanup):
     if programs:
         tagged_program = dict(feature_program); tagged_program['embed_tag'] = 'p0'
         release_features = prepare_release_features(tagged_program, feature_sources, feature_profile, feature_txt,
-            patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode)
+            patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
         child_expected = [json.loads(programs[n]['feature_expected'].read_text(encoding='utf-8')) for n in sorted(programs)]
         feature_expected_all = {'programs': [release_features['expected']] + child_expected}
         feature_expected = feature_expected_dir / 'all.json'
