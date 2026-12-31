@@ -380,22 +380,34 @@ private struct CheatsPanelContent<Heading: View, Footer: View>: View {
 
     var body: some View {
         let _ = tick
+        if dm_cheats_found() != 0 {
+            cheatList
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                heading()
+                Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                footer()
+            }
+        }
+    }
+
+    private var cheatList: some View {
         let snapshot = cheatItems
         let items = CheatCardModel.filtered(snapshot, query: query, enabledOnly: enabledOnly)
-        ScrollView {
+        return ScrollView {
             LazyVStack(spacing: 0, pinnedViews: pinControls ? [.sectionHeaders, .sectionFooters] : []) {
                 Section {
-                    if dm_cheats_found() != 0 { cheatCardRows(items) }
-                    else { Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20) }
+                    cheatCardRows(items)
                 } header: {
                     VStack(spacing: 0) {
                         heading()
-                        if dm_cheats_found() != 0 { toolbar(snapshot) }
+                        toolbar(snapshot)
                     }
                     .background(Color(red: 0.09, green: 0.10, blue: 0.12))
                 } footer: {
                     VStack(spacing: 0) {
-                        if dm_cheats_found() != 0 { resetActions }
+                        resetActions
                         footer()
                     }
                     .background(Color(red: 0.09, green: 0.10, blue: 0.12))

@@ -11,6 +11,20 @@ APPKIT = (DM / 'host/front_mac.m').read_text()
 
 
 class ChoiceUI(unittest.TestCase):
+    def test_empty_cheat_page_fills_space_above_footer(self):
+        for source, name in ((MAC, 'MacCheatsPanelContent'), (SETTINGS, 'CheatsPanelContent')):
+            with self.subTest(panel=name):
+                body = source.split('private struct ' + name, 1)[1].split('var body: some View {', 1)[1]
+                populated, empty = body.split('Text("此游戏没有金手指")', 1)
+                self.assertIn('if dm_cheats_found() != 0 {', populated)
+                self.assertNotIn('items.isEmpty', populated.split('if dm_cheats_found()', 1)[0])
+                self.assertRegex(empty, r'^\.foregroundStyle\(\.secondary\)\.padding\(20\)\s*'
+                                 r'\.frame\(maxWidth: \.infinity, maxHeight: \.infinity, alignment: \.topLeading\)')
+                if source == SETTINGS:
+                    self.assertNotIn('ScrollView {', populated)
+                    self.assertIn('heading()', populated)
+                    self.assertLess(empty.index('footer()'), empty.index('ScrollView {'))
+
     def test_cards_preserve_actions(self):
         for source in (SETTINGS, MAC):
             with self.subTest(platform='ios' if source == SETTINGS else 'mac'):

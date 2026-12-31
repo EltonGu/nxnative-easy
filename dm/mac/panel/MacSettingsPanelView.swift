@@ -361,6 +361,7 @@ private struct MacCheatsPanelContent: View {
                 }.buttonStyle(.bordered).padding(.horizontal, 16).padding(.vertical, 6)
             } else {
                 Text("此游戏没有金手指").foregroundStyle(.secondary).padding(20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .alert(resetText("Reset All Cheats?", "¿Restablecer todos los trucos?", "重置全部金手指？"), isPresented: $confirmReset) {
