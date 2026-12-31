@@ -71,6 +71,14 @@ class CheatDiscoveryTests(unittest.TestCase):
         self.assertIsNone(stage_matching_source(empty, BID, self.work))
         self.assertFalse((self.work / "cheats" / f"{BID}.txt").exists())
 
+    def test_mismatch_preserves_user_owned_file(self):
+        user_file = self.work / "cheats" / f"{OTHER}.txt"
+        user_file.parent.mkdir(parents=True)
+        user_file.write_bytes(b"user")
+        result = discover_sources(self.root, TITLE, self.work)
+        self.assertIsNone(stage_matching_source(result, OTHER, self.work))
+        self.assertEqual(user_file.read_bytes(), b"user")
+
     def test_nonstandard_filename_is_explicit_candidate(self):
         path = self.put("reviewed-cheats.txt")
         result = discover_sources(self.root, TITLE, self.work)

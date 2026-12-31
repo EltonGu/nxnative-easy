@@ -47,6 +47,21 @@ def _safe_dir(path: Path, parent: Path) -> bool:
     return path.is_dir() and not path.is_symlink() and _inside(path.resolve(), parent.resolve())
 
 
+def _validate_work_paths(work_dir: Path) -> tuple[Path, Path, Path]:
+    work_dir = Path(work_dir).absolute()
+    if work_dir.exists() and (work_dir.is_symlink() or not work_dir.is_dir()):
+        raise ValueError(f"unsafe work directory: {work_dir}")
+    staged_dir = work_dir / "cheats"
+    inventory = work_dir / "cheat-source-inventory.json"
+    marker = work_dir / ".cheat-discovery-generated.json"
+    for path in (staged_dir, inventory, marker):
+        if path.is_symlink():
+            raise ValueError(f"unsafe generated path: {path}")
+    if staged_dir.exists() and not _inside(staged_dir.resolve(), work_dir.resolve()):
+        raise ValueError(f"staging directory escapes work directory: {staged_dir}")
+    return work_dir, staged_dir, marker
+
+
 def discover_sources(root: Path, title_id: str, work_dir: Path) -> SourceDiscovery:
     """Discover safe files in ``root/title_id/cheats`` and stage exact BID TXT files.
 
@@ -55,6 +70,9 @@ def discover_sources(root: Path, title_id: str, work_dir: Path) -> SourceDiscove
     sources from another title or from outside the game input root.
     """
     root = Path(root).absolute()
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError(f"unsafe input root: {root}")
+    work_dir, staged_dir, marker = _validate_work_paths(work_dir)
     title_id = str(title_id).upper()
     title_root = (root / title_id).absolute()
     if not title_root.is_dir():
@@ -63,18 +81,16 @@ def discover_sources(root: Path, title_id: str, work_dir: Path) -> SourceDiscove
     cheats_root = title_root / "cheats"
     cheats_real = cheats_root.resolve()
     root_real = root.resolve()
-    work_dir = Path(work_dir).absolute()
-    staged_dir = work_dir / "cheats"
     if not _safe_dir(title_root, root) or not _safe_dir(cheats_root, title_root):
+        inventory = {"source_present": False, "candidates": [], "selected": [], "conflicts": []}
+        work_dir.mkdir(parents=True, exist_ok=True)
+        (work_dir / "cheat-source-inventory.json").write_text(
+            json.dumps(inventory, sort_keys=True, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return SourceDiscovery(False, [], [], [], staged_dir)
-    if work_dir.exists() and (work_dir.is_symlink() or not _inside(work_dir.resolve(), root.parent.resolve())):
-        raise ValueError(f"work directory escapes its parent: {work_dir}")
-    if staged_dir.exists() and (staged_dir.is_symlink() or not _inside(staged_dir.resolve(), work_dir.resolve())):
-        raise ValueError(f"staging directory escapes work directory: {staged_dir}")
 
     candidates: list[dict] = []
     by_bid: dict[str, list[dict]] = {}
-    for path in sorted(cheats_root.iterdir(), key=lambda p: p.name.casefold()):
+    for path in sorted(cheats_root.iterdir(), key=lambda p: (p.name.casefold(), p.name)):
         if path.is_symlink() or not path.is_file():
             continue
         real = path.resolve()
@@ -100,38 +116,59 @@ def discover_sources(root: Path, title_id: str, work_dir: Path) -> SourceDiscove
     # Discovery is inventory-only. The build integration stages the authoritative BID.
     inventory = {"source_present": bool(candidates), "candidates": candidates,
                  "selected": selected, "conflicts": conflicts}
-    if candidates or conflicts:
-        Path(work_dir).mkdir(parents=True, exist_ok=True)
-        (Path(work_dir) / "cheat-source-inventory.json").write_text(
+    work_dir.mkdir(parents=True, exist_ok=True)
+    (work_dir / "cheat-source-inventory.json").write_text(
             json.dumps(inventory, sort_keys=True, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return SourceDiscovery(bool(candidates), candidates, selected, conflicts, staged_dir)
 
 
 def stage_matching_source(discovery: SourceDiscovery, bid: str, work_dir: Path) -> Path | None:
-    """Stage one authoritative BID, cleaning only files previously generated here."""
-    work_dir = Path(work_dir).absolute()
-    staged_dir = work_dir / "cheats"
-    marker = work_dir / ".cheat-discovery-generated.json"
-    if marker.is_file():
+    """Stage one authoritative BID, cleaning only a fully verified generated file."""
+    work_dir, staged_dir, marker = _validate_work_paths(work_dir)
+    expected_bid = bid[:16].upper()
+    target = staged_dir / f"{expected_bid}.txt"
+    if target.is_symlink() or (target.exists() and not target.is_file()):
+        raise ValueError(f"unsafe staging target: {target}")
+    cleanup_path = None
+    if marker.exists():
         try:
             old = json.loads(marker.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            old = {}
-        old_path = Path(old.get("path", ""))
-        if old.get("generated") and old_path.is_file() and _inside(old_path.resolve(), work_dir.resolve()):
-            old_path.unlink()
-    matches = [row for row in discovery.selected if row["source_bid"] == bid.upper()]
+            old_path = Path(old["path"]).absolute()
+            old_digest = old["sha256"]
+            valid = (old.get("generated") is True and
+                     _inside(old_path, staged_dir) and _BID.fullmatch(old_path.stem or "") and
+                     old_path.suffix == ".txt" and
+                     len(old_digest) == 64 and old_path.is_file() and
+                     sha256(old_path.read_bytes()).hexdigest() == old_digest)
+        except (OSError, KeyError, TypeError, ValueError):
+            valid = False
+        if not valid:
+            raise ValueError(f"unsafe generated marker: {marker}")
+        cleanup_path = old_path
+    matches = [row for row in discovery.selected if row["source_bid"] == expected_bid]
     if len(matches) != 1:
-        marker.unlink(missing_ok=True)
+        if cleanup_path is not None:
+            cleanup_path.unlink()
+            marker.unlink()
         return None
-    if staged_dir.exists() and (staged_dir.is_symlink() or not _inside(staged_dir.resolve(), work_dir.resolve())):
-        raise ValueError(f"staging directory escapes work directory: {staged_dir}")
+    source = Path(matches[0]["path"])
+    data = source.read_bytes()
+    digest = sha256(data).hexdigest()
+    if digest != matches[0]["sha256"] or len(data) != matches[0]["size"]:
+        raise ValueError(f"source changed during discovery: {source}")
     staged_dir.mkdir(parents=True, exist_ok=True)
-    target = staged_dir / f"{bid[:16].upper()}.txt"
-    if target.exists() and target.is_symlink():
-        raise ValueError(f"staging target is symlink: {target}")
-    data = Path(matches[0]["path"]).read_bytes()
     target.write_bytes(data)
+    matches[0]["staged_sha256"] = digest
+    inventory_path = work_dir / "cheat-source-inventory.json"
+    if inventory_path.is_file() and not inventory_path.is_symlink():
+        try:
+            inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+            for row in inventory.get("selected", []):
+                if row.get("source_bid") == expected_bid:
+                    row["staged_sha256"] = digest
+            inventory_path.write_text(json.dumps(inventory, sort_keys=True, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except (OSError, ValueError, TypeError):
+            raise ValueError(f"unsafe inventory: {inventory_path}")
     marker.write_text(json.dumps({"generated": True, "path": str(target),
-                                  "sha256": sha256(data).hexdigest()}, sort_keys=True) + "\n", encoding="utf-8")
+                                  "sha256": digest}, sort_keys=True) + "\n", encoding="utf-8")
     return target
