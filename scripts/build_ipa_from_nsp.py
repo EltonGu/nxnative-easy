@@ -5270,7 +5270,7 @@ def _main(args, cleanup):
             if apple_silicon(): PROG.add(1); g = heap_check(repo, game, patched, work, env, logs, g)
             else: say('no heap check: it boots the game in the Mac host, which needs a Mac with Apple silicon; the profile keeps its guessed heap keys')
     def resolve_and_rewrite():
-        nonlocal g, feature_program, feature_sources, source_discovery, staged_cheat, feature_txt, feature_profile
+        nonlocal g, feature_program, feature_sources, source_discovery, staged_cheat, feature_txt, feature_profile, release_features
         feature_program, feature_sources = release_feature_inputs(py, repo, app, game, g, patched, work, env, logs, platform, dlc_roms, args, nro_dir=nro_dir, provisional=provisional)
         # NRO capture can reveal the final title/main/module identity. Re-discover
         # and stage against that identity; preparation snapshots the resulting source digest.
@@ -5286,9 +5286,6 @@ def _main(args, cleanup):
             patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
         return g
     g = capture_nro(py, repo, game / 'ExeFS', patched, nro_dir, env, logs, g, provisional, romfs=game_romfs, aoc=aoc, dlc_roms=dlc_roms, rewrite_call=resolve_and_rewrite)
-    feature_program, feature_sources = release_feature_inputs(py, repo, app, game, g, patched, work, env, logs, platform, dlc_roms, args, provisional=provisional)
-    release_features = prepare_release_features(feature_program, feature_sources, feature_profile, feature_txt,
-        patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
     if exefs_spec and getattr(args, 'in_programs', None) is None and not g.get('programs', ''):
         warn_unmatched_exefs_patches(exefs_spec, [patched], [game / 'ExeFS'])
     ios_variant = prepare_acnh_ios_variant(work, pkg_ver, game, patched, speedfix, env, feature_selection,
