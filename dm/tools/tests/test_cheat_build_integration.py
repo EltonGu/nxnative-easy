@@ -55,6 +55,8 @@ class CheatBuildIntegrationTests(unittest.TestCase):
             discovery = discover_sources(root, '0100000000000000', work)
             inventory = build_source_inventory(discovery, {'title_id': '0100000000000000', 'main_build_id': 'C' * 32}, None)
             manifest = {'title_id': '0100000000000000', 'main_build_id': 'C' * 32, 'features': []}
+            self.assertIs(inventory['source_present'], False)
+            self.assertEqual(inventory['effects'], [])
             self.assertEqual(check_inventory_coverage(inventory, manifest, 'production')['source_count'], 0)
 
     def test_reentry_recomputes_inventory_after_identity_and_digest_changes(self):
