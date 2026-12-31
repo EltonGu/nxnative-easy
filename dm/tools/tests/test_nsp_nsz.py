@@ -485,7 +485,7 @@ class MainNszLifecycle(unittest.TestCase):
             expected_path.write_text(nsp.json.dumps(expected), encoding='utf-8')
             return {'expected': expected, 'audit_path': destination.with_suffix('.audit.json')}
 
-        def fake_vk_shaders(py, repo, roots, sh, env, logs, g, mac=False, provisional=False, dlc_roms=()):
+        def fake_vk_shaders(py, repo, roots, sh, env, logs, g, mac=False, provisional=False, dlc_roms=(), mods=()):
             (sh / 'vk').mkdir(parents=True, exist_ok=True)
             (sh / 'vk/k.metallib').write_bytes(b'lib')
             return sh

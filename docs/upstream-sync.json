@@ -2,7 +2,7 @@
   "schema": 1,
   "repository": "seedds/nxnative",
   "baseline": "ecbeae164c0b419d1ba1031248fe1402050a3eb0",
-  "reviewed_head": "da92e9ce16612adbc9a037d3f8419605c928c455",
+  "reviewed_head": "f89d14ef6ea23aecca34471f5d67f0d0a3f7b006",
   "integrated": [
     {
       "upstream_sha": "4639c5114cbb8a8f250645941fa3a25c1ba08cc6",
@@ -21,18 +21,18 @@
       "title": "Make repeated IPA and Mac app builds incremental (#279)"
     }
   ],
-  "note": "Integrated upstream da92e9ce16 on 2026-12-24 (317 commits since f7e37e30ad). Preserved Easy Chinese launchers and game settings, panel-driven exit and save continuity, four touch layouts, picture modes, immutable cloud saves and updater identities. The bilingual catalog contains 740 applications.",
-  "integrated_head": "da92e9ce16612adbc9a037d3f8419605c928c455",
+  "note": "Local integration candidate only. Easy launchers, panels, per-program cheat validation and save continuity retained. Not published; see review for test limits.",
+  "integrated_head": "f89d14ef6ea23aecca34471f5d67f0d0a3f7b006",
   "latest_full_integration": {
-    "from_fork": "d3069c417c1eccc2462e207c8435a23302c7fc21",
-    "previous_integrated_head": "f7e37e30ad2c8daebea6959dfe00dc8dbdf8b177",
-    "upstream_head": "da92e9ce16612adbc9a037d3f8419605c928c455",
-    "commit_count": 317,
-    "catalog_games": 740,
-    "switch1": 666,
-    "switch2": 74,
-    "translation_chain": "05618cc95e83",
-    "review": "docs/upstream-reviews/2026-12-24.md"
+    "from_fork": "ec0dabcbb1caed73972fcf6bea082f67accf5c20",
+    "previous_integrated_head": "da92e9ce16612adbc9a037d3f8419605c928c455",
+    "upstream_head": "f89d14ef6ea23aecca34471f5d67f0d0a3f7b006",
+    "commit_count": 384,
+    "catalog_games": 790,
+    "switch1": 696,
+    "switch2": 94,
+    "translation_chain": "3e9b56195021",
+    "review": "docs/upstream-reviews/2026-12-31.md"
   },
   "latest_incremental_integration": {
     "upstream_head": "8334fdfb50a9900d8a5fc950d099fde46d85135f",

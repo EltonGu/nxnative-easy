@@ -2,7 +2,11 @@
 
 Read this file when resuming, then check Git status and public release metadata. It is a compact record, not evidence that pending work has shipped.
 
-## Active maintenance — 2026-12-17
+## Active maintenance — 2026-12-31
+
+Local integration candidate only: Easy `ec0dabcbb1` plus upstream `f89d14ef6e`, 790 catalog entries. Rebuild shader libraries for `3e9b56195021` when repacking. Preserve existing games and saves. See [checks and release blockers](../upstream-reviews/2026-12-31.md); this is not a release.
+
+## Previous maintenance — 2026-12-17
 
 The 1.38.4 candidate merges upstream `f7e37e30ad` into Easy `6dbcaaeb5a`. The catalog now has 659 applications (601 Switch and 58 Switch 2). The new `c59c1f994e00` shader chain requires fresh libraries for rebuilt games. Keep old packages and save data. See [the review and test limits](../upstream-reviews/2026-12-17.md) for the Mac gameplay check, iOS build and GPU fixture changes. Check the remote release separately before claiming availability.
 

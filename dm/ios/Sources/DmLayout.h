@@ -106,6 +106,9 @@ static inline DmLayout dm_layout_picture(DmLayout l, CGRect b, DmPictureMode mod
     return l;
 }
 
+// Whether a touch that landed beside the picture and is now at p has slid onto it
+static inline BOOL dm_game_touch_enters(DmLayout l, CGPoint p) { return !CGRectIsEmpty(l.game) && CGRectContainsPoint(l.game, p); }
+
 // A point in the view as the game's touch screen sees it: normalized on the game rectangle. Clamped to [0, 0.999].
 static inline CGPoint dm_game_touch_point(CGRect game, CGPoint p) {
     CGFloat w = game.size.width, h = game.size.height;

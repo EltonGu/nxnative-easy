@@ -30,7 +30,7 @@ class SettingsPanelConsolidation(unittest.TestCase):
 
     def test_footer_blends_into_panel_and_keeps_link_feedback_and_actions(self):
         panel = (SOURCES / "SettingsPanel.swift").read_text()
-        footer = panel.split("// A compact footer stays on the page's surface", 1)[1].split("    private var heading", 1)[0]
+        footer = panel.split("private var pageFooter: some View", 1)[1].split("    private var heading", 1)[0]
         self.assertIn("DmCreditLine()", footer)
         self.assertIn("Button(action: onScreenshot)", footer)
         self.assertIn('Button("完成")', footer)

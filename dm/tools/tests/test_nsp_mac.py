@@ -347,6 +347,17 @@ class Nvn(Base):
     def left(self):
         return sorted(str(p.relative_to(self.sh)) for p in self.sh.rglob('*') if p.parent.name in ('cache', 'ios', 'shader') and (p.name.startswith(('b-', 'mac-b-'))))
 
+    def test_old_chains_remain_without_explicit_cleanup(self):
+        self.assertFalse(nsp.parse_args([]).prune_stale_caches)
+        self.assertTrue(nsp.parse_args(['--prune-stale-caches']).prune_stale_caches)
+        self.stale()
+        stale = self.left()
+        with mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', False):
+            self.build(False)
+            self.build(False)
+        self.assertTrue(set(stale).issubset(self.left()))
+
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_stale_chains_after_success(self):   # the old chain versions go with their keys, the current one stays, the size is logged once
         self.stale()
         said = []
@@ -363,6 +374,7 @@ class Nvn(Base):
             self.build(False)
         self.assertEqual(self.ran, []); self.assertEqual(len(self.left()), 3)
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_failed_build_keeps_stale_chains(self):   # nothing goes before the new libraries exist
         self.stale(); before = self.left()
         def failing(cmd, log, env=None, cwd=None, on_line=None): raise nsp.BuildError('translator failed')
@@ -371,6 +383,7 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'run', lambda *a, **k: None), self.assertRaises(nsp.BuildError): self.build(False)   # no libraries written
         self.assertEqual(self.left(), before)
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_failed_prune_keeps_the_build(self):   # a folder that cannot be removed is a [RED] line; the others go and the build still returns its libraries
         self.stale()
         real, said = nsp.retire, []
@@ -383,6 +396,7 @@ class Nvn(Base):
         self.assertEqual(len([m for m in said if m.startswith('[RED] could not remove old shader libraries')]), 1)
         self.assertEqual(len([m for m in said if m.startswith('removed old shader libraries b-157e1b96c8da, b-a78f966a7b38 (')]), 1)
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_ignores_other_names(self):   # only b-<12 hex> folders and their keys, never the compile cache or another folder
         self.build(True)
         for n in ('cas', 'b-notahexchain', 'b-0123456789abcd', 'mine'): (self.sh / 'cache' / n).mkdir()
@@ -455,6 +469,7 @@ class Nvn(Base):
              self.assertRaisesRegex(nsp.BuildError, re.escape('--gpu / PSO_GPUS')):
             nsp.main(nsp.parse_args([str(dump), '--platform', 'ios', '--gpu', 'bad!']))
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_old_chain_images_go_too(self):
         self.build(True)
         for n in ('b-157e1b96c8da.img', 'b-a78f966a7b38.img.part'): (self.sh / 'cache' / n).write_bytes(b'x')
@@ -467,6 +482,7 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'shader_keys', lambda g: ['k']):
             self.assertEqual(nsp.stale_shaders(sys.executable, REPO, {}, [self.sh / 'cache'], CHAIN, self.g)[:3], ('chain', 'b-ba9876543210', f'b-{CHAIN}'))
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_cli_tidies_the_work_folder_after_a_build_that_succeeded(self):
         folder = self.sh.parent / 'nsp'; (folder / '0100000000000000-work').mkdir(parents=True); (folder / 'notes-work').mkdir()
         def failed(args): raise nsp.BuildError('stopped')
@@ -505,6 +521,7 @@ class Nvn(Base):
             s.put(f'shader/{n}/mac/k_b.metal', bytes(range(100)), when); s.put(f'shader/{n}/mac/k_b.metallib', b'l' * 1000, when)
         s.close()
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_shader_cache(self):   # entries the build did not list go once it succeeded; a listed one, one newer than the list and other names stay; only the sources count
         self.cas(LIVE, OLD, 'notadigest')
         said = []
@@ -516,6 +533,7 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'say', said.append): self.build(False)
         self.assertEqual(self.ran, []); self.assertNotIn(OLD, self.entries()); self.assertIn(NEW, self.entries())
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_older_compile_caches_go_with_a_build(self):   # other chains' files and the one file from before generations, once this chain has its own; a failed build keeps them
         old = nsp.shader_cache.Store(self.sh / 'cache/cas.db'); old.put('metallib/ios/i.metallib', b'ios'); old.close()
         other = nsp.shader_cache.Store(self.sh / 'cache/cas-fedcba987654.db'); other.put('metallib/mac/m.metallib', b'mac'); other.close()
@@ -546,6 +564,7 @@ class Nvn(Base):
         with mock.patch.object(nsp, 'BUILD_STARTED', '2026-03-01 000000'), mock.patch.object(nsp, 'say', said.append): nsp.empty_obsolete(self.sh.parent)
         self.assertFalse(ob.exists()); self.assertEqual(said, [])
 
+    @mock.patch.object(nsp, 'PRUNE_STALE_CHAINS', True)
     def test_prune_shader_cache_needs_success_and_the_list(self):   # a failed build, or libraries from before the list, keep every entry
         self.build(False); self.cas(OLD)
         (self.sh / 'ios' / f'b-{CHAIN}.key').unlink()   # not reused: the step runs, and fails

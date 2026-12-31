@@ -51,6 +51,7 @@ class XcodePipelineTests(unittest.TestCase):
             extraction = root / 'extracted' / version
             (extraction / 'RomFS').mkdir(parents=True)
             (extraction / 'ExeFS').mkdir()
+            (extraction / 'ExeFS/main').write_bytes(b'NSO0' + bytes(60) + bytes(range(32)) + bytes(160))
             def fake_run(cmd, log, **kwargs):
                 log.parent.mkdir(parents=True, exist_ok=True)
                 log.write_text('')  # a successful command with no diagnostic output
@@ -59,13 +60,27 @@ class XcodePipelineTests(unittest.TestCase):
             for name, value in {
                 'scan_nsps': (int(registered.id, 16), fam), 'check_prereqs': None, 'check_metal': None,
                 'free_gb': 10000, 'find_nx_extract': root / 'nx_extract',
-                'extract': extraction, 'check_formats': None, 'can_clone': False, 'build_mismatch': [],
+                'extract': extraction, 'check_formats': None, 'can_clone': False, 'build_mismatch': [], 'uses_jit': False,
                 'extract_aoc': None, 'rewrite': profile, 'split_shaders': 'fixture-key',
                 'build_shaders': root / 'shaders', 'build_vk_shaders': root / 'shaders',
                 'build_gl_shaders': root / 'shaders', 'provisional_prep': None, 'chain_header': None,
                 'derive_profile': '1.0.0',
             }.items():
                 mocks[name] = stack.enter_context(patch.object(build, name, return_value=value))
+            # Supply a synthetic image and its layout so the real empty-feature audit runs.
+            def fake_rewrite(py, repo, exefs, patched, env, logs, g, provisional, *, selection_file, **kwargs):
+                from hashlib import sha256
+                from cheat_switch import digest
+                patched.mkdir(parents=True, exist_ok=True)
+                bid = (exefs / 'main').read_bytes()[0x40:0x50].hex()
+                plan = digest(json.loads(selection_file.read_bytes()))
+                image = bytes.fromhex(bid).ljust(0xc000, b'\0')
+                (patched / 'main.patched.bin').write_bytes(image)
+                (patched / 'main.fixups.tsv').write_text(
+                    f'# BUILD_ID\t{bid}\n# CHEAT_PLAN\t{plan}\n# CHEAT_IMAGE\t{sha256(image).hexdigest()}\n'
+                    '# TEXT_END\t0x4000\n# PATCH_OFF\t0x8000\n')
+                return g
+            mocks['rewrite'].side_effect = fake_rewrite
             mocks['run'] = stack.enter_context(patch.object(build, 'run', side_effect=fake_run))
             overlay = root / 'mod [1]'
             overlay.mkdir()
@@ -454,6 +469,113 @@ class BuildStampTests(unittest.TestCase):
             self.assertEqual(stamped['DMCommit'], f'{commit}+dirty')
             self.assertNotIn('DMChain', stamped)
             self.assertNotIn('MetalCaptureEnabled', stamped)
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('plutil'), 'needs macOS plutil')
+    def test_dm_title_id_uses_profile_title_id_for_derived_alias(self):
+        script = (REPO / 'dm/ios/tools/build_ipa.sh').read_text()
+        title_lines = script[script.index('TITLE_ID='):script.index('\nNACP=')]
+        stamp_line = next(ln for ln in script.splitlines() if 'plutil -replace DMTitleID ' in ln)
+        save_line = next(ln for ln in script.splitlines() if 'tools/save_compat.py' in ln)
+        self.assertIn('--title "$TITLE_ID"', save_line)
+        preamble = 'set -u\ndie() { echo "FAIL: $*" >&2; exit 1; }\n'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            games = root / 'games'
+            prof = games / '0100AAAA00000000'
+            prof.mkdir(parents=True)
+            work = root / 'work'
+            (work / 'Gen').mkdir(parents=True)
+            plist = work / 'Gen/Info.plist'
+
+            def run_title(tsv):
+                (prof / 'game.tsv').write_text(tsv)
+                plist.write_bytes(plistlib.dumps({}))
+                env = {k: v for k, v in os.environ.items() if not k.startswith('DM_')}
+                env.update(DM=str(REPO / 'dm'), GAME=prof.name, GD=str(prof),
+                           DM_GAMES_DIR=str(games), DM_GAMES_FIRST='1', DM_PYTHON=sys.executable)
+                return subprocess.run(['/bin/bash', '-c', f'{preamble}{title_lines}\n{stamp_line}\n'],
+                                      cwd=work, env=env, capture_output=True, text=True)
+
+            for raw, want in (('0100AAAA00FFF000', '0100AAAA00FFF000'),
+                              ('0100aaaa00fff000', '0100AAAA00FFF000'),
+                              ('0100AAAA00000000', '0100AAAA00000000')):
+                with self.subTest(title_id=raw):
+                    result = run_title(f'title_id\t{raw}\n')
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertEqual(plistlib.loads(plist.read_bytes())['DMTitleID'], want)
+
+            missing = run_title('name\tNo Title ID\n')
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn('title_id', missing.stderr)
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('plutil'), 'needs macOS plutil')
+    def test_microphone_usage_description_stamped_only_for_audio_input_modules(self):
+        import struct
+        script = (REPO / 'dm/ios/tools/build_ipa.sh').read_text()
+        mic_block = script[script.index('MIC_DIRS='):script.index('\nPREWARM_URL=')]
+        preamble = 'set -u\nt() { :; }\ndie() { echo "FAIL: $*" >&2; exit 1; }\n'
+
+        def elf64_mod(symbol, defined=False):
+            img = bytearray(0x200)
+            struct.pack_into('<I', img, 4, 0x10)
+            img[0x10:0x14] = b'MOD0'
+            struct.pack_into('<i', img, 0x14, 0x40 - 0x10)
+            struct.pack_into('<qQqQqQ', img, 0x40, 5, 0x130, 6, 0x100, 0, 0)
+            struct.pack_into('<IBBHQQ', img, 0x118, 1, 0x12, 0, 1 if defined else 0, 0, 0)
+            return bytes(img[:0x131]) + symbol.encode() + b'\0'
+
+        def elf32_mod(symbol):
+            strtab = b'\0' + symbol.encode() + b'\0'
+            img = bytearray(0x100)
+            struct.pack_into('<I', img, 4, 0x10)
+            img[0x10:0x14] = b'MOD0'
+            struct.pack_into('<i', img, 0x14, 0x40 - 0x10)
+            for idx, (tag, val) in enumerate(((5, 0xc0), (6, 0x80), (11, 16), (0, 0))):
+                struct.pack_into('<iI', img, 0x40 + idx * 8, tag, val)
+            struct.pack_into('<IIIBBH', img, 0x80 + 16, 1, 0, 0, 1 << 4, 0, 0)
+            img[0xc0:0xc0 + len(strtab)] = strtab
+            return bytes(img)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            work = root / 'work'
+            (work / 'Gen').mkdir(parents=True)
+            plist = work / 'Gen/Info.plist'
+
+            def run_stamp(patched, extra_programs=None):
+                plist.write_bytes(plistlib.dumps({}))
+                env = {k: v for k, v in os.environ.items() if not k.startswith('DM_')}
+                env.update(DM=str(REPO / 'dm'), DM_DISPLAY_NAME='Ocarina', DM_PYTHON=sys.executable,
+                           PATCHED=str(patched))
+                setup = ''
+                if extra_programs is not None:
+                    env['PROGRAMS_TSV'] = '1'
+                    joined = ' '.join(f'"{p}"' for p in extra_programs)
+                    setup = f'XP=({joined})\n'
+                res = subprocess.run(['/bin/bash', '-c', preamble + setup + mic_block + '\n'],
+                                     cwd=work, env=env, capture_output=True, text=True)
+                self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                return plistlib.loads(plist.read_bytes())
+
+            p_none = root / 'none'; p_none.mkdir()
+            (p_none / 'main.patched.bin').write_bytes(elf64_mod('_ZN2nn5audio12ListAudioInsEPNS0_11AudioInInfoEi'))
+            self.assertNotIn('NSMicrophoneUsageDescription', run_stamp(p_none))
+
+            p_is = root / 'is'; p_is.mkdir()
+            (p_is / 'main.patched.bin').write_bytes(elf64_mod(
+                '_ZN2nn5audio15OpenInputStreamEPNS0_15InputStreamTypeEPvmRKNS0_15AudioDeviceNameERKNS0_12StreamFormatEi'))
+            stamped = run_stamp(p_is)
+            self.assertEqual(stamped['NSMicrophoneUsageDescription'], 'Ocarina uses the microphone for in-game audio input.')
+
+            # Multi-program app: capability on sibling program stamps Info.plist.
+            self.assertIn('NSMicrophoneUsageDescription', run_stamp(p_none, extra_programs=[p_none, p_is]))
+
+            # ARM32: .tr.bin is ignored; .bin stamps Info.plist.
+            p32 = root / 'arm32'; p32.mkdir()
+            (p32 / 'main.tr.bin').write_bytes(elf32_mod('_ZN2nn5audio11OpenAudioInEPNS0_7AudioInEPKcRKNS0_16AudioInParameterE'))
+            self.assertNotIn('NSMicrophoneUsageDescription', run_stamp(p32))
+            (p32 / 'main.bin').write_bytes(elf32_mod('_ZN2nn5audio11OpenAudioInEPNS0_7AudioInEPKcRKNS0_16AudioInParameterE'))
+            self.assertIn('NSMicrophoneUsageDescription', run_stamp(p32))
 
 
 if __name__ == '__main__':

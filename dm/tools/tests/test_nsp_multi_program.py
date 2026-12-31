@@ -330,7 +330,7 @@ class EndToEndBuildOrder(unittest.TestCase):
                 (patched / f'{name}.fixups.tsv').write_text('\n'.join(headers) + '\n')
             return g
 
-        def fake_vk_shaders(py, repo, roots, sh, env, logs, g, mac=False, provisional=False, dlc_roms=()):
+        def fake_vk_shaders(py, repo, roots, sh, env, logs, g, mac=False, provisional=False, dlc_roms=(), mods=()):
             (sh / 'vk').mkdir(parents=True, exist_ok=True)
             (sh / 'vk/k.metallib').write_bytes(b'lib')
             return sh
@@ -428,7 +428,7 @@ class EndToEndBuildOrder(unittest.TestCase):
         inputs = nsp.release_feature_inputs
 
         def reviewed_inputs(py, repo, app, game, g, patched, work, *args, **kwargs):
-            txt = work / 'cheats' / (bid[:16] + '.txt')
+            txt = self.nsps / f'{app:016X}-work' / 'cheats' / (bid[:16] + '.txt')
             if not txt.exists():
                 txt.parent.mkdir(parents=True, exist_ok=True)
                 txt.write_text(retained[app - APP] + '[Unreviewed]\n' + STORE, encoding='utf-8')

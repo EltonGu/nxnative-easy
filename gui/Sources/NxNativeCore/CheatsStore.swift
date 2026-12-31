@@ -359,6 +359,21 @@ public enum CheatsStore {
         }
     }
 
+    /// Turns one cheat of the build a page shows on or off. The host rewrites `<build ID>.enabled` on every toggle in the
+    /// game, so the other cheats are taken from the files as they are now, not as the page read them.
+    public static func setCheat(_ key: String, enabled: Bool, buildID: String, in shown: CheatsOverview) throws {
+        let now = loadOverview(cheatsFolder: shown.folderURL, titleID: shown.titleID)
+        // Only selections may drift. Never replay a stale click against a replacement or a new identity.
+        guard let previous = shown.buildFiles.first(where: { $0.buildID == buildID }),
+              let file = now.buildFiles.first(where: { $0.buildID == buildID }),
+              previous.id == file.id,
+              previous.snapshot.definitions == file.snapshot.definitions,
+              previous.snapshot.identities == file.snapshot.identities,
+              file.entries.contains(where: { $0.isToggleable && $0.id == key }) else { return }
+        // setEnabled rechecks the entire refreshed snapshot under the host lock before writing.
+        try setEnabled(enabled, key: key, in: file)
+    }
+
     public static func setMasterSwitchOff(_ off: Bool, cheatsFolder: URL, titleID: String) throws {
         let fm = FileManager.default
         let flagURL = cheatsFolder.appendingPathComponent(".cheats-off-\(titleID.uppercased())")

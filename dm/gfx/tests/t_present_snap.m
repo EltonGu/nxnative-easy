@@ -53,7 +53,7 @@ static void pixels(id<MTLTexture> t, int value) {
 static _Atomic uint64_t gate_note;
 static void gate_encoder(void) {
     pthread_mutex_lock(&g_note_mu);
-    rec_t *r = rec_put(RO_NOTE, 0); r->a[0] = (uint64_t)(uintptr_t)&gate_note; r->a[1] = 1; rec_publish();
+    uint64_t *q = rec_putn(RO_NOTE, 0, 2); q[0] = (uint64_t)(uintptr_t)&gate_note; q[1] = 1; rec_publish();
 }
 static dispatch_semaphore_t suspend_started, suspend_done;
 static void *suspend_thread(void *arg) {
@@ -128,6 +128,15 @@ static void pacing_case(void) {
         CHECK("reused snapshot completed", [g_snap_ev waitUntilSignaledValue:g_snap_v timeoutMS:2000]);
         int slot = (g_snap_next - 1) % g_snap_n; pixels(g_snap[slot].tex, 73 + idx);
     }
+    // A ready snapshot slot (non-zero completed ticket and ev) must report 0 waited ns and ALREADY_SIGNALED on acquire SyncWait.
+    h_nvnQueueFinish(&fixture_queue);
+    CHECK("ready snapshot slot reports zero wait", mtl_snap_acquire_wait() == 0);
+    NVNsync ready_sync; h_nvnSyncInitialize(&ready_sync, &fixture_device);
+    h_nvnWindowAcquireTexture((NVNwindow *)&win, &ready_sync, &idx);
+    CHECK("ready snapshot acquire zero-timeout nvnSyncWait returns ALREADY_SIGNALED", h_nvnSyncWait(&ready_sync, 0) == NVN_SYNC_WAIT_RESULT_ALREADY_SIGNALED);
+    h_nvnWindowAcquireTexture((NVNwindow *)&win, &ready_sync, &idx);
+    CHECK("ready snapshot acquire blocking nvnSyncWait returns ALREADY_SIGNALED", h_nvnSyncWait(&ready_sync, UINT64_MAX) == NVN_SYNC_WAIT_RESULT_ALREADY_SIGNALED);
+    h_nvnSyncFinalize(&ready_sync);
     h_nvnWindowFinalize((NVNwindow *)&win);
 }
 static void pending_copy_case(void) {

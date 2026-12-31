@@ -388,6 +388,17 @@
       "caption": ""
     },
     {
+      "id": "0100A9B0187CA000",
+      "name": "ANONYMOUS;CODE",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/0100A9B0187CA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100CB9018F5A000",
       "name": "Another Code: Recollection",
       "versions": [
@@ -438,6 +449,17 @@
         "1.0.1"
       ],
       "notes": "dm/games/0100EE601A408000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01009B500007C000",
+      "name": "ARMS",
+      "versions": [
+        "5.5.1"
+      ],
+      "notes": "dm/games/01009B500007C000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -504,6 +526,28 @@
         "1.0.0"
       ],
       "notes": "dm/games/010044700DEB0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100F8D01A06E000",
+      "name": "ASTLIBRA Revision",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/0100F8D01A06E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010052A01E9C0000",
+      "name": "ASTLIBRA Revision GAIDEN",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/010052A01E9C0000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -906,6 +950,39 @@
       "caption": ""
     },
     {
+      "id": "010053B0117F8000",
+      "name": "Biped",
+      "versions": [
+        "1.1.0"
+      ],
+      "notes": "dm/games/010053B0117F8000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010067E01198A000",
+      "name": "Biped",
+      "versions": [
+        "2.0.0"
+      ],
+      "notes": "dm/games/010067E01198A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01004240237F6000",
+      "name": "Biped 2",
+      "versions": [
+        "2.0.1"
+      ],
+      "notes": "dm/games/01004240237F6000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100698009C6E000",
       "name": "Blasphemous",
       "versions": [
@@ -1090,6 +1167,17 @@
       ],
       "notes": "dm/games/010016E004796000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "040010002804A000",
+      "name": "BRIGANDINE ABYSS",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/040010002804A000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -1314,6 +1402,17 @@
       "caption": ""
     },
     {
+      "id": "0100543019CB0000",
+      "name": "Chants Of Sennaar",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100543019CB0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100DEC01622A000",
       "name": "Chicory: A Colorful Tale",
       "versions": [
@@ -1358,6 +1457,17 @@
       "caption": ""
     },
     {
+      "id": "04001A3028890000",
+      "name": "Clive Barker's Hellraiser: Revival",
+      "versions": [
+        "1.6"
+      ],
+      "notes": "dm/games/04001A3028890000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010047700D540000",
       "name": "Clubhouse Games: 51 Worldwide Classics",
       "versions": [
@@ -1387,6 +1497,17 @@
         "1.0.0"
       ],
       "notes": "dm/games/0100777022394000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100D1B006744000",
+      "name": "Crash Bandicoot™ N. Sane Trilogy",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100D1B006744000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -1686,6 +1807,17 @@
       "notes": "dm/games/010097F018538000/README.md",
       "console": "switch1",
       "artwork": "docs/images/dave-the-diver.jpg",
+      "caption": ""
+    },
+    {
+      "id": "040097F018538001",
+      "name": "DAVE THE DIVER – Nintendo Switch 2 Edition",
+      "versions": [
+        "v1.0.5.1111"
+      ],
+      "notes": "dm/games/040097F018538001/README.md",
+      "console": "switch2",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -2096,6 +2228,17 @@
       "caption": "60 fps with 1.0.4"
     },
     {
+      "id": "0400BB80271AE000",
+      "name": "Dragon’s Dogma 2: Dark Arisen",
+      "versions": [
+        "1.4.20"
+      ],
+      "notes": "dm/games/0400BB80271AE000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01008CD0172D6000",
       "name": "DREDGE",
       "versions": [
@@ -2136,6 +2279,17 @@
       ],
       "notes": "dm/games/01007740160D4000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400617024E42000",
+      "name": "DYNASTY WARRIORS: ORIGINS",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/0400617024E42000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -2182,6 +2336,17 @@
       "console": "switch1",
       "artwork": "docs/images/ea-sports-fc-27.jpg",
       "caption": "60 fps with 1.8d.310c"
+    },
+    {
+      "id": "0400CE0025D42000",
+      "name": "EA SPORTS FC 27",
+      "versions": [
+        "1.8f.d0b6"
+      ],
+      "notes": "dm/games/0400CE0025D42000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "0400984020BE8000",
@@ -2267,6 +2432,17 @@
         "1.0.1"
       ],
       "notes": "dm/games/0100BC402704C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01006F900BF8E000",
+      "name": "Everybody 1-2-Switch!",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/01006F900BF8E000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -2581,6 +2757,17 @@
       "caption": ""
     },
     {
+      "id": "0100AC300919A000",
+      "name": "Firewatch",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/0100AC300919A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100073011382000",
       "name": "Fitness Boxing 2: Rhythm & Exercise",
       "versions": [
@@ -2846,6 +3033,39 @@
       "caption": ""
     },
     {
+      "id": "01001CC00FA1A000",
+      "name": "Hatsune Miku: Project DIVA Mega Mix",
+      "versions": [
+        "1.0.6"
+      ],
+      "notes": "dm/games/01001CC00FA1A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100C1101EE5A000",
+      "name": "High On Life",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/0100C1101EE5A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400410024C4E000",
+      "name": "High On Life 2",
+      "versions": [
+        "1.0.9"
+      ],
+      "notes": "dm/games/0400410024C4E000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010037C022390000",
       "name": "Hitman: Absolution",
       "versions": [
@@ -2934,6 +3154,28 @@
       "caption": ""
     },
     {
+      "id": "0400DBB02626E000",
+      "name": "HOT WHEELS INFINITE RUSH",
+      "versions": [
+        "1.0.9"
+      ],
+      "notes": "dm/games/0400DBB02626E000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01005A901EE3E000",
+      "name": "Hyperdimension Neptunia Unlimited",
+      "versions": [
+        "1.03"
+      ],
+      "notes": "dm/games/01005A901EE3E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01003B200B372000",
       "name": "Hyper Light Drifter - Special Edition",
       "versions": [
@@ -2978,6 +3220,28 @@
       "caption": ""
     },
     {
+      "id": "01004D8020468000",
+      "name": "I am an Air Traffic Controller AIRPORT HERO Centrair 20TH ANNIVERSARY",
+      "versions": [
+        "1.0.7"
+      ],
+      "notes": "dm/games/01004D8020468000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01002EE01BAE0000",
+      "name": "I am an Airtraffic Controller AIRPORT HERO HANEDA ALLSTARS",
+      "versions": [
+        "1.0.10"
+      ],
+      "notes": "dm/games/01002EE01BAE0000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100BC60099FE000",
       "name": "Iconoclasts",
       "versions": [
@@ -3018,6 +3282,17 @@
       ],
       "notes": "dm/games/0100B36008F90000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400C11023B5A000",
+      "name": "Indiana Jones and the Great Circle",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0400C11023B5A000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -3558,6 +3833,17 @@
         "1.0.3"
       ],
       "notes": "dm/games/0100DCD01E9EE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E1C0252F8000",
+      "name": "Maestro",
+      "versions": [
+        "1.0.4"
+      ],
+      "notes": "dm/games/0100E1C0252F8000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -4192,6 +4478,28 @@
       "caption": ""
     },
     {
+      "id": "0100BAB01113A000",
+      "name": "Neon Abyss",
+      "versions": [
+        "1.0.7"
+      ],
+      "notes": "dm/games/0100BAB01113A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "010052002641E000",
+      "name": "Neon Abyss 2",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010052002641E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100B9201406A000",
       "name": "Neon White",
       "versions": [
@@ -4487,6 +4795,17 @@
       "console": "switch1",
       "artwork": "docs/images/octopath-traveler-0.jpg",
       "caption": "60 fps with 1.0.5"
+    },
+    {
+      "id": "01001300232F4000",
+      "name": "OCTOPATH TRAVELER 0 (ASIA)",
+      "versions": [
+        "1.0.5"
+      ],
+      "notes": "dm/games/01001300232F4000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "0100A3501946E000",
@@ -5282,6 +5601,39 @@
       "caption": ""
     },
     {
+      "id": "0100C0B022B4E000",
+      "name": "RAIDEN FIGHTERS REMIX COLLECTION",
+      "versions": [
+        "1.2.0"
+      ],
+      "notes": "dm/games/0100C0B022B4E000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01002D601ADBA000",
+      "name": "RAIDOU Remastered: The Mystery of the Soulless Army",
+      "versions": [
+        "1.10"
+      ],
+      "notes": "dm/games/01002D601ADBA000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04003FB022F4E000",
+      "name": "RAIDOU Remastered: The Mystery of the Soulless Army",
+      "versions": [
+        "1.11"
+      ],
+      "notes": "dm/games/04003FB022F4E000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "01005FF002E2A000",
       "name": "Rayman Legends: Definitive Edition",
       "versions": [
@@ -5521,6 +5873,17 @@
         "1.1.2"
       ],
       "notes": "dm/games/0100026016320000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100E2D015DEA000",
+      "name": "River City Girls Zero",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0100E2D015DEA000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -5878,6 +6241,17 @@
       "caption": ""
     },
     {
+      "id": "04008D30269A4000",
+      "name": "SHINOBI: Art of Vengeance",
+      "versions": [
+        "1.0.0"
+      ],
+      "notes": "dm/games/04008D30269A4000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100B62017E68000",
       "name": "Shovel Knight Dig",
       "versions": [
@@ -5944,6 +6318,17 @@
       "caption": ""
     },
     {
+      "id": "0100ACF013E9A000",
+      "name": "Skul: The Hero Slayer",
+      "versions": [
+        "1.9.2"
+      ],
+      "notes": "dm/games/0100ACF013E9A000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010026300BA4A000",
       "name": "Slay the Spire",
       "versions": [
@@ -5962,6 +6347,17 @@
       ],
       "notes": "dm/games/0100FBD013AB6000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400B3E026C64000",
+      "name": "SnowRunner",
+      "versions": [
+        "1.45.1"
+      ],
+      "notes": "dm/games/0400B3E026C64000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -6039,6 +6435,17 @@
       ],
       "notes": "dm/games/01006E001823C000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04006E001823C001",
+      "name": "Sonic Racing: CrossWorlds Nintendo Switch 2 Edition",
+      "versions": [
+        "2.01"
+      ],
+      "notes": "dm/games/04006E001823C001/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -6395,6 +6802,17 @@
       "caption": ""
     },
     {
+      "id": "040078001CCF6000",
+      "name": "STREET FIGHTER 6",
+      "versions": [
+        "1.0.17"
+      ],
+      "notes": "dm/games/040078001CCF6000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100EC9010258000",
       "name": "Streets of Rage 4",
       "versions": [
@@ -6625,6 +7043,17 @@
       "notes": "dm/games/0100BC0018138000/README.md",
       "console": "switch1",
       "artwork": "docs/images/super-mario-rpg.jpg",
+      "caption": ""
+    },
+    {
+      "id": "040062C02722A000",
+      "name": "Super Meat Boy 3D",
+      "versions": [
+        "1.5.3"
+      ],
+      "notes": "dm/games/040062C02722A000/README.md",
+      "console": "switch2",
+      "artwork": null,
       "caption": ""
     },
     {
@@ -7347,6 +7776,17 @@
       "caption": ""
     },
     {
+      "id": "010002401AE94000",
+      "name": "Tiny Thor",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/010002401AE94000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100092021C80000",
       "name": "Tomb Raider: Definitive Edition",
       "versions": [
@@ -7480,6 +7920,28 @@
       "caption": ""
     },
     {
+      "id": "0100E8B028B54000",
+      "name": "Trails in the Sky 2nd Chapter (Asia)",
+      "versions": [
+        "1.0.3a"
+      ],
+      "notes": "dm/games/0100E8B028B54000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100BE500BEA2000",
+      "name": "Transistor",
+      "versions": [
+        "1.0.2"
+      ],
+      "notes": "dm/games/0100BE500BEA2000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "010011600C946000",
       "name": "Travis Strikes Again: No More Heroes",
       "versions": [
@@ -7500,6 +7962,17 @@
       "console": "switch1",
       "artwork": "docs/images/triangle-strategy.jpg",
       "caption": "60 fps with 1.1.1"
+    },
+    {
+      "id": "0400E5502720C000",
+      "name": "TRUXTON EXTREME",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/0400E5502720C000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
     },
     {
       "id": "010057A01E4D4000",
@@ -7579,6 +8052,17 @@
       "caption": ""
     },
     {
+      "id": "01006A300BA2C000",
+      "name": "Umineko When They Cry Saku: Symphony of Catbox and Dreams",
+      "versions": [
+        "1.0.3"
+      ],
+      "notes": "dm/games/01006A300BA2C000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
       "id": "0100C18014DC0000",
       "name": "Unavowed",
       "versions": [
@@ -7640,6 +8124,17 @@
         "1.2.0"
       ],
       "notes": "dm/games/01008F4014A74000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0100701015846000",
+      "name": "Unpacking",
+      "versions": [
+        "2.01"
+      ],
+      "notes": "dm/games/0100701015846000/README.md",
       "console": "switch1",
       "artwork": null,
       "caption": ""
@@ -7740,6 +8235,17 @@
       ],
       "notes": "dm/games/010002800B818000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400322024480000",
+      "name": "Virtua Fighter 5 R.E.V.O. World Stage",
+      "versions": [
+        "1.12"
+      ],
+      "notes": "dm/games/0400322024480000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -7894,6 +8400,28 @@
       ],
       "notes": "dm/games/01009040091E0000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "01003BD00CAAE000",
+      "name": "Wolfenstein: Youngblood",
+      "versions": [
+        "1.6"
+      ],
+      "notes": "dm/games/01003BD00CAAE000/README.md",
+      "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04009360204A8000",
+      "name": "Wo Long Fallen Dynasty Complete Edition",
+      "versions": [
+        "1.0.1"
+      ],
+      "notes": "dm/games/04009360204A8000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },
@@ -8092,6 +8620,28 @@
       ],
       "notes": "dm/games/0100C9801FEE6000/README.md",
       "console": "switch1",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "0400F65024266000",
+      "name": "Yakuza Kiwami",
+      "versions": [
+        "2.12"
+      ],
+      "notes": "dm/games/0400F65024266000/README.md",
+      "console": "switch2",
+      "artwork": null,
+      "caption": ""
+    },
+    {
+      "id": "04007D1024268000",
+      "name": "Yakuza Kiwami 2",
+      "versions": [
+        "2.13"
+      ],
+      "notes": "dm/games/04007D1024268000/README.md",
+      "console": "switch2",
       "artwork": null,
       "caption": ""
     },

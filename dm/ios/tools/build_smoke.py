@@ -23,6 +23,7 @@ import game
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path, help='new scratch directory for inputs and build products')
+    parser.add_argument('-j', '--jobs', type=int, default=os.cpu_count() or 3, help='parallel build jobs for xcodebuild')
     args = parser.parse_args()
     profile = game.load(os.environ.get('GAME') or os.environ.get('DM_GAME'))
     root = args.output.resolve()
@@ -64,6 +65,7 @@ def main():
                               check=True, text=True, stdout=subprocess.PIPE if capture else None)
 
     config = run(sys.executable, ios / 'tools/gen_build.py', REPO / 'dm/host', gen, capture=True).stdout
+    run(sys.executable, REPO / 'dm/games/game.py', 'profile', profile.id, tables / 'game_profile.tsv')
     flags = run(sys.executable, ios / 'tools/gen_embed.py', patched, gen / 'embed.S', *modules, capture=True).stdout.strip()
     (gen / 'dm.xcconfig').write_text(config + f'OTHER_LDFLAGS = $(inherited) $(DM_FRAMEWORKS) {flags}\n')
     run('xcodegen', 'generate')
@@ -85,7 +87,7 @@ def main():
         shaders, f'b-{chain}', '', derived, chain_h)
     run('xcodebuild', '-project', project / 'DmIOS.xcodeproj', '-scheme', 'DmIOS',
         '-configuration', 'Release', '-destination', 'generic/platform=iOS',
-        '-derivedDataPath', derived, '-jobs', '3',
+        '-derivedDataPath', derived, '-jobs', str(max(1, args.jobs)),
         'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'CODE_SIGN_IDENTITY=',
         f'DM_XCODE_OUTPUT_ROOT={derived}', f'SYMROOT={derived}/Build/Products',
         f'OBJROOT={derived}/Build/Intermediates.noindex', 'build')
@@ -100,6 +102,7 @@ def main():
         raise RuntimeError('The iOS frontend must explicitly link AVFAudio')
     for source, packed in ((romfs / marker, app / 'romfs' / marker),
                            (shaders / marker, app / 'msl' / f'b-{chain}' / marker),
+                           (tables / 'game_profile.tsv', app / 'dm/game_profile.tsv'),
                            (tables / 'save-compat.json', app / 'dm/save-compat.json')):
         if source.read_bytes() != packed.read_bytes():
             raise RuntimeError(f'Resource staging failed: {packed}')

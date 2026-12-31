@@ -52,7 +52,7 @@ class HostHeaders(unittest.TestCase):
                     dmhost_hdrs,
                     'dm/host/Makefile: host_headers must build every gen/*.h header that dmhost builds',
                 )
-                self.assertIn(f'gen/{GAME}/game_profile.h', target_hdrs)
+                self.assertNotIn(f'gen/{GAME}/game_profile.h', target_hdrs)
                 self.assertIn(f'gen/msl-{sdk}/host_msl_gen.h', target_hdrs)
                 self.assertIn('gen/arm32_bridges_gen.h', target_hdrs)
 
@@ -111,11 +111,34 @@ class HostHeaders(unittest.TestCase):
         self.assertEqual(ccache_entries, stock_entries)
         self.assertGreater(len(ccache_entries), 100)
 
+    def test_lint_c_dry_run_ignores_ambient_makeflags(self):
+        # Parallel or --no-print-directory MAKEFLAGS must not corrupt recursive submake directory tracking.
+        clean_keys = ('MAKEFLAGS', 'GNUMAKEFLAGS', 'MFLAGS', 'MAKELEVEL')
+        saved = {k: os.environ.get(k) for k in clean_keys}
+        try:
+            for d in ('dm/gfx/tests', 'dm/host/tests'):
+                targets = lint.make_targets(d)
+                for k in clean_keys:
+                    os.environ.pop(k, None)
+                baseline = lint.merge_entries(e for cwd, line in lint.dry_run(d, targets, GAME) for e in lint.entries(cwd, line, ''))
+                os.environ['MAKEFLAGS'] = '-j5 --no-print-directory'
+                os.environ['GNUMAKEFLAGS'] = '-j5'
+                os.environ['MAKELEVEL'] = '1'
+                isolated = lint.merge_entries(e for cwd, line in lint.dry_run(d, targets, GAME) for e in lint.entries(cwd, line, ''))
+                self.assertEqual(isolated, baseline, f'{d} dry_run differed under ambient MAKEFLAGS')
+                missing = [e['file'] for e in isolated if not Path(e['file']).exists()]
+                self.assertEqual(missing, [], f'{d} dry_run emitted missing source paths: {missing[:5]}')
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
     def test_build_ipa_from_nsp_fingerprints_every_generated_header(self):
         text = (REPO / 'scripts/build_ipa_from_nsp.py').read_text()
         for hdr in sorted(dry_run_generated_headers('host_headers')):
-            needle = 'game_profile.h' if hdr.endswith('/game_profile.h') else hdr
-            self.assertIn(needle, text, f'scripts/build_ipa_from_nsp.py must fingerprint {hdr}')
+            self.assertIn(hdr, text, f'scripts/build_ipa_from_nsp.py must fingerprint {hdr}')
 
     def test_gen_build_isolates_stdout_for_xcconfig(self):
         # gen_build.py writes xcconfig lines to stdout; header generators must not leak into it.
