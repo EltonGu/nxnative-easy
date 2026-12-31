@@ -137,6 +137,8 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
     if audit_path.resolve().is_relative_to(destination.resolve()):
         raise ValueError('audit report must be outside package resources')
     rows = []
+    inventory = None
+    inventory_paths = {}
     if txt_path is not None:
         try:
             rows = cheat_features.read_txt(Path(txt_path))
@@ -147,10 +149,25 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
                            backend='data_vm', status='unsupported-static', retained=False, reason=str(exc))
             summary = dict(audit_summary([failure]), package_mode=package_mode, retained=0)
             write_cheat_audit(audit_path, program, [failure], summary)
+            from cheat_inventory import build_source_inventory, write_inventory_bundle
+            from cheat_discovery import SourceDiscovery
+            discovery = SourceDiscovery(True, [{"path": str(txt_path), "relative_path": Path(txt_path).name,
+                "source_bid": Path(txt_path).stem.upper() if len(Path(txt_path).stem) == 16 else None,
+                "sha256": exc.source_sha256}], [], [], Path(txt_path).parent)
+            inventory = build_source_inventory(discovery, program, Path(txt_path))
+            inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
             diagnostic(str(exc))
             raise
     draft, rejected = cheat_features.prepare(program, sources, profile, rows)
     ir_records = _apply_policy(draft, rows, rejected, package_mode)
+    from cheat_inventory import build_source_inventory, merge_inventory_records, write_inventory_bundle
+    from cheat_discovery import SourceDiscovery
+    source_row = {"path": str(txt_path), "relative_path": Path(txt_path).name,
+                  "source_bid": Path(txt_path).stem.upper(), "sha256": rows[0]['source_sha256']} if txt_path and rows else None
+    discovery = SourceDiscovery(bool(txt_path), [source_row] if source_row else [],
+                                [source_row] if source_row else [], [], Path(txt_path).parent if txt_path else destination)
+    inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None), ir_records)
+    inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
     selection = switch_inputs(draft)
     selection_path = Path(selection_path)
     selection_path.parent.mkdir(parents=True, exist_ok=True)
@@ -185,7 +202,7 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
         audit_after(expected_path, expected)
     return dict(draft=draft, expected=expected, expected_path=expected_path, manifest=manifest,
                 rejected=rejected, audit=audit, audit_path=audit_path, audit_records=ir_records, selection=selection,
-                digest=digest, resources=destination)
+                digest=digest, resources=destination, inventory=inventory, inventory_paths=inventory_paths)
 
 
 def release_feature_inputs(exefs, module_names, nro_inputs, title_id, main_build_id, platform, *, embed_tag='', arch='aarch64'):
