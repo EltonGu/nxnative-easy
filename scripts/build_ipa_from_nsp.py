@@ -5270,8 +5270,18 @@ def _main(args, cleanup):
             if apple_silicon(): PROG.add(1); g = heap_check(repo, game, patched, work, env, logs, g)
             else: say('no heap check: it boots the game in the Mac host, which needs a Mac with Apple silicon; the profile keeps its guessed heap keys')
     def resolve_and_rewrite():
-        nonlocal g
+        nonlocal g, feature_program, feature_sources, source_discovery, staged_cheat, feature_txt, feature_profile
         feature_program, feature_sources = release_feature_inputs(py, repo, app, game, g, patched, work, env, logs, platform, dlc_roms, args, nro_dir=nro_dir, provisional=provisional)
+        # NRO capture can reveal the final title/main/module identity. Re-discover
+        # and stage against that identity; preparation snapshots the resulting source digest.
+        source_discovery = discover_sources(nsp_dir, feature_program['title_id'], work)
+        exact_bid = feature_program['main_build_id'][:16].upper()
+        staged_cheat = stage_matching_source(source_discovery, exact_bid, work)
+        try:
+            feature_txt = resolve_feature_txt(work / 'cheats', feature_program['main_build_id']) if staged_cheat else None
+        except ValueError as exc:
+            raise BuildError(str(exc)) from None
+        feature_profile = release_cheat_profile(g.dir, reg.dir if derived else None, feature_program)
         release_features = prepare_release_features(feature_program, feature_sources, feature_profile, feature_txt,
             patched, feature_root, feature_selection, selected_rewrite, expected_path=feature_expected, package_mode=cheat_package_mode, source_discovery=source_discovery)
         return g

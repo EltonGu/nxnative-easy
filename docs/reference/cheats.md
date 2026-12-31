@@ -275,6 +275,8 @@ Reuse shared conversion mechanisms for supported operations. For uncovered effec
 
 Check dependencies, mutual exclusion, original disabled paths, parameter lifetimes and combined effects. Run emitter, executor and package checks, then compare actual packaged features with the complete source mapping. Candidate reports identify behavior awaiting testing. Production follows the evidence gate above. Final delivery includes the platform-specific feature inventory and remaining implementation gaps. A full adaptation remains incomplete while a source effect has no usable implementation.
 
+Every completed build writes a cheat audit summary beside the feature inventory. Its contract reports source presence and file count, discovered effects by disposition, retained package count and package mode, plus each unsupported/excluded reason; when sources exist but none are retained it explicitly says no source effects were packaged. An all-unsupported inventory is not itself a build failure: the build continues and must surface this summary in the post-build handoff. Pending or unaccounted source effects are different: package policy rejects them, so the build fails rather than silently reporting incomplete coverage. Inventory and staged sources are refreshed after NRO rewrite captures identity changes; neither is reusable when final title/main/module identity or source digest differs.
+
 ## Built-in switches for signed code
 
 - **Symptom:** A code-writing TXT cheat cannot be toggled on iPhone, and a periodic data write may be too late to prevent damage.
