@@ -179,42 +179,38 @@ def prepare_release_features(program, sources, profile, txt_path, modules, desti
     if audit_path.resolve().is_relative_to(destination.resolve()):
         raise ValueError('audit report must be outside package resources')
     rows = []
-    inventory = None
-    inventory_paths = {}
+    invalid_utf8 = None
     if txt_path is not None:
         try:
             rows = cheat_features.read_txt(Path(txt_path))
         except cheat_features.InvalidUTF8 as exc:
             # No trustworthy row boundaries: account for the entire source once.
-            failure = dict(source_key='txt:source', label=exc.path.name, ordinal=None,
-                           source_sha256=exc.source_sha256, platform=program['platform'],
-                           backend='data_vm', status='unsupported-static', retained=False, reason=str(exc))
-            summary = dict(audit_summary([failure]), package_mode=package_mode, retained=0)
-            from cheat_inventory import build_source_inventory, write_inventory_bundle
-            from cheat_discovery import SourceDiscovery
-            discovery = source_discovery or SourceDiscovery(True, [{"path": str(txt_path), "relative_path": Path(txt_path).name,
-                "source_bid": Path(txt_path).stem.upper() if len(Path(txt_path).stem) == 16 else None,
-                "sha256": exc.source_sha256}], [], [], Path(txt_path).parent)
-            inventory = build_source_inventory(discovery, program, Path(txt_path))
-            inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)
-            write_cheat_audit(audit_path, program, [failure], summary, inventory=inventory)
-            diagnostic(str(exc))
-            raise
+            invalid_utf8 = exc
+    parsed_digest = invalid_utf8.source_sha256 if invalid_utf8 else rows[0]['source_sha256'] if rows else None
     draft, rejected = cheat_features.prepare(program, sources, profile, rows)
     ir_records = _apply_policy(draft, rows, rejected, package_mode)
     from cheat_inventory import build_source_inventory, merge_inventory_records, write_inventory_bundle
+    # Parser/IR positions are zero-based; external audit and inventory ordinals start at one.
+    for record in ir_records:
+        if record['backend'] == 'data_vm':
+            record['ordinal'] += 1
     discovery = source_discovery
     if discovery is None:
         from cheat_discovery import SourceDiscovery
         source_row = {"path": str(txt_path), "relative_path": Path(txt_path).name,
-                      "source_bid": Path(txt_path).stem.upper(), "sha256": rows[0]['source_sha256']} if txt_path and rows else None
+                      "source_bid": Path(txt_path).stem.upper(), "sha256": parsed_digest} if parsed_digest else None
         discovery = SourceDiscovery(bool(txt_path), [source_row] if source_row else [],
                                     [source_row] if source_row else [], [], Path(txt_path).parent if txt_path else destination)
-    if txt_path is not None and rows:
-        parsed_digest = rows[0]['source_sha256']
+    if parsed_digest:
         _verify_source_snapshot(discovery, txt_path, parsed_digest)
-    inventory = merge_inventory_records(build_source_inventory(discovery, program, Path(txt_path) if txt_path else None, rows=rows), ir_records)
-    inventory['source_count'] = len(rows) if txt_path is not None else len(inventory['effects'])
+    inventory = build_source_inventory(discovery, program, Path(txt_path) if txt_path else None,
+                                       rows=rows, invalid_utf8=invalid_utf8)
+    merge_inventory_records(inventory, ir_records)
+    if invalid_utf8:
+        ir_records.append(dict(source_key='txt:source', label=invalid_utf8.path.name, ordinal=1,
+                               source_sha256=parsed_digest, platform=program['platform'], backend='data_vm',
+                               status='unsupported-static', retained=False, reason=str(invalid_utf8)))
+    inventory['source_count'] = len(rows) if txt_path and not invalid_utf8 else len(inventory['effects'])
     inventory['retained_switches'] = sorted(r['source_key'] for r in ir_records
                                             if r['retained'] and r['backend'] == 'precompiled_switch')
     inventory_paths = write_inventory_bundle(audit_path.parent / (destination.name + '.inventory'), inventory)

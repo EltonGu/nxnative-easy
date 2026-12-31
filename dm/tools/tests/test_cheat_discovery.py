@@ -43,6 +43,36 @@ class CheatDiscoveryTests(unittest.TestCase):
         self.assertEqual(result.staged_dir, self.work / "cheats")
         self.assertEqual(staged.read_bytes(), b"exact")
 
+    def test_sibling_work_sources_share_inventory_and_duplicate_checks(self):
+        folder = self.root / (TITLE + '-work') / 'cheats'
+        folder.mkdir(parents=True)
+        source = folder / (BID + '.txt')
+        source.write_bytes(b'sibling')
+        (folder / 'link.txt').symlink_to(source)
+        self.put(OTHER + '.txt')
+        result = discover_sources(self.root, TITLE, self.work)
+        self.assertEqual([r['source_bid'] for r in result.selected], [BID, OTHER])
+        self.assertEqual(result.selected[0]['relative_path'], f'{TITLE}-work/cheats/{BID}.txt')
+        self.assertEqual(len(result.candidates), 2)
+        self.assertEqual(stage_matching_source(result, BID, self.work).read_bytes(), b'sibling')
+        self.put(BID + '.txt')
+        conflict = discover_sources(self.root, TITLE, self.work)
+        self.assertEqual([r['source_bid'] for r in conflict.conflicts], [BID])
+        self.assertIsNone(stage_matching_source(conflict, BID, self.work))
+        self.assertEqual(source.read_bytes(), b'sibling')
+
+    def test_work_as_input_never_reimports_generated_copy_or_overwrites_original(self):
+        work = self.root / (TITLE + '-work')
+        self.put(BID + '.txt')
+        stage_matching_source(discover_sources(self.root, TITLE, work), BID, work)
+        original = work / 'cheats' / (OTHER + '.txt')
+        original.write_bytes(b'original')
+        result = discover_sources(self.root, TITLE, work)
+        self.assertEqual([r['source_bid'] for r in result.selected], [BID, OTHER])
+        self.assertEqual(stage_matching_source(result, OTHER, work), original)
+        self.assertFalse((work / '.cheat-discovery-generated.json').exists())
+        self.assertEqual(original.read_bytes(), b'original')
+
     def test_no_source_returns_empty_inventory(self):
         result = discover_sources(self.root, TITLE, self.work)
         self.assertFalse(result.source_present)

@@ -120,12 +120,14 @@ def check_package_policy(manifest, report, package_mode):
             if row.get('backend') == 'precompiled_switch':
                 continue
             ordinal = row.get('ordinal')
-            if (type(ordinal) is not int or ordinal in seen or not 0 <= ordinal < len(effects)
-                    or effects[ordinal]['source_key'] != row['source_key']
-                    or effects[ordinal].get('source_sha256') != row.get('source_sha256')):
+            if (type(ordinal) is not int or ordinal in seen or not 1 <= ordinal <= len(effects)
+                    or effects[ordinal - 1]['source_key'] != row.get('source_key')
+                    or not row.get('source_sha256')
+                    or effects[ordinal - 1].get('source_sha256') != row.get('source_sha256')):
                 raise ValueError('unaccounted cheat audit source ordinal')
             seen.add(ordinal)
-        if any(i not in seen for i, effect in enumerate(effects) if effect.get('kind') == 'data_vm'):
+        if any(i not in seen for i, effect in enumerate(effects, 1)
+               if effect.get('kind') == 'data_vm' or effect['source_key'] == 'txt:source'):
             raise ValueError('missing cheat audit source ordinal')
         return coverage
 

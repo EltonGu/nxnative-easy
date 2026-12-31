@@ -19,10 +19,12 @@ class ReleaseFeatureOrchestrationTests(unittest.TestCase):
   tree = ast.parse(Path(nsp.__file__).read_text())
   calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
            and isinstance(node.func, ast.Name) and node.func.id == 'prepare_release_features']
-  self.assertGreaterEqual(len(calls), 6)
+  self.assertCountEqual([ast.unparse(call.args[0]) for call in calls],
+                        ['feature_program'] * 3 + ['tagged_program'] * 2)
   for call in calls:
    with self.subTest(line=call.lineno):
     keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    self.assertEqual(ast.unparse(keywords['source_discovery']), 'source_discovery')
     self.assertIn('package_mode', keywords)
     self.assertEqual(ast.unparse(keywords['package_mode']), 'cheat_package_mode')
 
@@ -129,10 +131,10 @@ class ReleaseFeatureOrchestrationTests(unittest.TestCase):
    def rewrite(path,digest):events.append(('rewrite',json.loads(path.read_text()),digest))
    program={'title_id':'010000000000ABCD','main_build_id':'1'*16+'0'*16,'platform':'mac'}
    with mock.patch('cheat_features.stage_features') as stage,mock.patch('cheat_package_check.audit_program',return_value={'mode':'strict'}) as audit:
-    def staged(program,draft,modules,resources): manifest=resources/'dm'/'cheat_features.json';manifest.parent.mkdir(parents=True);manifest.write_text('{"files":[]}');return manifest
+    def staged(program,draft,modules,resources): manifest=resources/'dm'/'cheat_features.json';manifest.parent.mkdir(parents=True);manifest.write_text(json.dumps({k:v for k,v in draft.items() if not k.startswith('_')}));return manifest
     stage.side_effect=staged;result=nsp.prepare_release_features(program,{'main':source},{},None,output,destination,selection,rewrite,audit_root=root/'packed',expected_path=root/'expected')
    self.assertEqual(events[0][2],hashlib.sha256(selection.read_bytes()).hexdigest());self.assertTrue((destination/'dm/cheat_features.json').is_file());audit.assert_called_once()
- def test_bad_utf8_txt_is_audited_and_stops_before_selection(self):
+ def test_bad_utf8_txt_is_audited_and_excluded_before_selection(self):
   with tempfile.TemporaryDirectory() as t:
    root = Path(t)
    source = root/'main'
@@ -141,13 +143,17 @@ class ReleaseFeatureOrchestrationTests(unittest.TestCase):
    txt.write_bytes(b'\xef\xbb\xbf[Good]\n04000000 00000004 00000001\n[Bad\xff]\n')
    program = dict(title_id='010000000000ABCD', main_build_id='1'*16+'0'*16, platform='mac')
    diagnostics = []
-   with self.assertRaisesRegex(ValueError, 'invalid UTF-8 TXT'):
-    nsp.prepare_release_features(program, {'main':source}, {}, txt, root/'patched', root/'resources',
-        root/'selection.json', lambda *_: self.fail('unexpected rewrite'), diagnostic=diagnostics.append)
-   self.assertFalse((root/'selection.json').exists())
-   self.assertFalse((root/'resources').exists())
+   with mock.patch('cheat_features.finalize', side_effect=lambda draft, *_: {
+       k: v for k, v in draft.items() if not k.startswith('_')}):
+    result = nsp.prepare_release_features(program, {'main':source}, {}, txt, root/'patched', root/'resources',
+        root/'selection.json', lambda *_: None, diagnostic=diagnostics.append)
+   self.assertTrue((root/'selection.json').exists())
+   self.assertEqual(result['expected']['features'], [])
+   self.assertEqual(result['expected']['files'], {})
+   self.assertEqual(result['inventory']['source_count'], 1)
+   self.assertEqual(result['audit']['disposition_counts'], {'unsupported': 1})
    report = json.loads((root/'resources.audit.json').read_text())
-   self.assertEqual(report['program'], program)
+   self.assertEqual(report['program']['main_build_id'], program['main_build_id'])
    self.assertEqual(report['summary']['by_status'], {'unsupported-static': 1})
    self.assertEqual(report['summary']['retained'], 0)
    rejection, = report['records']
@@ -155,7 +161,8 @@ class ReleaseFeatureOrchestrationTests(unittest.TestCase):
    self.assertEqual(rejection['source_sha256'], hashlib.sha256(txt.read_bytes()).hexdigest())
    self.assertIn(txt.name, rejection['reason'])
    self.assertIn('invalid UTF-8', rejection['reason'])
-   self.assertEqual(diagnostics, [rejection['reason']])
+   self.assertIn(rejection['reason'], diagnostics[0])
+   self.assertIn('No source effects were packaged', diagnostics[0])
  def test_exact_build_txt_resolution_is_case_insensitive_and_rejects_ambiguity(self):
   with tempfile.TemporaryDirectory() as t:
    root=Path(t); bid='ABCDEF0123456789'; (root/(bid.lower()+'.TXT')).write_bytes(b'one')

@@ -18,7 +18,7 @@ def _effect(row, *, ordinal, source_sha256, status, retained, reason, kind='sour
     return result
 
 
-def build_source_inventory(discovery, final_program: dict, txt_path: Path | None, *, rows=None) -> dict:
+def build_source_inventory(discovery, final_program: dict, txt_path: Path | None, *, rows=None, invalid_utf8=None) -> dict:
     """Account for discovered files and every parsed TXT row.
 
     This function records facts only. It never marks a row executable merely
@@ -35,7 +35,9 @@ def build_source_inventory(discovery, final_program: dict, txt_path: Path | None
     selected = None
     if txt_path:
         txt_digest = None
-        if rows is not None and rows:
+        if invalid_utf8 is not None:
+            txt_digest = invalid_utf8.source_sha256
+        elif rows:
             txt_digest = rows[0].get('source_sha256')
         elif Path(txt_path).is_file():
             from hashlib import sha256
@@ -48,12 +50,14 @@ def build_source_inventory(discovery, final_program: dict, txt_path: Path | None
     if txt_path is not None:
         try:
             import cheat_features
-            if rows is None:
+            if rows is None and invalid_utf8 is None:
                 rows = cheat_features.read_txt(Path(txt_path))
         except cheat_features.InvalidUTF8 as exc:
+            invalid_utf8 = exc
+        if invalid_utf8 is not None:
             inventory['effects'] = [_effect('txt:source', ordinal=1,
-                source_sha256=exc.source_sha256, status='unsupported', retained=False,
-                reason=str(exc), kind='source_file')]
+                source_sha256=invalid_utf8.source_sha256, status='unsupported', retained=False,
+                reason=str(invalid_utf8), kind='source_file')]
             return inventory
         source_digest = rows[0]['source_sha256'] if rows else (selected or {}).get('staged_sha256') or (selected or {}).get('sha256')
         source_bid = (selected or {}).get('source_bid') or (Path(txt_path).stem.upper() if txt_path else None)

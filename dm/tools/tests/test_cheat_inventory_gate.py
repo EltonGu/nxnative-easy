@@ -110,10 +110,38 @@ def reconcile_source_coverage(rows, manifest):
             with self.assertRaisesRegex(ValueError, 'inventory'):
                 gate.check_final_policy(root/'Game.app', EMPTY, [(audit, root)], 'production')
 
+    def test_package_policy_binds_one_based_retained_and_excluded_ordinals(self):
+        from cheat_discovery import discover_sources
+        from cheat_inventory import build_source_inventory, merge_inventory_records
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            txt = root / PROGRAM['title_id'] / 'cheats' / ('2'*16 + '.txt')
+            txt.parent.mkdir(parents=True)
+            txt.write_text('[Keep]\n04000000 00000004 00000001\n[Drop]\nBAD\n')
+            discovery = discover_sources(root, PROGRAM['title_id'], root/'work')
+            inv = build_source_inventory(discovery, PROGRAM, txt)
+            digest = discovery.selected[0]['sha256']
+            rows = [dict(ordinal=1, source_key='txt:0', backend='data_vm', retained=True,
+                         platform='ios', status='ios-runtime-ready', source_sha256=digest),
+                    dict(ordinal=2, source_key='txt:1', backend='data_vm', retained=False,
+                         platform='ios', status='unsupported-static', source_sha256=digest, reason='bad opcode')]
+            merge_inventory_records(inv, rows)
+            manifest = dict(PROGRAM, features=[dict(backend='data_vm', payload=dict(records=['txt:0']))])
+            audit = orch.write_cheat_audit(root/'audit.json', PROGRAM, rows,
+                dict(audit_summary(rows), package_mode='production'), inventory=inv)
+            report = json.loads(audit.read_text())
+            coverage = check_package_policy(manifest, report, 'production')
+            self.assertEqual(coverage['disposition_counts'], {'retained': 1, 'excluded': 1})
+            for change in (dict(ordinal=0), dict(ordinal=3), dict(ordinal=True), dict(ordinal=1),
+                           dict(source_key='txt:0'), dict(source_sha256='0'*64)):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'ordinal'):
+                    check_package_policy(manifest, dict(report, records=[rows[0], dict(rows[1], **change)]), 'production')
+
     def test_duplicate_ir_ordinal_cannot_hide_dropped_txt_row(self):
         with tempfile.TemporaryDirectory() as tmp:
             inv = dict(source_present=True, effects=[effect(1, 'excluded'), effect(2, 'excluded')])
-            rows = [dict(ordinal=0, source_key='txt:1', backend='data_vm', retained=False,
+            inv['effects'][0]['source_sha256'] = 'a'*64
+            rows = [dict(ordinal=1, source_key='txt:1', backend='data_vm', retained=False, source_sha256='a'*64,
                          platform='ios', status='unsupported-static', reason='unsupported opcode')]*2
             audit = orch.write_cheat_audit(Path(tmp)/'audit.json', PROGRAM, rows,
                 dict(audit_summary(rows), package_mode='production'), inventory=inv)
