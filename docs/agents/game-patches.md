@@ -37,7 +37,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 | Now → goal | Locator | Patch | Purpose | Status | Evidence | Games | Where | Why |
 |---|---|---|---|---|---|---|---|---|
-| `game` → `engine` | `structural` | SORA allocator reservation multiplier for the iPhone alias region | address space | blocked: sharing the cut requires checking the resulting address layout on other SORA titles | checked: 1st Chapter 1.0.0/1.0.6 and 2nd Chapter 1.0.0/1.0.4 match offline; 1.0.6 iPhone-layout boot on Mac; Asian 1.0.6.1 (01001E9023920000, main 6656ba1b…) Mac region check and iPhone 18 Pro Max playtest through Rolent and beyond (2026-12-02) | 2 | [Trails in the Sky 1st Chapter](../../dm/games/01002C9022770000/README.md); [Trails in the Sky 1st Chapter (Asia)](../../dm/games/01001E9023920000/README.md) | the import-anchored SORA initializer computes both the SDK reservation and its tail free range from this multiplier |
+| `game` → `engine` | `structural` | SORA allocator reservation multiplier for the iPhone alias region | address space | blocked: sharing the cut requires checking the resulting address layout on other SORA titles | checked: 1st Chapter 1.0.0/1.0.6 and 2nd Chapter 1.0.0/1.0.4 match offline; 1.0.6 iPhone-layout boot on Mac; Asian 1.0.6.1 (01001E9023920000, main 6656ba1b…) Mac region check and iPhone 18 Pro Max playtest through Rolent and beyond (2026-12-02) | 3 | [Trails in the Sky 1st Chapter](../../dm/games/01002C9022770000/README.md); [Trails in the Sky 1st Chapter (Asia)](../../dm/games/01001E9023920000/README.md); [Trails in the Sky 2nd Chapter (Asia)](../../dm/games/0100E8B028B54000/README.md) | the import-anchored SORA initializer computes both the SDK reservation and its tail free range from this multiplier |
 | `game` → `engine` | `structural` | DXVK D3D11 feature-level predicates | runtime | blocked: only Trails from Zero 1.5.8 verified so far (1.0.2 predates this DXVK checker); moving to engine_patches.py requires checking another DXVK title | checked: disassembled the DXVK 1.9.1 feature checker and compared its requested and reported features for 1.5.8; 1.5.8 structural match and rewrite parity verified offline | 1 | [The Legend of Heroes: Trails from Zero](../../dm/games/01001920156C2000/README.md) | DXVK requests whole feature levels, including features absent from the Metal backend and unused on the checked route; structural matching skips unsupported predicates without hardcoding main offsets |
 | `game` → `engine` | `fingerprint` (2 fns, 2 variants) | Hedgehog Engine 2 texture mip unmap offsets | rendering | blocked: the tested Sonic Frontiers build lacks both instruction sequences | checked: both NVN unmap callers disassembled on Shadow v1.00 and v1.10 | 1 | [SONIC X SHADOW GENERATIONS](../../dm/games/01005EA01C0FC000/README.md) | the two engine functions supply page indices where NVN requires byte offsets |
 | `game` → `engine` | `fingerprint` | Hedgehog Engine frame wait for 60 Hz | frame rate | blocked: no other supported Hedgehog Engine 1 game with this loop has been identified | checked: frame wait loop and NVN present interval on Sonic Generations 1.01 | 1 | [Sonic Generations](../../dm/games/01005EA01C0FC001/README.md) | the engine compares its measured time with an immediate wait threshold and updates using elapsed time |
@@ -56,7 +56,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 ## Fingerprint watch list
 
-High-fanout (4+ functions) or multi-variant (3+ variants) exact-fingerprint patch groups across `dm/games/*/patches.py`, [sdk_patches.py](../../dm/tools/sdk_patches.py) and [engine_patches.py](../../dm/tools/engine_patches.py), sorted by functions × variants. Across all patch files: 5 `fixed` (`build`-bound) patches, 48 `fingerprint` / `fingerprint + find` groups (20 already carrying multiple variants), and 85 `structural` groups. These are not automatically wrong — a 1-function fingerprint on a finished game is fine — but high-fanout or actively updated titles here are the best candidates for structural locators.
+High-fanout (4+ functions) or multi-variant (3+ variants) exact-fingerprint patch groups across `dm/games/*/patches.py`, [sdk_patches.py](../../dm/tools/sdk_patches.py) and [engine_patches.py](../../dm/tools/engine_patches.py), sorted by functions × variants. Across all patch files: 5 `fixed` (`build`-bound) patches, 48 `fingerprint` / `fingerprint + find` groups (20 already carrying multiple variants), and 86 `structural` groups. These are not automatically wrong — a 1-function fingerprint on a finished game is fine — but high-fanout or actively updated titles here are the best candidates for structural locators.
 
 | Locator | Functions | Variants | Patch | Where |
 |---|---:|---:|---|---|
@@ -151,6 +151,7 @@ High-fanout (4+ functions) or multi-variant (3+ variants) exact-fingerprint patc
 | [Tomodachi Life: Living the Dream](#tomodachi-life-living-the-dream) | 0 | 0 | 1 | 0 | 0 | `game` | `structural` |
 | [Trails in the Sky 1st Chapter](#trails-in-the-sky-1st-chapter) | 0 | 0 | 0 | 1 | 0 | `game` → `engine` | `structural` |
 | [Trails in the Sky 1st Chapter (Asia)](#trails-in-the-sky-1st-chapter-asia) | 0 | 0 | 0 | 1 | 0 | `game` → `engine` | `structural` |
+| [Trails in the Sky 2nd Chapter (Asia)](#trails-in-the-sky-2nd-chapter-asia) | 0 | 0 | 0 | 1 | 0 | `game` → `engine` | `structural` |
 | [Uncharted Waters IV with Power-Up Kit HD Version](#uncharted-waters-iv-with-power-up-kit-hd-version) | 0 | 0 | 3 | 0 | 0 | `game` | `fingerprint` |
 | [Undertale](#undertale) | 0 | 0 | 0 | 1 | 0 | `game` | `fingerprint` |
 | [Valkyria Chronicles 4](#valkyria-chronicles-4) | 0 | 0 | 1 | 0 | 0 | `game` | `structural` |
@@ -1038,6 +1039,14 @@ High-fanout (4+ functions) or multi-variant (3+ variants) exact-fingerprint patc
 ### Trails in the Sky 1st Chapter (Asia)
 
 [Trails in the Sky 1st Chapter (Asia)](../../dm/games/01001E9023920000/README.md), `01001E9023920000`, [patches.py](../../dm/games/01001E9023920000/patches.py).
+
+- **`game` → `engine`**, address space, blocked: sharing the cut requires checking the resulting address layout on other SORA titles, checked: 1st Chapter 1.0.0/1.0.6 and 2nd Chapter 1.0.0/1.0.4 match offline; 1.0.6 iPhone-layout boot on Mac; Asian 1.0.6.1 (01001E9023920000, main 6656ba1b…) Mac region check and iPhone 18 Pro Max playtest through Rolent and beyond (2026-12-02): SORA allocator reservation multiplier for the iPhone alias region. The import-anchored SORA initializer computes both the SDK reservation and its tail free range from this multiplier
+
+- **anchored cut** (`structural`, `main` of builds without CUTS): SORA allocator reservation multiplier for the iPhone alias region: the one function that calls `_ZN2nn2os21AllocateAddressRegionEPmm`
+
+### Trails in the Sky 2nd Chapter (Asia)
+
+[Trails in the Sky 2nd Chapter (Asia)](../../dm/games/0100E8B028B54000/README.md), `0100E8B028B54000`, [patches.py](../../dm/games/0100E8B028B54000/patches.py).
 
 - **`game` → `engine`**, address space, blocked: sharing the cut requires checking the resulting address layout on other SORA titles, checked: 1st Chapter 1.0.0/1.0.6 and 2nd Chapter 1.0.0/1.0.4 match offline; 1.0.6 iPhone-layout boot on Mac; Asian 1.0.6.1 (01001E9023920000, main 6656ba1b…) Mac region check and iPhone 18 Pro Max playtest through Rolent and beyond (2026-12-02): SORA allocator reservation multiplier for the iPhone alias region. The import-anchored SORA initializer computes both the SDK reservation and its tail free range from this multiplier
 
