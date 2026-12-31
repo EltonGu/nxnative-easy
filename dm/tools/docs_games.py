@@ -25,8 +25,11 @@ def has_frame_rate_patch(game):
     if any((game.dir / name).exists() for name in ROMFS_DEFAULTS):
         return True
     patches = game.dir / 'patches.py'
-    return patches.is_file() and any(
-        entry['purpose'] == 'frame rate' for entry in docs_patches.load(patches, game.id).BINDING
+    if not patches.is_file():
+        return False
+    mod = docs_patches.load(patches, game.id)
+    return not docs_patches.cheat_only(mod) and any(
+        entry['purpose'] == 'frame rate' for entry in mod.BINDING
     )
 
 

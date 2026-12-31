@@ -83,11 +83,22 @@ class Registry(unittest.TestCase):
                 self.assertRegex(bid, r'^[0-9a-f]{32}$')
                 self.assertEqual(len(names), len(set(names)))
                 for name in names: self.assertRegex(name, r'^[A-Z][A-Z0-9_]*$')
-            self.assertFalse({k for k in vars(m) if k.isupper() and k not in ('CUTS', 'ALIAS_CUTS', 'OBS', 'FRAME_STEP', 'STUBS', 'CAPABILITIES', 'MATCH_CUTS', 'MATCH_FRAME_STEP', 'MATCH_STUBS', 'BINDING', 'CHEAT_SWITCHES', 'CHEAT_SWITCH_REVIEWS')} - set(dir(__import__('nso_asm'))),
-                             f'{p}: a table patch_nso.py does not read')
-            # every patch file states each patch's binding (docs_patches.py "Binding"), and no goal is tighter than the binding now
+            self.assertFalse({k for k in vars(m) if k.isupper() and not k.startswith('_') and k not in ('CUTS', 'ALIAS_CUTS', 'OBS', 'FRAME_STEP', 'STUBS', 'CAPABILITIES', 'MATCH_CUTS', 'MATCH_FRAME_STEP', 'MATCH_STUBS', 'BINDING', 'CHEAT_SWITCHES', 'CHEAT_SWITCH_REVIEWS', 'CHEAT_REVIEWS')} - set(dir(__import__('nso_asm'))),
+                             f'{p}: unknown public patch table')
+            if p.name == 'patches.py' and docs_patches.cheat_only(m):
+                continue
+            # Every rewriter patch must declare its binding.
             self.assertTrue(getattr(m, 'BINDING', None), f'{p}: no BINDING (docs/agents/game-patches.md, "Binding")')
             for e in m.BINDING: self.assertIsNone(docs_patches.binding_error(e, own=p.name == 'patches.py'), f'{p}')
+
+    def test_cheat_reviews_do_not_exempt_rewriter_tables_from_binding(self):
+        from types import SimpleNamespace
+        from patch_classify import audit_module
+        profile = SimpleNamespace(CHEAT_REVIEWS={'records': {}})
+        self.assertEqual(audit_module(profile, source_kind='game', label='profile'), [])
+        profile.MATCH_CUTS = {}
+        self.assertEqual(audit_module(profile, source_kind='game', label='profile'),
+                         ['profile: missing BINDING'])
 
     def test_cheat_switch_table_bindings(self):
         from cheat_switch import digest

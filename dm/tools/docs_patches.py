@@ -22,6 +22,7 @@ from patch_classify import (   # noqa: E402
     arrow,
     binding_error,
     checked,
+    cheat_only,
     classify_module_rules,
     frame_step_sites,
     load_module as load,
@@ -275,6 +276,7 @@ def page():
     gs.sort(key=lambda g: name(g).casefold()); builds = build_rows(gs); host = host_rows(builds)
     files = {p.parent.name: p for p in sorted((REPO / 'dm/games').glob('*/patches.py'))}
     mods = {gid: load(p, n) for n, (gid, p) in enumerate(files.items())}
+    mods = {gid: m for gid, m in mods.items() if not cheat_only(m)}
     sdk = load(SDK, 'sdk'); sdk_text = SDK.read_text()
     engine = load(ENGINE, 'engine')
     host_games = {}

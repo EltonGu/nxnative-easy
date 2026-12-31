@@ -683,10 +683,19 @@ def classify_fixed_tables(mod):
     return out
 
 
+def cheat_only(mod):
+    """Cheat reviews and switches have their own build gates, not rewriter bindings."""
+    tables = {k for k in vars(mod) if k.isupper() and not k.startswith('_')}
+    return bool(tables & {'CHEAT_REVIEWS', 'CHEAT_SWITCHES'}) and tables <= {
+        'CHEAT_REVIEWS', 'CHEAT_SWITCHES', 'CHEAT_SWITCH_REVIEWS'}
+
+
 def audit_module(mod, *, source_kind, label, engine_exported=()):
     """Verify that BINDING entries match the module's actual patch tables and flags. Returns a list of error strings."""
     errors = []
     own = source_kind == 'game'
+    if own and cheat_only(mod):
+        return []
     bindings = getattr(mod, 'BINDING', None)
     if source_kind != 'engine':
         if not bindings:
